@@ -1,0 +1,469 @@
+// Smart Resort 360 - Prisma Schema
+// Run: pnpm db:generate && pnpm db:migrate
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum RoleName {
+  SUPER_ADMIN
+  ADMIN
+  FRONT_DESK
+  HOUSEKEEPING
+  RESTAURANT
+  SPA
+  MAINTENANCE
+  GUEST
+}
+
+enum PermissionName {
+  // Room permissions
+  ROOM_CREATE
+  ROOM_READ
+  ROOM_UPDATE
+  ROOM_DELETE
+  ROOM_QR_REGENERATE
+  
+  // Booking permissions
+  BOOKING_CREATE
+  BOOKING_READ
+  BOOKING_UPDATE
+  BOOKING_DELETE
+  BOOKING_CHECK_IN
+  BOOKING_CHECK_OUT
+  
+  // Guest permissions
+  GUEST_CREATE
+  GUEST_READ
+  GUEST_UPDATE
+  GUEST_DELETE
+  GUEST_SESSION_REVOKE
+  
+  // Service request permissions
+  REQUEST_READ_ALL
+  REQUEST_READ_HOUSEKEEPING
+  REQUEST_READ_MAINTENANCE
+  REQUEST_READ_ROOM_SERVICE
+  REQUEST_READ_RECEPTION
+  REQUEST_READ_TRANSPORT
+  REQUEST_UPDATE_STATUS
+  REQUEST_ASSIGN
+  
+  // Session permissions
+  SESSION_READ_ALL
+  SESSION_REVOKE_ALL
+  
+  // Admin permissions
+  ADMIN_DASHBOARD
+  SETTINGS_READ
+  SETTINGS_UPDATE
+  AUDIT_LOG_READ
+  STAFF_MANAGE
+}
+
+enum BookingStatus {
+  RESERVED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+}
+
+enum RoomType {
+  STANDARD
+  DELUXE
+  SUITE
+  PRESIDENTIAL
+  VILLA
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  CHECKOUT_PENDING
+  CLEANING
+  INSPECTION
+}
+
+enum StayStatus {
+  RESERVED
+  CHECKED_IN
+  ACTIVE
+  CHECKED_OUT
+  CLOSED
+}
+
+enum SessionStatus {
+  CREATED
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum ServiceRequestType {
+  HOUSEKEEPING
+  MAINTENANCE
+  ROOM_SERVICE
+  RECEPTION
+  TRANSPORT
+  OTHER
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ServiceRequestStatus {
+  PENDING
+  ACCEPTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  TOOL
+  SYSTEM
+}
+
+enum AuditAction {
+  LOGIN
+  LOGOUT
+  ROOM_CREATED
+  ROOM_UPDATED
+  ROOM_DELETED
+  QR_GENERATED
+  QR_REGENERATED
+  GUEST_CREATED
+  GUEST_UPDATED
+  GUEST_VERIFIED
+  BOOKING_CREATED
+  BOOKING_UPDATED
+  CHECK_IN
+  CHECK_OUT
+  SESSION_CREATED
+  SESSION_REVOKED
+  SESSION_EXPIRED
+  SERVICE_REQUEST_CREATED
+  SERVICE_REQUEST_UPDATED
+  SERVICE_REQUEST_CANCELLED
+  ADMIN_ACTION
+  STAFF_ACTION
+  AI_TOOL_CALL
+}
+
+enum AuditResult {
+  SUCCESS
+  FAILURE
+}
+
+// ============================================
+// CORE MODELS
+// ============================================
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  passwordHash  String
+  role          RoleName       @default(GUEST)
+  staffProfile  StaffProfile?
+  sessions      UserSession[]
+  assignedRequests ServiceRequest[] @relation("AssignedRequests")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([email])
+  @@index([role])
+}
+
+model StaffProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  department  String
+  phone       String?
+  avatarUrl   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model UserSession {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash    String   @unique
+  deviceId     String?
+  deviceInfo   Json?
+  ipAddress    String?
+  userAgent    String?
+  status       SessionStatus @default(ACTIVE)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokedReason String?
+  lastActiveAt DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([status])
+}
+
+// ============================================
+// GUEST & BOOKING MODELS
+// ============================================
+
+model Guest {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  phone        String    @unique
+  firstName    String
+  lastName     String
+  nationality  String?
+  idDocument   String?
+  dateOfBirth  DateTime?
+  preferences  Json?
+  bookings     Booking[]
+  stays        Stay[]
+  requests     ServiceRequest[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([email])
+  @@index([phone])
+  @@index([lastName, firstName])
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  guestId       String
+  guest         Guest         @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  roomId        String
+  room          Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  checkIn       DateTime
+  checkOut      DateTime
+  status        BookingStatus @default(RESERVED)
+  totalAmount   Decimal       @default(0) @db.Decimal(10, 2)
+  currency      String        @default("USD")
+  source        String?       // direct, OTA, walk-in, etc.
+  notes         String?
+  stays         Stay[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([guestId])
+  @@index([roomId])
+  @@index([checkIn, checkOut])
+  @@index([status])
+}
+
+// ============================================
+// ROOM & QR MODELS
+// ============================================
+
+model Room {
+  id             String      @id @default(cuid())
+  number         String      @unique
+  floor          Int
+  type           RoomType
+  capacity       Int
+  amenities      String[]
+  basePrice      Decimal     @default(0) @db.Decimal(10, 2)
+  currency       String      @default("USD")
+  qrIdentifier   String      @unique @default(cuid())
+  qrCodeUrl      String
+  status         RoomStatus  @default(AVAILABLE)
+  description    String?
+  images         String[]
+  bookings       Booking[]
+  stays          Stay[]
+  requests       ServiceRequest[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([number])
+  @@index([floor])
+  @@index([type])
+  @@index([status])
+  @@index([qrIdentifier])
+}
+
+model Stay {
+  id           String      @id @default(cuid())
+  bookingId    String      @unique
+  booking      Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  roomId       String
+  room         Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  guestId      String
+  guest        Guest       @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  checkInAt    DateTime?
+  checkOutAt   DateTime?
+  status       StayStatus  @default(RESERVED)
+  adults       Int         @default(1)
+  children     Int         @default(0)
+  specialRequests String?
+  sessions     GuestSession[]
+  requests     ServiceRequest[]
+  conversations ChatConversation[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([bookingId])
+  @@index([roomId])
+  @@index([guestId])
+  @@index([status])
+  @@index([checkInAt, checkOutAt])
+}
+
+// ============================================
+// GUEST SESSION MODEL
+// ============================================
+
+model GuestSession {
+  id             String         @id @default(cuid())
+  stayId         String
+  stay           Stay           @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  tokenHash      String         @unique
+  deviceId       String?
+  deviceInfo     Json?
+  ipAddress      String?
+  userAgent      String?
+  status         SessionStatus  @default(CREATED)
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  revokedReason  String?
+  lastActiveAt   DateTime       @default(now())
+  conversations  ChatConversation[]
+  createdAt      DateTime       @default(now())
+
+  @@index([stayId])
+  @@index([tokenHash])
+  @@index([status])
+  @@index([expiresAt])
+  @@index([deviceId])
+}
+
+// ============================================
+// SERVICE REQUEST MODEL
+// ============================================
+
+model ServiceRequest {
+  id              String                 @id @default(cuid())
+  stayId          String
+  stay            Stay                   @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  roomId          String
+  room            Room                   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  guestId         String
+  guest           Guest                  @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  type            ServiceRequestType
+  description     String
+  priority        Priority               @default(NORMAL)
+  status          ServiceRequestStatus   @default(PENDING)
+  assignedStaffId String?
+  assignedStaff   User?                  @relation("AssignedRequests", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  idempotencyKey  String?                @unique
+  source          String?                // chat, dashboard, phone, etc.
+  metadata        Json?
+  createdAt       DateTime               @default(now())
+  acceptedAt      DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelledReason String?
+
+  @@index([stayId])
+  @@index([roomId])
+  @@index([guestId])
+  @@index([type])
+  @@index([status])
+  @@index([assignedStaffId])
+  @@index([createdAt])
+  @@index([idempotencyKey])
+}
+
+// ============================================
+// CHAT MODELS
+// ============================================
+
+model ChatConversation {
+  id        String       @id @default(cuid())
+  sessionId String
+  session   GuestSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  stayId    String
+  stay      Stay         @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  title     String?
+  messages  ChatMessage[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([sessionId])
+  @@index([stayId])
+  @@index([updatedAt])
+}
+
+model ChatMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  content        String
+  toolCalls      Json?
+  toolResults    Json?
+  tokenCount     Int?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+  @@index([createdAt])
+}
+
+// ============================================
+// AUDIT LOG MODEL
+// ============================================
+
+model AuditLog {
+  id          String      @id @default(cuid())
+  actorId     String?
+  actorType   String      // USER, GUEST, SYSTEM
+  action      AuditAction
+  resource    String
+  resourceId  String?
+  timestamp   DateTime    @default(now())
+  result      AuditResult
+  metadata    Json?
+  ipAddress   String?
+  userAgent   String?
+
+  @@index([actorId, actorType])
+  @@index([action])
+  @@index([resource, resourceId])
+  @@index([timestamp])
+  @@index([result])
+}
+
+// ============================================
+// SETTINGS MODEL
+// ============================================
+
+model ResortSettings {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+
+  @@index([key])
+}
