@@ -39,9 +39,28 @@ export class MockAIProvider implements AIProvider {
       };
     }
 
-    // 0d. Combined Multi-Department Request Detection (e.g. "clean my room and also fix this AC")
+    // 0d. Combined Multi-Department Request Detection (e.g. "ac is not cooling and i also want to have a dinner reservation for 8pm")
     const isHk = lower.includes('towel') || lower.includes('housekeeping') || lower.includes('clean') || lower.includes('shampoo') || lower.includes('soap') || lower.includes('pillow');
     const isMaint = /\bac\b/i.test(lower) || lower.includes('air condition') || lower.includes('maintenance') || lower.includes('broken') || lower.includes('not working') || lower.includes('fix') || lower.includes('tv') || lower.includes('leak');
+    const isDiningOrReservation = lower.includes('dinner') || lower.includes('reservation') || lower.includes('table') || lower.includes('dining');
+
+    if (isMaint && isDiningOrReservation) {
+      return {
+        content: `I have dispatched an engineering technician for your AC in Room ${context.roomNumber} AND submitted your dinner reservation request to the dining concierge!`,
+        toolCalls: [
+          {
+            id: 'call_maint_' + Date.now(),
+            name: 'create_maintenance_request',
+            arguments: { description: 'AC is not cooling properly', priority: 'HIGH' },
+          },
+          {
+            id: 'call_rec_' + Date.now(),
+            name: 'contact_reception',
+            arguments: { message: userMessage, urgent: false },
+          },
+        ],
+      };
+    }
 
     if (isHk && isMaint) {
       return {
