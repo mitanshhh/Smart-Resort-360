@@ -82,6 +82,7 @@ export interface AIContext {
   guestName: string;
   checkOutDate: Date;
   resortInfo: ResortInfo;
+  activeRequests?: any[];
 }
 
 /**
@@ -137,6 +138,10 @@ export const getAvailableServicesSchema = z.object({
   category: z.enum(['housekeeping', 'maintenance', 'room_service', 'reception', 'transport', 'all']).optional().describe('Filter by service category'),
 });
 
+export const getDiningMenuSchema = z.object({
+  category: z.enum(['all', 'breakfast', 'dining', 'beverages', 'desserts']).optional().default('all').describe('Filter menu items by category'),
+});
+
 export const createHousekeepingRequestSchema = z.object({
   description: z.string().min(1).max(500).describe('Description of what is needed'),
   priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).optional().default('NORMAL'),
@@ -156,13 +161,27 @@ export const createRoomServiceRequestSchema = z.object({
   deliveryTime: z.string().optional().describe('ISO datetime for requested delivery'),
 });
 
+export const createTransportRequestSchema = z.object({
+  destination: z.string().min(1).describe('Airport, Downtown, Marina, Beach Club, etc.'),
+  pickupTime: z.string().optional().describe('Requested pickup time'),
+  passengers: z.number().int().positive().optional().default(1),
+  vehicleType: z.enum(['SHUTTLE', 'LUXURY_SEDAN', 'TAXI', 'GOLF_BUGGY']).optional().default('SHUTTLE'),
+});
+
+export const createSpaBookingSchema = z.object({
+  serviceName: z.string().min(1).describe('Name of spa service e.g. Swedish Massage, Hydrotherapy, Facials, Beach Yoga'),
+  preferredTime: z.string().optional().describe('Preferred date or time for booking'),
+  guestsCount: z.number().int().positive().optional().default(1),
+  specialNotes: z.string().optional(),
+});
+
 export const contactReceptionSchema = z.object({
   message: z.string().min(1).max(1000).describe('Message for front desk'),
   urgent: z.boolean().optional().default(false),
 });
 
 export const getServiceRequestStatusSchema = z.object({
-  requestId: z.string().describe('ID of the service request to check'),
+  requestId: z.string().optional().describe('Optional specific request ID. If omitted, checks all recent requests for guest'),
 });
 
 // Tool definitions array
@@ -171,6 +190,11 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     name: 'get_resort_information',
     description: 'Get static resort information like dining hours, amenities, activities, spa services, policies, emergency contacts, or WiFi details',
     parameters: getResortInformationSchema,
+  },
+  {
+    name: 'get_dining_menu',
+    description: 'Retrieve structured resort dining and in-room food/beverage menu items with descriptions and prices',
+    parameters: getDiningMenuSchema,
   },
   {
     name: 'get_room_information',
@@ -184,12 +208,12 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     name: 'create_housekeeping_request',
-    description: 'Create a housekeeping service request (towels, cleaning, amenities, etc.)',
+    description: 'Create a housekeeping service request (extra towels, room turnover, pillows, toiletries)',
     parameters: createHousekeepingRequestSchema,
   },
   {
     name: 'create_maintenance_request',
-    description: 'Create a maintenance request (AC not working, plumbing issue, etc.)',
+    description: 'Create a maintenance request (AC repair, plumbing, TV, electrical)',
     parameters: createMaintenanceRequestSchema,
   },
   {
@@ -198,13 +222,23 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     parameters: createRoomServiceRequestSchema,
   },
   {
+    name: 'create_transport_request',
+    description: 'Request transportation, airport shuttle, luxury sedan, or resort buggy transfer',
+    parameters: createTransportRequestSchema,
+  },
+  {
+    name: 'create_spa_booking',
+    description: 'Book a spa treatment, massage, hydrotherapy, or beach yoga session',
+    parameters: createSpaBookingSchema,
+  },
+  {
     name: 'contact_reception',
     description: 'Send a message to the front desk/reception',
     parameters: contactReceptionSchema,
   },
   {
     name: 'get_service_request_status',
-    description: 'Check the status of a previously created service request',
+    description: 'Check the status of active or recent service requests for the guest room. Never ask guest for a request ID.',
     parameters: getServiceRequestStatusSchema,
   },
 ];

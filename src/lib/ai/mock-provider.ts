@@ -12,7 +12,55 @@ export class MockAIProvider implements AIProvider {
   private getMockResponse(userMessage: string, context: AIContext): { content: string; toolCalls?: ToolCall[] } {
     const lower = userMessage.toLowerCase();
     
-    // 1. Minibar & Complimentary Amenities
+    // 0. Positive Resolution & Thanks Detection
+    const isExplicitFixed = lower.includes('fixed') || lower.includes('resolved') || lower.includes('all good');
+    const isExplicitThanks = lower.includes('thank') || lower.includes('thanks') || lower.includes('appreciate');
+
+    if (isExplicitFixed) {
+      return {
+        content: `That is wonderful news, ${context.guestName}! I am so glad our team was able to resolve the issue for Room ${context.roomNumber} promptly. Please let me know if there's anything else I can assist you with to make your stay perfect!`,
+      };
+    }
+    if (isExplicitThanks) {
+      return {
+        content: `You are most welcome, ${context.guestName}! It is an absolute pleasure assisting you. Have a fantastic stay at ${context.resortInfo.name}!`,
+      };
+    }
+    // 0c. Status Inquiry & Request Check Detection
+    const isStatusQuery = lower.includes('accept') || lower.includes('status') || lower.includes('update') || lower.includes('progress') || lower.includes('coming') || lower.includes('arrived') || lower.includes('fixed') || lower.includes('did u fix') || lower.includes('did you fix');
+    if (isStatusQuery) {
+      return {
+        content: `I am checking the real-time status of your service requests for Room ${context.roomNumber}...`,
+        toolCalls: [{
+          id: 'call_' + Date.now(),
+          name: 'get_service_request_status',
+          arguments: {},
+        }],
+      };
+    }
+
+    // 0d. Combined Multi-Department Request Detection (e.g. "clean my room and also fix this AC")
+    const isHk = lower.includes('towel') || lower.includes('housekeeping') || lower.includes('clean') || lower.includes('shampoo') || lower.includes('soap') || lower.includes('pillow');
+    const isMaint = /\bac\b/i.test(lower) || lower.includes('air condition') || lower.includes('maintenance') || lower.includes('broken') || lower.includes('not working') || lower.includes('fix') || lower.includes('tv') || lower.includes('leak');
+
+    if (isHk && isMaint) {
+      return {
+        content: `I have dispatched both a housekeeping work order to clean Room ${context.roomNumber} AND an engineering technician to fix your AC right away!`,
+        toolCalls: [
+          {
+            id: 'call_hk_' + Date.now(),
+            name: 'create_housekeeping_request',
+            arguments: { description: 'Room cleaning requested via AI Concierge', priority: 'NORMAL' },
+          },
+          {
+            id: 'call_maint_' + Date.now(),
+            name: 'create_maintenance_request',
+            arguments: { description: 'AC repair requested via AI Concierge', priority: 'HIGH' },
+          },
+        ],
+      };
+    }
+
     if (lower.includes('minibar') || lower.includes('mini bar') || (lower.includes('free') && (lower.includes('item') || lower.includes('drink') || lower.includes('get')))) {
       return {
         content: `Complimentary bottled spring water, artisanal tea, and espresso coffee capsules are provided in Room ${context.roomNumber} free of charge and replenished daily. Premium wines, champagne, craft beers, sodas, and gourmet snacks in the minibar refrigerator are billed to your room folio upon check-out.`,
@@ -21,8 +69,17 @@ export class MockAIProvider implements AIProvider {
 
     // 2. Housekeeping & Amenities Dispatch
     if (lower.includes('towel') || lower.includes('housekeeping') || lower.includes('clean') || lower.includes('shampoo') || lower.includes('soap') || lower.includes('pillow') || lower.includes('blanket') || lower.includes('robe') || lower.includes('slipper')) {
+      const activeHk = (context.activeRequests || []).find(r => r.type === 'HOUSEKEEPING');
+      const isConfirmed = lower.includes('yes') || lower.includes('sure') || lower.includes('open a new') || lower.includes('new request');
+
+      if (activeHk && (activeHk.status === 'IN_PROGRESS' || activeHk.status === 'ACCEPTED' || activeHk.status === 'COMPLETED') && !isConfirmed) {
+        return {
+          content: `Your previous housekeeping request ("${activeHk.description}") is currently **${activeHk.status}**. Would you like me to open a new housekeeping request for "${userMessage}"?`,
+        };
+      }
+
       return {
-        content: `I have dispatched a housekeeping work order for Room ${context.roomNumber}. Our team will deliver ${userMessage.replace(/please|can you|send|bring|i need|get/gi, '').trim() || 'your requested items'} to your room promptly.`,
+        content: `I have updated/dispatched a housekeeping request for Room ${context.roomNumber}. Our team will deliver ${userMessage.replace(/please|can you|send|bring|i need|get/gi, '').trim() || 'your requested items'} to your room.`,
         toolCalls: [{
           id: 'call_' + Date.now(),
           name: 'create_housekeeping_request',
@@ -32,9 +89,19 @@ export class MockAIProvider implements AIProvider {
     }
     
     // 3. Maintenance & Engineering Dispatch
-    if (lower.includes('ac') || lower.includes('air condition') || lower.includes('maintenance') || lower.includes('broken') || lower.includes('not working') || lower.includes('fix') || lower.includes('tv') || lower.includes('leak') || lower.includes('light')) {
+    const hasAc = /\bac\b/i.test(lower) || lower.includes('air condition');
+    if (hasAc || lower.includes('maintenance') || lower.includes('broken') || lower.includes('not working') || lower.includes('fix') || lower.includes('tv') || lower.includes('leak') || lower.includes('light')) {
+      const activeMaint = (context.activeRequests || []).find(r => r.type === 'MAINTENANCE');
+      const isConfirmed = lower.includes('yes') || lower.includes('sure') || lower.includes('open a new') || lower.includes('new request');
+
+      if (activeMaint && (activeMaint.status === 'IN_PROGRESS' || activeMaint.status === 'ACCEPTED' || activeMaint.status === 'COMPLETED') && !isConfirmed) {
+        return {
+          content: `Your previous maintenance ticket ("${activeMaint.description}") is currently **${activeMaint.status}**. Would you like me to open a new maintenance ticket for this?`,
+        };
+      }
+
       return {
-        content: `I've logged a high-priority maintenance ticket for Room ${context.roomNumber}. An engineering technician has been alerted to inspect this.`,
+        content: `I've logged/updated a high-priority maintenance ticket for Room ${context.roomNumber}. An engineering technician has been alerted to inspect this.`,
         toolCalls: [{
           id: 'call_' + Date.now(),
           name: 'create_maintenance_request',
@@ -44,7 +111,16 @@ export class MockAIProvider implements AIProvider {
     }
     
     // 4. In-Room Dining & Room Service
-    if (lower.includes('room service') || lower.includes('food') || lower.includes('order') || lower.includes('eat') || lower.includes('burger') || lower.includes('pizza') || lower.includes('cocktail') || lower.includes('wine') || lower.includes('coffee')) {
+    if (lower.includes('room service') || lower.includes('food') || lower.includes('order') || lower.includes('eat') || lower.includes('burger') || lower.includes('pizza') || lower.includes('cocktail') || lower.includes('wine') || lower.includes('coffee') || lower.includes('catch of the day')) {
+      const activeRs = (context.activeRequests || []).find(r => r.type === 'ROOM_SERVICE');
+      const isConfirmed = lower.includes('yes') || lower.includes('sure') || lower.includes('open a new') || lower.includes('new request');
+
+      if (activeRs && (activeRs.status === 'IN_PROGRESS' || activeRs.status === 'ACCEPTED' || activeRs.status === 'COMPLETED') && !isConfirmed) {
+        return {
+          content: `Your previous in-room dining order ("${activeRs.description}") is currently **${activeRs.status}**. Would you like me to place a new food order for "${userMessage}"?`,
+        };
+      }
+
       return {
         content: `Your in-room dining request has been submitted to the kitchen. Chef and room service staff will prepare and deliver it to Room ${context.roomNumber}.`,
         toolCalls: [{

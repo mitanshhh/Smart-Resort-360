@@ -2,7 +2,16 @@ import { PrismaClient, RoleName, RoomType, RoomStatus, BookingStatus, StayStatus
 import { hash } from "bcryptjs";
 import { randomUUID } from "crypto";
 
-const prisma = new PrismaClient();
+import { Pool, neonConfig } from "@neondatabase/serverless";
+import { PrismaNeon } from "@prisma/adapter-neon";
+import ws from "ws";
+
+neonConfig.webSocketConstructor = ws;
+
+const dbUrl = process.env.DATABASE_URL || '';
+const pool = new Pool({ connectionString: dbUrl });
+const adapter = new PrismaNeon(pool);
+const prisma = new PrismaClient({ adapter: adapter as any });
 
 async function main() {
   console.log("🌱 Starting database seed...");

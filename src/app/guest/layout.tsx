@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { GuestBottomNav } from '@/components/guest/GuestBottomNav';
 import { LogOut, Bell, Shield, Sparkles, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils/utils';
 
 export default function GuestLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -17,19 +18,35 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
       return;
     }
 
+    let isSubscribed = true;
+    const safetyTimeout = setTimeout(() => {
+      if (isSubscribed && loading) {
+        setLoading(false);
+      }
+    }, 1500);
+
     fetch('/api/auth/session?type=guest')
       .then((res) => res.json())
       .then((data) => {
+        if (!isSubscribed) return;
+        clearTimeout(safetyTimeout);
         if (!data.success || !data.data?.stay) {
-          router.push('/r/101');
+          router.replace('/r/101');
         } else {
           setSessionData(data.data);
           setLoading(false);
         }
       })
       .catch(() => {
-        router.push('/r/101');
+        if (!isSubscribed) return;
+        clearTimeout(safetyTimeout);
+        router.replace('/r/101');
       });
+
+    return () => {
+      isSubscribed = false;
+      clearTimeout(safetyTimeout);
+    };
   }, [router, pathname]);
 
   const handleLogout = async () => {
@@ -82,7 +99,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
       </header>
 
       {/* Main Page Content */}
-      <main className="flex-1 max-w-md w-full mx-auto p-4 sm:p-6">
+      <main className={cn("flex-1 w-full mx-auto p-2 sm:p-4", pathname === '/guest/chat' ? 'max-w-6xl' : 'max-w-md')}>
         {children}
       </main>
 

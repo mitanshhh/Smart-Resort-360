@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSessionToken, revokeSession, hashToken, GUEST_COOKIE_NAME } from '@/lib/session/session';
 import { STAFF_COOKIE_NAME } from '@/lib/auth/staff';
 import { successResponse } from '@/lib/validation/schemas';
-import { prisma } from '@/lib/db/prisma';
+import { prisma, isPrismaAvailable } from '@/lib/db/prisma';
 import { memoryStore } from '@/lib/db/store';
 
 export async function POST() {
@@ -10,9 +10,11 @@ export async function POST() {
   if (guestToken) {
     const tokenHash = hashToken(guestToken);
     try {
-      const s = await prisma.guestSession.findUnique({ where: { tokenHash } });
-      if (s) {
-        await revokeSession(s.id, 'LOGOUT');
+      if (await isPrismaAvailable()) {
+        const s = await prisma.guestSession.findUnique({ where: { tokenHash } });
+        if (s) {
+          await revokeSession(s.id, 'LOGOUT');
+        }
       }
     } catch {
       const memS = memoryStore.sessions.find(x => x.tokenHash === tokenHash);

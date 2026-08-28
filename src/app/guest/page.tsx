@@ -24,6 +24,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { timeAgo } from '@/lib/utils/utils';
 import type { GuestStayInfo, ServiceRequestItem } from '@/types';
+import InRoomDiningModal from '@/components/dining/InRoomDiningModal';
+import TransportServicesModal from '@/components/transport/TransportServicesModal';
 
 export default function GuestHomePage() {
   const router = useRouter();
@@ -31,6 +33,9 @@ export default function GuestHomePage() {
   const [requests, setRequests] = React.useState<ServiceRequestItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [quickNotice, setQuickNotice] = React.useState<string | null>(null);
+
+  const [isDiningModalOpen, setIsDiningModalOpen] = React.useState(false);
+  const [isTransportModalOpen, setIsTransportModalOpen] = React.useState(false);
 
   const loadData = async () => {
     try {
@@ -245,44 +250,118 @@ export default function GuestHomePage() {
         </div>
       </div>
 
-      {/* Resort Highlights Grid */}
+      {/* Resort Experiences & Services Section */}
       <div className="space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           Resort Experiences
         </h2>
 
-        <div className="space-y-2.5">
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-950 to-slate-900 border border-slate-800 text-white flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
-                <Waves className="h-5 w-5" />
+        <div className="grid grid-cols-1 gap-3">
+          {/* Full In-Room Dining & Bar Card */}
+          <div
+            onClick={() => setIsDiningModalOpen(true)}
+            className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-900 border border-slate-800 text-white flex items-center justify-between gap-3 cursor-pointer hover:border-emerald-500/50 hover:shadow-lg transition-all group"
+          >
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30 group-hover:scale-105 transition-transform">
+                <UtensilsCrossed className="h-6 w-6" />
               </div>
-              <div>
-                <p className="text-xs font-bold">Infinity Pool &amp; Cabanas</p>
-                <p className="text-[11px] text-slate-400">Open until 10:00 PM &bull; Heated</p>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm sm:text-base font-bold text-white flex items-center gap-2 truncate">
+                  Gourmet In-Room Dining &amp; Bar Menu
+                  <Sparkles className="h-4 w-4 text-amber-400 shrink-0" />
+                </p>
+                <p className="text-xs text-slate-400 truncate">
+                  Starters, Mains, Pizzas, Desserts, Cocktails &amp; Spirits (Prices in ₹ INR)
+                </p>
               </div>
             </div>
-            <Badge variant="outline" className="text-cyan-300 border-cyan-500/30 text-[10px]">
-              Open Now
-            </Badge>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span className="px-3 py-1 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-semibold text-xs whitespace-nowrap shrink-0">
+                Full Menu (₹)
+              </span>
+              <ChevronRight className="h-5 w-5 text-slate-400 group-hover:translate-x-1 transition-transform shrink-0" />
+            </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950 to-slate-900 border border-slate-800 text-white flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                <Coffee className="h-5 w-5" />
+          {/* Travel Desk & Transport Catalog Card */}
+          <div
+            onClick={() => setIsTransportModalOpen(true)}
+            className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-cyan-950 via-slate-900 to-slate-900 border border-slate-800 text-white flex items-center justify-between gap-3 cursor-pointer hover:border-cyan-500/50 hover:shadow-lg transition-all group"
+          >
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0 border border-cyan-500/30 group-hover:scale-105 transition-transform">
+                <Sun className="h-6 w-6" />
               </div>
-              <div>
-                <p className="text-xs font-bold">Sunrise Café &amp; Bakery</p>
-                <p className="text-[11px] text-slate-400">Breakfast buffet 6:30 AM - 11:00 AM</p>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm sm:text-base font-bold text-white flex items-center gap-2 truncate">
+                  Travel Desk &amp; Transportation Catalog
+                </p>
+                <p className="text-xs text-slate-400 truncate">
+                  Airport Transfers, Railway Shuttle, Sightseeing, Scooter &amp; Enfield Rentals (₹)
+                </p>
               </div>
             </div>
-            <Badge variant="outline" className="text-amber-300 border-amber-500/30 text-[10px]">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span className="px-3 py-1 rounded-xl bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-semibold text-xs whitespace-nowrap shrink-0">
+                Travel Desk (₹)
+              </span>
+              <ChevronRight className="h-5 w-5 text-slate-400 group-hover:translate-x-1 transition-transform shrink-0" />
+            </div>
+          </div>
+
+          {/* Infinity Pool */}
+          <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-slate-900 to-slate-950 border border-slate-800 text-white flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <div className="w-11 h-11 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
+                <Waves className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs sm:text-sm font-bold text-white truncate">Infinity Pool &amp; Cabanas</p>
+                <p className="text-[11px] text-slate-400 truncate">Open until 10:00 PM &bull; Heated</p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-xl bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 font-semibold text-xs whitespace-nowrap shrink-0">
+              Open Now
+            </span>
+          </div>
+
+          {/* Sunrise Cafe */}
+          <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-slate-900 to-slate-950 border border-slate-800 text-white flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <div className="w-11 h-11 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                <Coffee className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs sm:text-sm font-bold text-white truncate">Sunrise Café &amp; Bakery</p>
+                <p className="text-[11px] text-slate-400 truncate">Breakfast buffet 6:30 AM - 11:00 AM</p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-xl bg-amber-950/60 border border-amber-500/30 text-amber-300 font-semibold text-xs whitespace-nowrap shrink-0">
               Dining
-            </Badge>
+            </span>
           </div>
         </div>
       </div>
+
+      {/* Interactive Modals */}
+      <InRoomDiningModal
+        isOpen={isDiningModalOpen}
+        onClose={() => setIsDiningModalOpen(false)}
+        onSubmitOrder={(orderText) => {
+          setIsDiningModalOpen(false);
+          router.push(`/guest/chat?initialMsg=${encodeURIComponent(orderText)}`);
+        }}
+      />
+
+      <TransportServicesModal
+        isOpen={isTransportModalOpen}
+        onClose={() => setIsTransportModalOpen(false)}
+        onSubmitBooking={(bookingText) => {
+          setIsTransportModalOpen(false);
+          router.push(`/guest/chat?initialMsg=${encodeURIComponent(bookingText)}`);
+        }}
+      />
     </div>
   );
 }

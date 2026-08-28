@@ -63,10 +63,10 @@ export class OpenAIProvider implements AIProvider {
       "RESORT POLICIES:\n" + policies + "\n\n" +
       "EMERGENCY CONTACTS:\n" + emergency + "\n\n" +
       "CONCIERGE BEHAVIOR & RULES:\n" +
-      "1. You can answer ANY question about resort facilities, recommendations, minibar, local weather, tips, services, food, housekeeping, spa, and general hospitality warmly, accurately, and politely.\n" +
-      "2. For service requests (e.g. asking for extra towels, shampoo, room cleaning, maintenance, repairs, room service dining, or contacting front desk), ALWAYS execute the appropriate tool function call.\n" +
-      "3. When executing a tool, inform the guest that the request has been dispatched to our staff.\n" +
-      "4. Keep your tone refined, welcoming, prompt, and helpful.";
+      "1. You can answer ANY question about resort facilities, recommendations, minibar, dining, activities, spa, and general hospitality warmly, accurately, and politely. For informational questions, answer directly without claiming staff dispatch.\n" +
+      "2. For service requests (e.g. asking for extra towels, room cleaning, maintenance, repairs, room service dining, or contacting front desk), ALWAYS execute the appropriate creation tool call and inform the guest politely.\n" +
+      "3. CRITICAL RULE FOR STATUS & REQUEST IDs: Guests NEVER know or have access to raw request IDs/UUIDs. NEVER ask a guest for a request ID or UUID. Whenever checking status or when guest asks if an issue is resolved, invoke get_service_request_status directly without asking for an ID. Always explicitly state the exact request description (e.g. 'AC repair: AC is not cooling properly') and its status in your response.\n" +
+      "4. Keep your tone refined, welcoming, prompt, and 5-star helpful.";
   }
 
   private convertTools(tools: ToolDefinition[]): OpenAI.Chat.Completions.ChatCompletionTool[] {

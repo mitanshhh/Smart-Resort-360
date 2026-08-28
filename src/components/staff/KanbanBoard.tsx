@@ -211,9 +211,12 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
                           {getPriorityBadge(req.priority)}
                         </div>
 
-                        <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
-                          {req.description}
-                        </p>
+                        <div className="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
+                          <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Issue / Task:</span>
+                          <p className="text-xs text-slate-900 dark:text-white font-semibold leading-relaxed">
+                            {req.description}
+                          </p>
+                        </div>
 
                         <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
                           <span>{req.guestName}</span>

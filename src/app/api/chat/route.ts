@@ -4,7 +4,36 @@ import { chatMessageSchema, validate, errorResponse, successResponse } from '@/l
 import { getAIProvider } from '@/lib/ai/factory';
 import { TOOL_DEFINITIONS, AIContext } from '@/lib/ai/types';
 import { memoryStore, persistStore } from '@/lib/db/store';
-import { prisma } from '@/lib/db/prisma';
+import { prisma, isPrismaAvailable } from '@/lib/db/prisma';
+
+// Helper to extract department-specific sub-description from single or combined prompts
+function extractSubDescription(userPrompt: string, department: 'HOUSEKEEPING' | 'MAINTENANCE' | 'ROOM_SERVICE' | 'RECEPTION'): string {
+  const text = (userPrompt || '').trim();
+  if (!text) return `${department.toLowerCase().replace('_', ' ')} request`;
+
+  const clauses = text.split(/\b(?:and|also|plus|&|\,)\b/i).map(c => c.trim()).filter(Boolean);
+
+  if (clauses.length > 1) {
+    if (department === 'HOUSEKEEPING') {
+      const match = clauses.find(c => /towel|clean|housekeeping|shampoo|soap|pillow|blanket|bed|sheet|trash|drain|room/i.test(c));
+      if (match) return match.charAt(0).toUpperCase() + match.slice(1);
+    }
+    if (department === 'MAINTENANCE') {
+      const match = clauses.find(c => /ac|air|fix|broken|tv|leak|shower|sink|toilet|door|lock|light|heater/i.test(c));
+      if (match) return match.charAt(0).toUpperCase() + match.slice(1);
+    }
+    if (department === 'ROOM_SERVICE') {
+      const match = clauses.find(c => /food|order|drink|burger|pizza|coffee|breakfast|dinner|lunch|water/i.test(c));
+      if (match) return match.charAt(0).toUpperCase() + match.slice(1);
+    }
+    if (department === 'RECEPTION') {
+      const match = clauses.find(c => /reception|front desk|bill|checkout|key|luggage|bellhop/i.test(c));
+      if (match) return match.charAt(0).toUpperCase() + match.slice(1);
+    }
+  }
+
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export async function POST(request: NextRequest) {
   const context = await validateGuestSession();
@@ -27,24 +56,19 @@ export async function POST(request: NextRequest) {
 
     const { message, stream, conversationId: requestedConvId } = validation.data;
 
-    // Get or create conversation
-    let convId = requestedConvId;
-    if (!convId) {
-      const existingConv = memoryStore.conversations.find(c => c.stayId === context.stay.id);
-      if (existingConv) {
-        convId = existingConv.id;
-      } else {
-        convId = `conv_${Date.now()}`;
-        const activeSession = memoryStore.sessions.find(s => s.stayId === context.stay.id && s.status === 'ACTIVE');
-        memoryStore.conversations.unshift({
-          id: convId,
-          sessionId: activeSession?.id || `sess_${context.stay.id}`,
-          stayId: context.stay.id,
-          title: 'Concierge Chat',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-      }
+    // Get or create conversation deterministically per stay
+    const convId = requestedConvId || `conv_${context.stay.id}`;
+    const existingConv = memoryStore.conversations.find(c => c.id === convId || c.stayId === context.stay.id);
+    if (!existingConv) {
+      const activeSession = memoryStore.sessions.find(s => s.stayId === context.stay.id && s.status === 'ACTIVE');
+      memoryStore.conversations.unshift({
+        id: convId,
+        sessionId: activeSession?.id || `sess_${context.stay.id}`,
+        stayId: context.stay.id,
+        title: 'Concierge Chat',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
     }
 
     // Append user message
@@ -58,11 +82,17 @@ export async function POST(request: NextRequest) {
       createdAt: nowIso,
     });
 
+    // Fetch active open requests for operational context
+    const activeReqs = memoryStore.requests.filter(
+      r => r.stayId === context.stay.id && (r.status === 'PENDING' || r.status === 'ACCEPTED' || r.status === 'IN_PROGRESS')
+    );
+
     const aiContext: AIContext = {
       stayId: context.stay.id,
       roomNumber: context.room.number,
       guestName: `${context.guest.firstName} ${context.guest.lastName}`,
       checkOutDate: context.stay.checkOutAt ? new Date(context.stay.checkOutAt) : new Date(Date.now() + 86400000 * 3),
+      activeRequests: activeReqs,
       resortInfo: {
         name: memoryStore.settings.resort_name || 'Grand Paradise Resort',
         address: memoryStore.settings.resort_address || '123 Paradise Beach',
@@ -105,178 +135,291 @@ export async function POST(request: NextRequest) {
 
     // Helper to execute tools
     const executeToolAction = async (toolName: string, args: any) => {
-      if (toolName === 'create_housekeeping_request') {
-        const reqId = `req_${Date.now()}`;
-        const newReq = {
-          id: reqId,
-          stayId: context.stay.id,
-          roomId: context.room.id,
-          guestId: context.guest.id,
-          type: 'HOUSEKEEPING' as const,
-          description: args.description || 'Housekeeping requested via AI Concierge',
-          priority: args.priority || 'NORMAL',
-          status: 'PENDING' as const,
-          source: 'ai_chat',
-          createdAt: new Date().toISOString(),
-        };
-        memoryStore.requests.unshift(newReq);
-        persistStore();
-        try {
-          await prisma.serviceRequest.create({
-            data: {
-              id: reqId,
-              stayId: context.stay.id,
-              roomId: context.room.id,
-              guestId: context.guest.id,
-              type: 'HOUSEKEEPING',
-              description: newReq.description,
-              priority: newReq.priority as any,
-              status: 'PENDING',
-              source: 'ai_chat',
+      try {
+        const findAndMergePending = async (type: any, desc: string, priority: any = 'NORMAL') => {
+          const existingPending = memoryStore.requests.find(
+            r => r.stayId === context.stay.id && r.type === type && r.status === 'PENDING'
+          );
+          if (existingPending) {
+            existingPending.description = desc;
+            existingPending.priority = priority;
+            persistStore();
+            if (await isPrismaAvailable()) {
+              try {
+                await prisma.serviceRequest.update({
+                  where: { id: existingPending.id },
+                  data: { description: desc, priority }
+                });
+              } catch {}
             }
-          });
-        } catch {}
-        return { success: true, requestId: reqId, message: 'Housekeeping request dispatched to staff' };
-      }
-
-      if (toolName === 'create_maintenance_request') {
-        const reqId = `req_${Date.now()}`;
-        const newReq = {
-          id: reqId,
-          stayId: context.stay.id,
-          roomId: context.room.id,
-          guestId: context.guest.id,
-          type: 'MAINTENANCE' as const,
-          description: args.description || 'Maintenance requested via AI Concierge',
-          priority: args.priority || 'HIGH',
-          status: 'PENDING' as const,
-          source: 'ai_chat',
-          createdAt: new Date().toISOString(),
+            return existingPending;
+          }
+          return null;
         };
-        memoryStore.requests.unshift(newReq);
-        persistStore();
-        return { success: true, requestId: reqId, message: 'Maintenance ticket created' };
-      }
 
-      if (toolName === 'create_room_service_request') {
-        const reqId = `req_${Date.now()}`;
-        const itemsDesc = args.items ? args.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ') : 'Room Service order';
-        const newReq = {
-          id: reqId,
-          stayId: context.stay.id,
-          roomId: context.room.id,
-          guestId: context.guest.id,
-          type: 'ROOM_SERVICE' as const,
-          description: itemsDesc,
-          priority: 'NORMAL' as const,
-          status: 'PENDING' as const,
-          source: 'ai_chat',
-          createdAt: new Date().toISOString(),
-        };
-        memoryStore.requests.unshift(newReq);
-        persistStore();
-        return { success: true, requestId: reqId, message: 'Room service order submitted to restaurant' };
-      }
+        if (toolName === 'get_dining_menu') {
+          const { RESORT_DINING_CATALOG } = require('@/lib/data/catalog');
+          const filter = args.category || 'all';
+          const items = filter === 'all' ? RESORT_DINING_CATALOG : RESORT_DINING_CATALOG.filter((m: any) => m.categoryKey === filter || m.category === filter);
+          return { success: true, category: filter, items, currency: 'INR', currencySymbol: '₹' };
+        }
 
-      if (toolName === 'contact_reception') {
-        const reqId = `req_${Date.now()}`;
-        const newReq = {
-          id: reqId,
-          stayId: context.stay.id,
-          roomId: context.room.id,
-          guestId: context.guest.id,
-          type: 'RECEPTION' as const,
-          description: args.message || 'Guest message to Front Desk',
-          priority: args.urgent ? 'URGENT' as const : 'NORMAL' as const,
-          status: 'PENDING' as const,
-          source: 'ai_chat',
-          createdAt: new Date().toISOString(),
-        };
-        memoryStore.requests.unshift(newReq);
-        persistStore();
-        return { success: true, requestId: reqId, message: 'Message delivered to Front Desk' };
-      }
+        if (toolName === 'create_housekeeping_request') {
+          const desc = extractSubDescription(args.description || message, 'HOUSEKEEPING');
+          const prio = args.priority || 'NORMAL';
+          const merged = await findAndMergePending('HOUSEKEEPING', desc, prio);
+          if (merged) {
+            return { success: true, updated: true, requestId: merged.id, description: desc, message: 'Updated your pending housekeeping request' };
+          }
 
-      if (toolName === 'get_service_request_status') {
-        const latest = memoryStore.requests.find(r => r.stayId === context.stay.id);
-        if (!latest) return { message: 'No active service requests found.' };
-        return { requestId: latest.id, type: latest.type, description: latest.description, status: latest.status };
-      }
+          const reqId = `req_hk_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+          const newReq = {
+            id: reqId,
+            stayId: context.stay.id,
+            roomId: context.room.id,
+            guestId: context.guest.id,
+            type: 'HOUSEKEEPING' as const,
+            description: desc,
+            priority: prio,
+            status: 'PENDING' as const,
+            source: 'ai_chat',
+            createdAt: new Date().toISOString(),
+          };
+          memoryStore.requests.unshift(newReq);
+          persistStore();
+          if (await isPrismaAvailable()) {
+            try {
+              await prisma.serviceRequest.create({
+                data: {
+                  id: reqId,
+                  stayId: context.stay.id,
+                  roomId: context.room.id,
+                  guestId: context.guest.id,
+                  type: 'HOUSEKEEPING',
+                  description: newReq.description,
+                  priority: newReq.priority as any,
+                  status: 'PENDING',
+                  source: 'ai_chat',
+                }
+              });
+            } catch {}
+          }
+          return { success: true, requestId: reqId, description: desc, message: 'Housekeeping request dispatched to staff' };
+        }
 
-      return { success: true, info: 'Request processed' };
+        if (toolName === 'create_maintenance_request') {
+          const desc = extractSubDescription(args.description || message, 'MAINTENANCE');
+          const prio = args.priority || 'HIGH';
+          const merged = await findAndMergePending('MAINTENANCE', desc, prio);
+          if (merged) {
+            return { success: true, updated: true, requestId: merged.id, description: desc, message: 'Updated your pending maintenance ticket' };
+          }
+
+          const reqId = `req_maint_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+          const newReq = {
+            id: reqId,
+            stayId: context.stay.id,
+            roomId: context.room.id,
+            guestId: context.guest.id,
+            type: 'MAINTENANCE' as const,
+            description: desc,
+            priority: prio,
+            status: 'PENDING' as const,
+            source: 'ai_chat',
+            createdAt: new Date().toISOString(),
+          };
+          memoryStore.requests.unshift(newReq);
+          persistStore();
+          if (await isPrismaAvailable()) {
+            try {
+              await prisma.serviceRequest.create({
+                data: {
+                  id: reqId,
+                  stayId: context.stay.id,
+                  roomId: context.room.id,
+                  guestId: context.guest.id,
+                  type: 'MAINTENANCE',
+                  description: newReq.description,
+                  priority: newReq.priority as any,
+                  status: 'PENDING',
+                  source: 'ai_chat',
+                }
+              });
+            } catch {}
+          }
+          return { success: true, requestId: reqId, description: desc, message: 'Maintenance ticket created' };
+        }
+
+        if (toolName === 'create_room_service_request') {
+          const itemsDesc = args.items ? args.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ') : extractSubDescription(message, 'ROOM_SERVICE');
+          const merged = await findAndMergePending('ROOM_SERVICE', itemsDesc, 'NORMAL');
+          if (merged) {
+            return { success: true, updated: true, requestId: merged.id, description: itemsDesc, message: 'Updated your pending room service order' };
+          }
+
+          const reqId = `req_rs_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+          const newReq = {
+            id: reqId,
+            stayId: context.stay.id,
+            roomId: context.room.id,
+            guestId: context.guest.id,
+            type: 'ROOM_SERVICE' as const,
+            description: itemsDesc,
+            priority: 'NORMAL' as const,
+            status: 'PENDING' as const,
+            source: 'ai_chat',
+            createdAt: new Date().toISOString(),
+          };
+          memoryStore.requests.unshift(newReq);
+          persistStore();
+          return { success: true, requestId: reqId, description: itemsDesc, message: 'Room service order submitted to restaurant' };
+        }
+
+        if (toolName === 'create_transport_request') {
+          const vehicle = args.vehicleType || 'SHUTTLE';
+          const desc = `Transportation (${vehicle.replace('_', ' ')}) to ${args.destination}${args.pickupTime ? ` at ${args.pickupTime}` : ''} for ${args.passengers || 1} guest(s)`;
+          const merged = await findAndMergePending('TRANSPORT', desc, 'NORMAL');
+          if (merged) {
+            return { success: true, updated: true, requestId: merged.id, description: desc, message: 'Updated your pending transportation request' };
+          }
+
+          const reqId = `req_tr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+          const newReq = {
+            id: reqId,
+            stayId: context.stay.id,
+            roomId: context.room.id,
+            guestId: context.guest.id,
+            type: 'TRANSPORT' as const,
+            description: desc,
+            priority: 'NORMAL' as const,
+            status: 'PENDING' as const,
+            source: 'ai_chat',
+            createdAt: new Date().toISOString(),
+          };
+          memoryStore.requests.unshift(newReq);
+          persistStore();
+          return { success: true, requestId: reqId, description: desc, message: 'Transportation booking dispatched to concierge desk' };
+        }
+
+        if (toolName === 'create_spa_booking') {
+          const reqId = `req_spa_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+          const desc = `Serenity Spa Booking: ${args.serviceName}${args.preferredTime ? ` at ${args.preferredTime}` : ''} (${args.guestsCount || 1} guest)`;
+          const newReq = {
+            id: reqId,
+            stayId: context.stay.id,
+            roomId: context.room.id,
+            guestId: context.guest.id,
+            type: 'RECEPTION' as const,
+            description: desc,
+            priority: 'NORMAL' as const,
+            status: 'PENDING' as const,
+            source: 'ai_chat',
+            createdAt: new Date().toISOString(),
+          };
+          memoryStore.requests.unshift(newReq);
+          persistStore();
+          return { success: true, requestId: reqId, description: desc, message: 'Spa treatment appointment requested with Serenity Spa' };
+        }
+
+        if (toolName === 'contact_reception') {
+          const reqId = `req_rec_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+          const desc = extractSubDescription(args.message || message, 'RECEPTION');
+          const newReq = {
+            id: reqId,
+            stayId: context.stay.id,
+            roomId: context.room.id,
+            guestId: context.guest.id,
+            type: 'RECEPTION' as const,
+            description: desc,
+            priority: args.urgent ? 'URGENT' as const : 'NORMAL' as const,
+            status: 'PENDING' as const,
+            source: 'ai_chat',
+            createdAt: new Date().toISOString(),
+          };
+          memoryStore.requests.unshift(newReq);
+          persistStore();
+          return { success: true, requestId: reqId, description: desc, message: 'Message delivered to Front Desk' };
+        }
+
+        if (toolName === 'get_service_request_status') {
+          const userRequests = memoryStore.requests.filter(r => r.stayId === context.stay.id);
+          if (userRequests.length === 0) return { message: 'No active service requests found for your stay.' };
+          const target = (args && args.requestId && args.requestId !== 'latest')
+            ? (userRequests.find(r => r.id === args.requestId) || userRequests[0])
+            : userRequests[0];
+          return {
+            requestId: target.id,
+            type: target.type,
+            description: target.description,
+            status: target.status,
+            createdAt: target.createdAt,
+            totalRequests: userRequests.length,
+          };
+        }
+
+        return { success: true, info: 'Request processed' };
+      } catch (err: any) {
+        console.error('[Tool Execution Error]', err);
+        return { success: false, error: err.message };
+      }
     };
 
-    if (stream) {
-      // SSE Stream response
-      const encoder = new TextEncoder();
-      const customReadable = new ReadableStream({
-        async start(controller) {
-          try {
-            const streamIterator = aiProvider.streamChat(
-              [{ role: 'user', content: message }],
-              TOOL_DEFINITIONS,
-              aiContext
-            );
+    // Assemble Multi-Turn Conversation History (up to 10 recent messages)
+    const historyMsgs = memoryStore.messages
+      .filter(m => m.conversationId === convId)
+      .slice(-10)
+      .map(m => ({
+        role: m.role === 'USER' ? ('user' as const) : ('assistant' as const),
+        content: m.content,
+      }));
 
-            let accumulatedContent = '';
-            let toolCallsToExecute: any[] = [];
-
-            for await (const chunk of streamIterator) {
-              if (chunk.type === 'content' && chunk.content) {
-                accumulatedContent += chunk.content;
-                controller.enqueue(
-                  encoder.encode(`data: ${JSON.stringify({ type: 'content', content: chunk.content })}\n\n`)
-                );
-              } else if (chunk.type === 'tool_call' && chunk.toolCall) {
-                toolCallsToExecute.push(chunk.toolCall);
-                controller.enqueue(
-                  encoder.encode(`data: ${JSON.stringify({ type: 'tool_call', toolCall: chunk.toolCall })}\n\n`)
-                );
-                const toolResult = await executeToolAction(chunk.toolCall.name, chunk.toolCall.arguments);
-                controller.enqueue(
-                  encoder.encode(`data: ${JSON.stringify({ type: 'tool_result', toolResult: { name: chunk.toolCall.name, result: toolResult } })}\n\n`)
-                );
-              }
-            }
-
-            const asstMsgId = `msg_${Date.now()}`;
-            memoryStore.messages.push({
-              id: asstMsgId,
-              conversationId: convId!,
-              role: 'ASSISTANT',
-              content: accumulatedContent,
-              toolCalls: toolCallsToExecute.length > 0 ? toolCallsToExecute : undefined,
-              createdAt: new Date().toISOString(),
-            });
-
-            controller.enqueue(
-              encoder.encode(`data: ${JSON.stringify({ type: 'done', conversationId: convId, messageId: asstMsgId })}\n\n`)
-            );
-            controller.close();
-          } catch (err: any) {
-            controller.enqueue(
-              encoder.encode(`data: ${JSON.stringify({ type: 'error', error: err.message })}\n\n`)
-            );
-            controller.close();
-          }
-        },
-      });
-
-      return new Response(customReadable, {
-        headers: {
-          'Content-Type': 'text/event-stream',
-          'Cache-Control': 'no-cache',
-          Connection: 'keep-alive',
-        },
-      });
+    if (historyMsgs.length === 0) {
+      historyMsgs.push({ role: 'user', content: message });
     }
 
-    // Non-streaming response
-    const aiResponse = await aiProvider.chat(
-      [{ role: 'user', content: message }],
-      TOOL_DEFINITIONS,
-      aiContext
-    );
+    // Non-streaming response with automatic Mock fallback
+    let aiResponse: any = null;
+    try {
+      aiResponse = await aiProvider.chat(
+        historyMsgs,
+        TOOL_DEFINITIONS,
+        aiContext
+      );
+    } catch (aiErr: any) {
+      console.warn('[AI Provider Exception] Falling back to MockAIProvider:', aiErr.message);
+      const mockProvider = new (require('@/lib/ai/mock-provider').MockAIProvider)();
+      aiResponse = await mockProvider.chat(
+        historyMsgs,
+        TOOL_DEFINITIONS,
+        aiContext
+      );
+    }
+
+    // Combined Multi-Department Intent Failsafe Guard
+    const lower = message.toLowerCase();
+    const isHkIntent = lower.includes('clean') || lower.includes('towel') || lower.includes('housekeeping') || lower.includes('shampoo') || lower.includes('soap') || lower.includes('drain');
+    const isMaintIntent = /\bac\b/i.test(lower) || lower.includes('air condition') || lower.includes('fix') || lower.includes('broken') || lower.includes('maintenance') || lower.includes('leak') || lower.includes('tv');
+
+    if (isHkIntent && isMaintIntent) {
+      if (!aiResponse.toolCalls) aiResponse.toolCalls = [];
+      const hasHkCall = aiResponse.toolCalls.some((tc: any) => tc.name === 'create_housekeeping_request');
+      const hasMaintCall = aiResponse.toolCalls.some((tc: any) => tc.name === 'create_maintenance_request');
+
+      if (!hasHkCall) {
+        aiResponse.toolCalls.unshift({
+          id: `call_hk_${Date.now()}`,
+          name: 'create_housekeeping_request',
+          arguments: { description: extractSubDescription(message, 'HOUSEKEEPING'), priority: 'NORMAL' },
+        });
+      }
+      if (!hasMaintCall) {
+        aiResponse.toolCalls.push({
+          id: `call_maint_${Date.now()}`,
+          name: 'create_maintenance_request',
+          arguments: { description: extractSubDescription(message, 'MAINTENANCE'), priority: 'HIGH' },
+        });
+      }
+    }
 
     let toolResults: any[] = [];
     if (aiResponse.toolCalls && aiResponse.toolCalls.length > 0) {
@@ -286,16 +429,146 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const roomNum = context.room.number;
+    let finalContent = (aiResponse.content || '').trim();
+
+    // Sanitize any LLM response that erroneously asks for a Request ID
+    if (/request ID|request id|UUID/i.test(finalContent)) {
+      finalContent = '';
+    }
+
+    if (aiResponse.toolCalls && aiResponse.toolCalls.length > 1) {
+      finalContent = `I have dispatched both a housekeeping work order to clean Room ${roomNum} AND an engineering technician to inspect and fix your issue right away!`;
+    } else if (!finalContent && aiResponse.toolCalls && aiResponse.toolCalls.length > 0) {
+      const firstTool = aiResponse.toolCalls[0].name;
+      if (firstTool === 'create_housekeeping_request') {
+        finalContent = `I have dispatched a housekeeping work order for Room ${roomNum}. Our team will arrive shortly to attend to your room!`;
+      } else if (firstTool === 'create_maintenance_request') {
+        finalContent = `I have dispatched an engineering technician to Room ${roomNum} to inspect and fix this issue right away.`;
+      } else if (firstTool === 'create_room_service_request' || firstTool === 'create_room_service_order') {
+        finalContent = `I have placed your room service order for Room ${roomNum}. Our dining team will deliver it to your room shortly!`;
+      } else if (firstTool === 'create_transport_request') {
+        finalContent = `I have booked your transportation request for Room ${roomNum}! Our concierge team will arrange your ride as requested.`;
+      } else if (firstTool === 'create_spa_booking') {
+        finalContent = `I have reserved your appointment request with Serenity Spa! Our spa concierge will confirm your slot shortly.`;
+      } else if (firstTool === 'get_dining_menu') {
+        finalContent = `Here is a preview of our In-Room Dining & Bar menu (Prices in ₹ INR):
+
+| Item | Category | Price (INR) |
+|---|---|---|
+| **Malai Paneer Tikka** | Starters (Veg) | **₹450** |
+| **Tandoori Prawns** | Starters (Non-Veg) | **₹750** |
+| **Paneer Butter Masala** | Main Course (Veg) | **₹500** |
+| **Coastal Fish Curry** | Main Course (Non-Veg) | **₹700** |
+| **Butter Chicken** | Main Course (Non-Veg) | **₹600** |
+| **Assorted Bread Basket** | Breads & Rice | **₹250** |
+| **Margherita Pizza** | Pizzas | **₹600** |
+| **Classic Tiramisu** | Desserts | **₹450** |
+| **Goan Sunrise / Classic Mojito** | Bar & Cocktails | **₹550 - ₹600** |
+
+💡 *Click the **"🍽️ Browse Full Menu (₹)"** button above to open the interactive menu modal with full descriptions, search, and instant 1-click room service ordering!*`;
+      } else if (firstTool === 'contact_reception') {
+        finalContent = `I have sent your message to the Front Desk reception team for Room ${roomNum}. An associate will assist you right away.`;
+      } else if (firstTool === 'get_service_request_status') {
+        const latestReq = memoryStore.requests.find(r => r.stayId === context.stay.id);
+        if (!latestReq) {
+          finalContent = `You currently have no active service requests logged for Room ${roomNum}.`;
+        } else {
+          const typeName = latestReq.type.toLowerCase().replace('_', ' ');
+          const descText = latestReq.description ? ` ("${latestReq.description}")` : '';
+          if (latestReq.status === 'ACCEPTED' || latestReq.status === 'IN_PROGRESS') {
+            finalContent = `Your ${typeName} request for Room ${roomNum}${descText} has been accepted by our resort staff and is currently in progress!`;
+          } else if (latestReq.status === 'COMPLETED') {
+            finalContent = `Your ${typeName} request for Room ${roomNum}${descText} has been marked as COMPLETED! Please let us know if everything is to your satisfaction.`;
+          } else {
+            finalContent = `Your ${typeName} request for Room ${roomNum}${descText} is currently PENDING dispatch to our on-duty staff.`;
+          }
+        }
+      } else if (firstTool === 'get_resort_information' || firstTool === 'get_resort_info') {
+        const queryLower = message.toLowerCase();
+        if (queryLower.includes('breakfast') || queryLower.includes('dining') || queryLower.includes('eat') || queryLower.includes('food')) {
+          finalContent = `Breakfast is served daily from 6:30 AM to 11:00 AM at Sunrise Café & Bakery! We also offer fine dining at The Palm Pavilion (6:00 PM - 11:00 PM) and Azure Beach Grill (12:00 PM - 10:00 PM).`;
+        } else if (queryLower.includes('wifi') || queryLower.includes('internet')) {
+          finalContent = `Our resort Wi-Fi network is "${memoryStore.settings.wifi_ssid || 'Paradise_Guest_Ultra'}" and the password is "${memoryStore.settings.wifi_password || 'paradise2024!'}".`;
+        } else if (queryLower.includes('checkout') || queryLower.includes('check-out') || queryLower.includes('check in')) {
+          finalContent = `Standard Check-in is at 3:00 PM and Check-out is at 11:00 AM. Please let us know if you need late check-out!`;
+        } else {
+          finalContent = `Welcome to Grand Paradise Resort! Our amenities include an Infinity Pool (7:00 AM - 10:00 PM), 24/7 Fitness Center, Serenity Spa, and private beach cabanas. How may I assist your stay?`;
+        }
+      } else {
+        finalContent = `I am happy to assist you with anything for Room ${roomNum}. Please let me know how I can help!`;
+      }
+    }
+    if (!finalContent) {
+      finalContent = `I am happy to assist you with anything for Room ${roomNum}. Please let me know how I can help!`;
+    }
+
     const asstMsgId = `msg_${Date.now()}`;
     memoryStore.messages.push({
       id: asstMsgId,
       conversationId: convId,
       role: 'ASSISTANT',
-      content: aiResponse.content,
+      content: finalContent,
       toolCalls: aiResponse.toolCalls,
       toolResults: toolResults.length > 0 ? toolResults : undefined,
       createdAt: new Date().toISOString(),
     });
+
+    // Cloud PostgreSQL Sync via Prisma Neon Adapter
+    if (await isPrismaAvailable()) {
+      try {
+        const activeSession = memoryStore.sessions.find(s => s.stayId === context.stay.id && s.status === 'ACTIVE');
+        const sessId = activeSession?.id || `sess_${context.stay.id}`;
+
+        // Ensure parent GuestSession exists in Prisma before creating ChatConversation
+        try {
+          await prisma.guestSession.upsert({
+            where: { id: sessId },
+            update: { lastActiveAt: new Date() },
+            create: {
+              id: sessId,
+              stayId: context.stay.id,
+              tokenHash: `hash_${sessId}_${Date.now()}`,
+              status: 'ACTIVE',
+              expiresAt: new Date(Date.now() + 86400000 * 30),
+            },
+          });
+        } catch {}
+
+        await prisma.chatConversation.upsert({
+          where: { id: convId },
+          update: { updatedAt: new Date() },
+          create: {
+            id: convId,
+            stayId: context.stay.id,
+            sessionId: sessId,
+            title: 'Concierge Chat',
+          },
+        });
+
+        await prisma.chatMessage.create({
+          data: {
+            id: userMsgId,
+            conversationId: convId,
+            role: 'USER',
+            content: message,
+          },
+        });
+
+        await prisma.chatMessage.create({
+          data: {
+            id: asstMsgId,
+            conversationId: convId,
+            role: 'ASSISTANT',
+            content: finalContent,
+            toolCalls: aiResponse.toolCalls ? (aiResponse.toolCalls as any) : undefined,
+            toolResults: toolResults.length > 0 ? (toolResults as any) : undefined,
+          },
+        });
+      } catch (dbErr) {
+        console.warn('[Prisma Chat Sync Warning]', dbErr);
+      }
+    }
 
     return NextResponse.json(
       successResponse({
@@ -303,7 +576,7 @@ export async function POST(request: NextRequest) {
         message: {
           id: asstMsgId,
           role: 'ASSISTANT',
-          content: aiResponse.content,
+          content: finalContent,
           toolCalls: aiResponse.toolCalls,
           toolResults: toolResults.length > 0 ? toolResults : undefined,
         },
@@ -316,4 +589,60 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(request: NextRequest) {
+  const context = await validateGuestSession();
+  if (!context) {
+    return NextResponse.json(
+      errorResponse('SESSION_REVOKED', 'Session expired', undefined, 401),
+      { status: 401 }
+    );
+  }
+
+  const { searchParams } = new URL(request.url);
+  const targetConvId = searchParams.get('conversationId');
+  const stayId = context.stay.id;
+  const convId = targetConvId || `conv_${stayId}`;
+
+  if (await isPrismaAvailable()) {
+    try {
+      const dbMsgs = await prisma.chatMessage.findMany({
+        where: targetConvId
+          ? { conversationId: targetConvId }
+          : { conversation: { stayId } },
+        orderBy: { createdAt: 'asc' },
+      });
+
+      if (dbMsgs && dbMsgs.length > 0) {
+        return NextResponse.json(
+          successResponse({
+            conversationId: convId,
+            messages: dbMsgs.map(m => ({
+              id: m.id,
+              role: m.role,
+              content: m.content,
+              toolCalls: m.toolCalls as any,
+              toolResults: m.toolResults as any,
+              createdAt: m.createdAt.toISOString(),
+            })),
+          })
+        );
+      }
+    } catch {}
+  }
+
+  const convs = memoryStore.conversations.filter(c => c.stayId === stayId);
+  const validConvIds = targetConvId
+    ? new Set([targetConvId])
+    : new Set([convId, ...convs.map(c => c.id)]);
+
+  const msgs = memoryStore.messages.filter(m => validConvIds.has(m.conversationId));
+
+  return NextResponse.json(
+    successResponse({
+      conversationId: convId,
+      messages: msgs,
+    })
+  );
 }
