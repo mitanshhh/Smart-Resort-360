@@ -87,7 +87,7 @@ export const bookingCreateSchema = z.object({
   checkIn: z.coerce.date(),
   checkOut: z.coerce.date(),
   totalAmount: z.number().nonnegative().optional(),
-  currency: z.string().length(3).default("USD"),
+  currency: z.string().length(3).default("INR"),
   source: z.string().optional(),
   notes: z.string().optional(),
 }).refine(data => data.checkIn < data.checkOut, {

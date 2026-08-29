@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     checkOut: checkOutDate,
     status: (body.status || 'RESERVED') as any,
     totalAmount: body.totalAmount || room.basePrice * 3,
-    currency: 'USD',
+    currency: 'INR',
   };
 
   memoryStore.bookings.unshift(newBooking);

@@ -41,6 +41,7 @@ Portal:    http://localhost:3000/staff
 
 Department Accounts:
 - Front Desk:    frontdesk@resort.demo     / demo123 (Role: FRONT_DESK)
+- Travel Desk:   traveldesk@resort.demo    / demo123 (Role: FRONT_DESK - Travel Desk)
 - Housekeeping:  housekeeping@resort.demo  / demo123 (Role: HOUSEKEEPING)
 - Maintenance:   maintenance@resort.demo   / demo123 (Role: MAINTENANCE)
 - Restaurant:    restaurant@resort.demo    / demo123 (Role: RESTAURANT)

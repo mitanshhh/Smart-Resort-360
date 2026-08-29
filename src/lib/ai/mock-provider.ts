@@ -151,6 +151,22 @@ export class MockAIProvider implements AIProvider {
         }],
       };
     }
+
+    // 4b. Spa & Wellness Booking
+    if (lower.includes('spa') || lower.includes('massage') || lower.includes('facial') || lower.includes('wellness') || lower.includes('yoga')) {
+      return {
+        content: `I have submitted your Serenity Spa treatment appointment request for Room ${context.roomNumber}. Our Spa Concierge will reserve your session right away!`,
+        toolCalls: [{
+          id: 'call_' + Date.now(),
+          name: 'create_spa_booking',
+          arguments: {
+            serviceName: 'Serenity Spa Treatment',
+            preferredTime: userMessage,
+            guestsCount: 1,
+          },
+        }],
+      };
+    }
     
     // 5. Front Desk & Reception Message
     if (lower.includes('reception') || lower.includes('front desk') || lower.includes('help') || lower.includes('bill') || lower.includes('folio') || lower.includes('luggage') || lower.includes('bellhop')) {

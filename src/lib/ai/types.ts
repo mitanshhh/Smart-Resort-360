@@ -162,21 +162,21 @@ export const createRoomServiceRequestSchema = z.object({
 });
 
 export const createTransportRequestSchema = z.object({
-  destination: z.string().min(1).describe('Airport, Downtown, Marina, Beach Club, etc.'),
+  destination: z.string().optional().default('Resort Transportation Desk'),
   pickupTime: z.string().optional().describe('Requested pickup time'),
   passengers: z.number().int().positive().optional().default(1),
   vehicleType: z.enum(['SHUTTLE', 'LUXURY_SEDAN', 'TAXI', 'GOLF_BUGGY']).optional().default('SHUTTLE'),
 });
 
 export const createSpaBookingSchema = z.object({
-  serviceName: z.string().min(1).describe('Name of spa service e.g. Swedish Massage, Hydrotherapy, Facials, Beach Yoga'),
+  serviceName: z.string().optional().default('Serenity Spa Treatment'),
   preferredTime: z.string().optional().describe('Preferred date or time for booking'),
   guestsCount: z.number().int().positive().optional().default(1),
   specialNotes: z.string().optional(),
 });
 
 export const contactReceptionSchema = z.object({
-  message: z.string().min(1).max(1000).describe('Message for front desk'),
+  message: z.string().optional().default('Front Desk inquiry'),
   urgent: z.boolean().optional().default(false),
 });
 

@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
           checkOut: checkOutIso,
           status: 'CHECKED_IN',
           totalAmount: room.basePrice * nights,
-          currency: 'USD',
+          currency: 'INR',
         });
 
         activeStay = {

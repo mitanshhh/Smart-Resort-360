@@ -4,13 +4,14 @@ import { randomUUID } from "crypto";
 
 import { Pool, neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
+// @ts-ignore
 import ws from "ws";
 
 neonConfig.webSocketConstructor = ws;
 
 const dbUrl = process.env.DATABASE_URL || '';
 const pool = new Pool({ connectionString: dbUrl });
-const adapter = new PrismaNeon(pool);
+const adapter = new PrismaNeon(pool as any);
 const prisma = new PrismaClient({ adapter: adapter as any });
 
 async function main() {
@@ -41,7 +42,7 @@ async function main() {
     { key: "wifi_password", value: "paradise2024", description: "Guest WiFi password" },
     { key: "check_in_time", value: "15:00", description: "Standard check-in time" },
     { key: "check_out_time", value: "11:00", description: "Standard check-out time" },
-    { key: "currency", value: "USD", description: "Default currency" },
+    { key: "currency", value: "INR", description: "Default currency" },
     { key: "timezone", value: "America/New_York", description: "Resort timezone" },
   ];
 

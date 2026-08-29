@@ -51,6 +51,7 @@ export const DEMO_STAFF: StaffUserSession[] = [
   { id: 'usr_housekeeping', email: 'housekeeping@resort.demo', role: 'HOUSEKEEPING', name: 'James Chen', department: 'Housekeeping', phone: '+1555100002' },
   { id: 'usr_maintenance', email: 'maintenance@resort.demo', role: 'MAINTENANCE', name: 'Robert Kim', department: 'Maintenance', phone: '+1555100003' },
   { id: 'usr_restaurant', email: 'restaurant@resort.demo', role: 'RESTAURANT', name: 'Sofia Garcia', department: 'Restaurant', phone: '+1555100004' },
+  { id: 'usr_traveldesk', email: 'traveldesk@resort.demo', role: 'FRONT_DESK', name: 'Vikram Singh', department: 'Travel Desk', phone: '+919876500001' },
   { id: 'usr_spa', email: 'spa@resort.demo', role: 'SPA', name: 'Aisha Patel', department: 'Spa', phone: '+1555100005' },
 ];
 

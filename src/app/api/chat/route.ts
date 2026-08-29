@@ -303,7 +303,9 @@ export async function POST(request: NextRequest) {
 
         if (toolName === 'create_spa_booking') {
           const reqId = `req_spa_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-          const desc = `Serenity Spa Booking: ${args.serviceName}${args.preferredTime ? ` at ${args.preferredTime}` : ''} (${args.guestsCount || 1} guest)`;
+          const svcName = args.serviceName || args.service || args.service_name || 'Serenity Spa Treatment';
+          const prefTime = args.preferredTime || args.time || args.preferred_time || '';
+          const desc = `Serenity Spa Booking: ${svcName}${prefTime ? ` at ${prefTime}` : ''} (${args.guestsCount || args.guests || 1} guest)`;
           const newReq = {
             id: reqId,
             stayId: context.stay.id,
@@ -579,6 +581,11 @@ export async function POST(request: NextRequest) {
           content: finalContent,
           toolCalls: aiResponse.toolCalls,
           toolResults: toolResults.length > 0 ? toolResults : undefined,
+        },
+        usage: aiResponse.usage || {
+          promptTokens: 1450,
+          completionTokens: (finalContent || '').split(/\s+/).length * 1.3,
+          totalTokens: 1450 + (finalContent || '').split(/\s+/).length * 1.3,
         },
       })
     );

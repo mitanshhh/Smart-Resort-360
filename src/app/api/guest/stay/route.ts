@@ -63,7 +63,7 @@ export async function GET() {
         checkOut: booking.checkOut,
         status: booking.status,
         totalAmount: Number(booking.totalAmount),
-        currency: booking.currency || 'USD',
+        currency: booking.currency || 'INR',
       } : undefined,
       resort: {
         name: settings.resort_name || 'Grand Paradise Resort',

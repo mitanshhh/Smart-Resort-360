@@ -26,6 +26,7 @@ import { timeAgo } from '@/lib/utils/utils';
 import type { GuestStayInfo, ServiceRequestItem } from '@/types';
 import InRoomDiningModal from '@/components/dining/InRoomDiningModal';
 import TransportServicesModal from '@/components/transport/TransportServicesModal';
+import GuestScheduleCard from '@/components/guest/GuestScheduleCard';
 
 export default function GuestHomePage() {
   const router = useRouter();
@@ -196,6 +197,13 @@ export default function GuestHomePage() {
           </div>
         </div>
       )}
+
+      {/* My Scheduled Bookings & Itinerary Section */}
+      <GuestScheduleCard
+        requests={requests}
+        onOpenDining={() => setIsDiningModalOpen(true)}
+        onOpenTransport={() => setIsTransportModalOpen(true)}
+      />
 
       {/* Quick 1-Click Action Buttons */}
       <div className="space-y-3">

@@ -41,7 +41,8 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
         if (data.success && data.data?.user) {
           const u = data.data.user;
           setCurrentUser(u);
-          if (u.role === 'HOUSEKEEPING') setSelectedDept('HOUSEKEEPING');
+          if (u.department === 'Travel Desk') setSelectedDept('TRANSPORT');
+          else if (u.role === 'HOUSEKEEPING') setSelectedDept('HOUSEKEEPING');
           else if (u.role === 'MAINTENANCE') setSelectedDept('MAINTENANCE');
           else if (u.role === 'RESTAURANT') setSelectedDept('ROOM_SERVICE');
           else if (u.role === 'FRONT_DESK') setSelectedDept('RECEPTION');

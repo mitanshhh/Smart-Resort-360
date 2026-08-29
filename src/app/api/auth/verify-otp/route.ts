@@ -146,7 +146,7 @@ export async function POST(request: NextRequest) {
         checkOut: new Date(now.getTime() + 5 * 86400000).toISOString(),
         status: 'CHECKED_IN',
         totalAmount: roomRecord.basePrice * 5,
-        currency: 'USD'
+        currency: 'INR'
       });
 
       activeStay = {
