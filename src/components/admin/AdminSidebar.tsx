@@ -12,7 +12,9 @@ import {
   History, 
   Settings, 
   LogOut, 
-  Sparkles,
+  TrendingUp,
+  Clock,
+  Package,
   Building2
 } from 'lucide-react';
 import { cn } from '@/lib/utils/utils';
@@ -23,6 +25,9 @@ export function AdminSidebar() {
 
   const navItems = [
     { label: 'Overview', href: '/admin', icon: LayoutDashboard },
+    { label: 'Revenue Intelligence', href: '/admin/revenue', icon: TrendingUp },
+    { label: 'Staff Scheduling', href: '/admin/staff-schedule', icon: Clock },
+    { label: 'F&B Inventory', href: '/admin/inventory', icon: Package },
     { label: 'Rooms & QR Codes', href: '/admin/rooms', icon: DoorOpen },
     { label: 'Bookings & Stays', href: '/admin/bookings', icon: CalendarDays },
     { label: 'Guest CRM', href: '/admin/guests', icon: Users },
