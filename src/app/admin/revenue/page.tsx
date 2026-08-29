@@ -26,6 +26,7 @@ export default function AdminRevenuePage() {
   const [metrics, setMetrics] = React.useState<RevenueMetrics | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [applying, setApplying] = React.useState(false);
+  const [retraining, setRetraining] = React.useState(false);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [selectedDayIndex, setSelectedDayIndex] = React.useState<number>(0);
 
@@ -47,6 +48,24 @@ export default function AdminRevenuePage() {
   React.useEffect(() => {
     fetchRevenueData();
   }, []);
+
+  const handleRetrainModel = async () => {
+    setRetraining(true);
+    setSuccessMessage(null);
+    try {
+      const res = await fetch('/api/admin/revenue/retrain', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage(data.data.message);
+        await fetchRevenueData();
+        setTimeout(() => setSuccessMessage(null), 6000);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setRetraining(false);
+    }
+  };
 
   const handleApplyRates = async () => {
     if (!metrics || !metrics.dailyProjections[selectedDayIndex]) return;
@@ -105,12 +124,24 @@ export default function AdminRevenuePage() {
           <Button
             variant="outline"
             size="sm"
+            onClick={handleRetrainModel}
+            disabled={retraining || loading}
+            className="rounded-xl border-purple-500/40 text-purple-300 hover:bg-purple-950/40 gap-2 text-xs"
+            title="Calibrate model weights against latest booking conversions"
+          >
+            <Sparkles className={`h-3.5 w-3.5 text-purple-400 ${retraining ? 'animate-spin' : ''}`} />
+            {retraining ? 'Retraining Model...' : 'Re-Train Model Now'}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
             onClick={fetchRevenueData}
             disabled={loading}
             className="rounded-xl border-slate-700 text-slate-200 gap-2 text-xs hover:bg-slate-800"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Re-calculate
+            Sync
           </Button>
 
           <Button
@@ -120,11 +151,47 @@ export default function AdminRevenuePage() {
             disabled={loading || applying}
             className="rounded-xl text-xs gap-1.5 shadow-lg shadow-emerald-600/20 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-medium"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Zap className="h-3.5 w-3.5" />
             {applying ? 'Applying Rates...' : 'Apply Dynamic Pricing'}
           </Button>
         </div>
       </div>
+
+      {/* Model Self-Training Telemetry Banner */}
+      {metrics?.modelTelemetry && (
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-950/40 via-slate-900 to-slate-900 border border-purple-500/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center shrink-0">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-white font-display">
+                  Self-Training Engine: {metrics.modelTelemetry.version}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  {metrics.modelTelemetry.accuracyScore}% Accuracy
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                  Auto-Weekly Cycle
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Trained on {metrics.modelTelemetry.sampleSize} guest stay conversion samples. Weights: Occ ({(metrics.modelTelemetry.weights.occupancy * 100).toFixed(0)}%), Vel ({(metrics.modelTelemetry.weights.velocity * 100).toFixed(0)}%), Wkd ({(metrics.modelTelemetry.weights.weekend * 100).toFixed(0)}%), Szn ({(metrics.modelTelemetry.weights.seasonality * 100).toFixed(0)}%).
+              </p>
+            </div>
+          </div>
+
+          <div className="text-right shrink-0">
+            <div className="text-[11px] text-slate-400">
+              Last Trained: <span className="text-slate-200 font-mono">{metrics.modelTelemetry.lastTrainedAt.slice(0, 10)}</span>
+            </div>
+            <div className="text-[10px] text-purple-300 font-medium mt-0.5">
+              Next Auto-Retrain: {metrics.modelTelemetry.nextRetrainDate.slice(0, 10)}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Success Notification */}
       {successMessage && (

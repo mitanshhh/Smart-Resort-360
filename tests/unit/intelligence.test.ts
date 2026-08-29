@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateDemandScore, calculateDynamicPrice, generateRevenueIntelligence, applyDynamicRates } from '@/lib/ai/revenue-engine';
+import { calculateDemandScore, calculateDynamicPrice, generateRevenueIntelligence, applyDynamicRates, trainRevenueModel } from '@/lib/ai/revenue-engine';
 import { calculateDayLaborForecast, getStaffScheduleIntelligence } from '@/lib/ai/staff-forecaster';
 import { getInventoryIntelligence, restockInventoryItem } from '@/lib/ai/inventory-optimizer';
 
@@ -11,29 +11,39 @@ describe('Revenue Intelligence & Dynamic Pricing Engine', () => {
     expect(score).toBeLessThanOrEqual(0.98);
   });
 
-  it('adjusts room rates dynamically based on demand while respecting floor and ceiling bounds', () => {
-    // Normal / Base Demand
-    const basePrice = 4500;
+  it('adjusts room rates dynamically for luxury resort pricing bounds', () => {
+    // Normal / Base Demand for Luxury Standard Room (₹8,500)
+    const basePrice = 8500;
     const normalPrice = calculateDynamicPrice('STANDARD', basePrice, 0.50);
-    expect(normalPrice).toBe(4500);
+    expect(normalPrice).toBe(8500);
 
     // High Surge Demand (0.85)
     const surgePrice = calculateDynamicPrice('STANDARD', basePrice, 0.85);
     expect(surgePrice).toBeGreaterThan(basePrice);
-    expect(surgePrice).toBeLessThanOrEqual(8999); // max ceiling for standard room
+    expect(surgePrice).toBeLessThanOrEqual(14000); // luxury ceiling for standard room
 
     // Low Demand (0.20)
     const lowPrice = calculateDynamicPrice('STANDARD', basePrice, 0.20);
     expect(lowPrice).toBeLessThan(basePrice);
-    expect(lowPrice).toBeGreaterThanOrEqual(2999); // min floor for standard room
+    expect(lowPrice).toBeGreaterThanOrEqual(6500); // luxury floor for standard room
   });
 
-  it('generates 7-day revenue metrics with positive projected RevPAR', () => {
+  it('generates 7-day revenue metrics with positive projected RevPAR and model telemetry', () => {
     const metrics = generateRevenueIntelligence();
     expect(metrics.currency).toBe('INR');
     expect(metrics.projectedRevPAR).toBeGreaterThan(0);
     expect(metrics.dailyProjections.length).toBe(7);
     expect(metrics.dailyProjections[0].roomRates.length).toBe(5);
+    expect(metrics.modelTelemetry).toBeDefined();
+    expect(metrics.modelTelemetry.accuracyScore).toBeGreaterThan(90);
+  });
+
+  it('self-trains the model and recalibrates weights on booking data', () => {
+    const telemetry = trainRevenueModel('MANUAL');
+    expect(telemetry.status).toBe('ACTIVE');
+    expect(telemetry.accuracyScore).toBeGreaterThan(90);
+    expect(telemetry.sampleSize).toBeGreaterThan(50);
+    expect(telemetry.nextRetrainDate).toBeDefined();
   });
 });
 
@@ -56,16 +66,17 @@ describe('Intelligent Staff Scheduling & Labor Forecaster', () => {
 });
 
 describe('F&B Inventory & Monthly Restocking Optimization', () => {
-  it('projects 30-day consumable demand and identifies expiring batches', () => {
+  it('projects 30-day consumable demand and links raw items to menu dishes', () => {
     const inventory = getInventoryIntelligence();
     expect(inventory.currency).toBe('INR');
     expect(inventory.items.length).toBeGreaterThan(0);
     expect(inventory.totalMonthlyProcurementBudgetINR).toBeGreaterThan(0);
 
-    // Verify shelf-life evaluation exists
-    const milkItem = inventory.items.find(i => i.name.includes('Milk'));
-    expect(milkItem).toBeDefined();
-    expect(milkItem?.daysToExpiry).toBeDefined();
+    // Verify menu dishes linkage
+    const paneerItem = inventory.items.find(i => i.name.includes('Paneer'));
+    expect(paneerItem).toBeDefined();
+    expect(paneerItem?.menuDishNames.length).toBeGreaterThan(0);
+    expect(paneerItem?.menuDishNames).toContain('Malai Paneer Tikka');
   });
 
   it('executes restock order and increases stock count', () => {

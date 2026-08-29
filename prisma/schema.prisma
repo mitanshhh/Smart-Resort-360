@@ -468,3 +468,94 @@ model ResortSettings {
 
   @@index([key])
 }
+
+// ============================================
+// INVENTORY, STAFF & REVENUE INTELLIGENCE
+// ============================================
+
+enum InventoryCategory {
+  DAIRY
+  PROTEINS
+  BEVERAGES
+  STAPLES
+  PRODUCE
+}
+
+enum ShiftType {
+  MORNING
+  AFTERNOON
+  NIGHT
+}
+
+enum ShiftStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model InventoryItem {
+  id                    String            @id @default(cuid())
+  name                  String
+  category              InventoryCategory
+  currentStock          Decimal           @db.Decimal(10, 2)
+  unit                  String
+  unitCostINR           Decimal           @db.Decimal(10, 2)
+  batchNumber           String
+  batchExpiryDate       DateTime
+  dailyUsagePerGuest    Decimal           @db.Decimal(10, 4)
+  supplierLeadTimeDays  Int
+  minSafetyStock        Decimal           @db.Decimal(10, 2)
+  menuDishNames         String[]
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  @@index([category])
+  @@index([batchExpiryDate])
+}
+
+model StaffShiftSchedule {
+  id           String      @id @default(cuid())
+  staffId      String?
+  staffName    String
+  department   String
+  date         DateTime
+  shiftType    ShiftType
+  shiftHours   Int         @default(8)
+  status       ShiftStatus @default(SCHEDULED)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([department, date])
+  @@index([status])
+}
+
+model RevenueRateSnapshot {
+  id                 String    @id @default(cuid())
+  date               DateTime
+  roomType           RoomType
+  basePrice          Decimal   @db.Decimal(10, 2)
+  recommendedPrice   Decimal   @db.Decimal(10, 2)
+  demandScore        Decimal   @db.Decimal(5, 2)
+  projectedOccupancy Int
+  applied            Boolean   @default(false)
+  appliedAt          DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([date, roomType])
+  @@index([applied])
+}
+
+model ModelTrainingLog {
+  id              String   @id @default(cuid())
+  modelName       String
+  version         String
+  trainedAt       DateTime @default(now())
+  sampleSize      Int
+  accuracyScore   Decimal  @db.Decimal(5, 2)
+  weightsJson     Json
+  trigger         String
+  createdAt       DateTime @default(now())
+
+  @@index([trainedAt])
+}
+

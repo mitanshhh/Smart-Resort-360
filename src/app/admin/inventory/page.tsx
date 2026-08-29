@@ -295,6 +295,15 @@ export default function AdminInventoryPage() {
                         <div className="text-[10px] text-slate-400 font-mono">
                           Batch: {item.batchNumber} | ₹{item.unitCostINR}/{item.unit}
                         </div>
+                        {item.menuDishNames && item.menuDishNames.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1.5">
+                            {item.menuDishNames.map((dish, dIdx) => (
+                              <span key={dIdx} className="px-1.5 py-0.5 rounded text-[9px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium">
+                                🍽️ {dish}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4">
                         <Badge variant="outline" className="text-[10px] border-slate-700 text-slate-300 bg-slate-800/50">

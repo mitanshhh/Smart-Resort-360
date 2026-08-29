@@ -1,4 +1,5 @@
-import { memoryStore } from '@/lib/db/store';
+import { memoryStore, persistStore } from '@/lib/db/store';
+import { queryNeon } from '@/lib/db/neon';
 
 export type FBItemCategory = 'BEVERAGES' | 'DAIRY' | 'PROTEINS' | 'STAPLES' | 'PRODUCE';
 
@@ -14,6 +15,7 @@ export interface FBInventoryItem {
   dailyUsagePerGuest: number; // e.g. 0.15 L per guest per day
   supplierLeadTimeDays: number;
   minSafetyStock: number;
+  menuDishNames: string[];
   reorderPoint: number;
   monthlyForecastDemand: number;
   recommendedRestockQty: number;
@@ -42,181 +44,18 @@ export interface InventoryIntelligenceMetrics {
   }[];
 }
 
-// In-memory F&B inventory catalog initialized with realistic resort items and batch expiry dates
-let INVENTORY_DB: FBInventoryItem[] = [
-  {
-    id: 'fnb_01',
-    name: 'Organic Full Cream Milk',
-    category: 'DAIRY',
-    currentStock: 45,
-    unit: 'L',
-    unitCostINR: 65,
-    batchNumber: 'BCH-MLK-882',
-    batchExpiryDate: new Date(Date.now() + 86400000 * 4).toISOString(), // Expires in 4 days!
-    dailyUsagePerGuest: 0.25,
-    supplierLeadTimeDays: 2,
-    minSafetyStock: 20,
-    reorderPoint: 0,
-    monthlyForecastDemand: 0,
-    recommendedRestockQty: 0,
-    estimatedRestockCostINR: 0,
-    daysOfInventoryRemaining: 0,
-    daysToExpiry: 0,
-    spoilageRisk: 'NONE',
-  },
-  {
-    id: 'fnb_02',
-    name: 'Artisanal Mozzarella & Cheddar',
-    category: 'DAIRY',
-    currentStock: 18,
-    unit: 'kg',
-    unitCostINR: 480,
-    batchNumber: 'BCH-CHS-441',
-    batchExpiryDate: new Date(Date.now() + 86400000 * 18).toISOString(),
-    dailyUsagePerGuest: 0.08,
-    supplierLeadTimeDays: 4,
-    minSafetyStock: 10,
-    reorderPoint: 0,
-    monthlyForecastDemand: 0,
-    recommendedRestockQty: 0,
-    estimatedRestockCostINR: 0,
-    daysOfInventoryRemaining: 0,
-    daysToExpiry: 0,
-    spoilageRisk: 'NONE',
-  },
-  {
-    id: 'fnb_03',
-    name: 'Fresh Coastal Sea Bass & Salmon',
-    category: 'PROTEINS',
-    currentStock: 12,
-    unit: 'kg',
-    unitCostINR: 850,
-    batchNumber: 'BCH-FSH-901',
-    batchExpiryDate: new Date(Date.now() + 86400000 * 3).toISOString(), // Expires in 3 days!
-    dailyUsagePerGuest: 0.12,
-    supplierLeadTimeDays: 1,
-    minSafetyStock: 15,
-    reorderPoint: 0,
-    monthlyForecastDemand: 0,
-    recommendedRestockQty: 0,
-    estimatedRestockCostINR: 0,
-    daysOfInventoryRemaining: 0,
-    daysToExpiry: 0,
-    spoilageRisk: 'NONE',
-  },
-  {
-    id: 'fnb_04',
-    name: 'Free-Range Poultry & Eggs',
-    category: 'PROTEINS',
-    currentStock: 35,
-    unit: 'crates',
-    unitCostINR: 320,
-    batchNumber: 'BCH-EGG-223',
-    batchExpiryDate: new Date(Date.now() + 86400000 * 12).toISOString(),
-    dailyUsagePerGuest: 0.30,
-    supplierLeadTimeDays: 2,
-    minSafetyStock: 25,
-    reorderPoint: 0,
-    monthlyForecastDemand: 0,
-    recommendedRestockQty: 0,
-    estimatedRestockCostINR: 0,
-    daysOfInventoryRemaining: 0,
-    daysToExpiry: 0,
-    spoilageRisk: 'NONE',
-  },
-  {
-    id: 'fnb_05',
-    name: 'Single-Estate Arabica Coffee Beans',
-    category: 'BEVERAGES',
-    currentStock: 28,
-    unit: 'kg',
-    unitCostINR: 1150,
-    batchNumber: 'BCH-COF-109',
-    batchExpiryDate: new Date(Date.now() + 86400000 * 90).toISOString(),
-    dailyUsagePerGuest: 0.05,
-    supplierLeadTimeDays: 5,
-    minSafetyStock: 15,
-    reorderPoint: 0,
-    monthlyForecastDemand: 0,
-    recommendedRestockQty: 0,
-    estimatedRestockCostINR: 0,
-    daysOfInventoryRemaining: 0,
-    daysToExpiry: 0,
-    spoilageRisk: 'NONE',
-  },
-  {
-    id: 'fnb_06',
-    name: 'Cold-Pressed Tropical Fruit Juice',
-    category: 'BEVERAGES',
-    currentStock: 30,
-    unit: 'bottles',
-    unitCostINR: 140,
-    batchNumber: 'BCH-JCE-502',
-    batchExpiryDate: new Date(Date.now() + 86400000 * 5).toISOString(), // Expires in 5 days!
-    dailyUsagePerGuest: 0.35,
-    supplierLeadTimeDays: 2,
-    minSafetyStock: 25,
-    reorderPoint: 0,
-    monthlyForecastDemand: 0,
-    recommendedRestockQty: 0,
-    estimatedRestockCostINR: 0,
-    daysOfInventoryRemaining: 0,
-    daysToExpiry: 0,
-    spoilageRisk: 'NONE',
-  },
-  {
-    id: 'fnb_07',
-    name: 'Aged Basmati Rice & Grain Stock',
-    category: 'STAPLES',
-    currentStock: 120,
-    unit: 'kg',
-    unitCostINR: 110,
-    batchNumber: 'BCH-RCE-003',
-    batchExpiryDate: new Date(Date.now() + 86400000 * 180).toISOString(),
-    dailyUsagePerGuest: 0.20,
-    supplierLeadTimeDays: 7,
-    minSafetyStock: 80,
-    reorderPoint: 0,
-    monthlyForecastDemand: 0,
-    recommendedRestockQty: 0,
-    estimatedRestockCostINR: 0,
-    daysOfInventoryRemaining: 0,
-    daysToExpiry: 0,
-    spoilageRisk: 'NONE',
-  },
-  {
-    id: 'fnb_08',
-    name: 'Hydroponic Greens & Exotic Herbs',
-    category: 'PRODUCE',
-    currentStock: 16,
-    unit: 'kg',
-    unitCostINR: 220,
-    batchNumber: 'BCH-GRN-771',
-    batchExpiryDate: new Date(Date.now() + 86400000 * 4).toISOString(), // Expires in 4 days!
-    dailyUsagePerGuest: 0.10,
-    supplierLeadTimeDays: 2,
-    minSafetyStock: 12,
-    reorderPoint: 0,
-    monthlyForecastDemand: 0,
-    recommendedRestockQty: 0,
-    estimatedRestockCostINR: 0,
-    daysOfInventoryRemaining: 0,
-    daysToExpiry: 0,
-    spoilageRisk: 'NONE',
-  }
-];
-
 /**
- * Calculates real-time 30-day consumable demand, EOQ restocking, and batch shelf-life spoilage risks.
+ * Calculates real-time 30-day consumable demand, EOQ restocking, and batch shelf-life spoilage risks
+ * grounded in resort dining menu dishes and persistent stock in memoryStore / Neon DB.
  */
 export function getInventoryIntelligence(): InventoryIntelligenceMetrics {
   const stays = memoryStore.stays;
   const inHouseGuestCount = Math.max(
     stays.filter(s => s.status === 'ACTIVE').reduce((sum, s) => sum + s.adults + (s.children || 0), 0),
-    12 // realistic baseline guests in resort
+    12 // realistic baseline guests in luxury resort
   );
 
-  // 30-Day Projected in-house guest days (based on occupancy averages)
+  // 30-Day Projected in-house guest days
   const projected30DayGuestCount = inHouseGuestCount * 30;
 
   const nowTime = Date.now();
@@ -226,8 +65,10 @@ export function getInventoryIntelligence(): InventoryIntelligenceMetrics {
   let spoilageCount = 0;
   let potentialSpoilageLoss = 0;
 
-  const calculatedItems = INVENTORY_DB.map(item => {
-    // 1. Daily consumption pace based on current in-house guests
+  const rawInventory = memoryStore.inventoryItems || [];
+
+  const calculatedItems = rawInventory.map(item => {
+    // 1. Daily consumption pace based on active guests
     const dailyDemand = Math.max(item.dailyUsagePerGuest * inHouseGuestCount, 0.5);
 
     // 2. 30-Day Monthly Forecast Demand
@@ -253,6 +94,10 @@ export function getInventoryIntelligence(): InventoryIntelligenceMetrics {
     let spoilageWarning: string | undefined = undefined;
     let kitchenMitigationAction: string | undefined = undefined;
 
+    const dishesList = item.menuDishNames && item.menuDishNames.length > 0
+      ? item.menuDishNames.join(', ')
+      : 'Main Restaurant Specials';
+
     if (daysToExpiry <= 5 && dir > daysToExpiry) {
       spoilageRisk = 'HIGH_SPOILAGE_RISK';
       const atRiskQty = Math.round(item.currentStock - (dailyDemand * daysToExpiry));
@@ -260,11 +105,11 @@ export function getInventoryIntelligence(): InventoryIntelligenceMetrics {
       spoilageCount++;
       potentialSpoilageLoss += atRiskLossINR;
 
-      spoilageWarning = `Batch ${item.batchNumber} expires in ${daysToExpiry} days, but current pace will only consume ${Math.round(dailyDemand * daysToExpiry)} ${item.unit}.`;
-      kitchenMitigationAction = `Immediate Kitchen Action: Re-route surplus ${atRiskQty} ${item.unit} to daily Chef's Specials or buffet station to avoid ₹${atRiskLossINR.toLocaleString('en-IN')} food waste.`;
+      spoilageWarning = `Batch ${item.batchNumber} expires in ${daysToExpiry} days. At current consumption rate, ${atRiskQty} ${item.unit} will spoil before usage.`;
+      kitchenMitigationAction = `Kitchen Action: Feature ${dishesList} as Chef's Special or Dinner Buffet promotion to prevent ₹${atRiskLossINR.toLocaleString('en-IN')} food waste.`;
     } else if (daysToExpiry <= 10 && dir > daysToExpiry * 0.8) {
       spoilageRisk = 'MODERATE';
-      spoilageWarning = `Moderate shelf-life alert: ${daysToExpiry} days until batch expiration.`;
+      spoilageWarning = `Moderate shelf-life alert: ${daysToExpiry} days until batch expiration. Monitor pace for ${dishesList}.`;
     }
 
     if (item.currentStock <= rop) {
@@ -276,7 +121,18 @@ export function getInventoryIntelligence(): InventoryIntelligenceMetrics {
     totalOrderBudget += restockCost;
 
     return {
-      ...item,
+      id: item.id,
+      name: item.name,
+      category: item.category as FBItemCategory,
+      currentStock: item.currentStock,
+      unit: item.unit as any,
+      unitCostINR: item.unitCostINR,
+      batchNumber: item.batchNumber,
+      batchExpiryDate: item.batchExpiryDate,
+      dailyUsagePerGuest: item.dailyUsagePerGuest,
+      supplierLeadTimeDays: item.supplierLeadTimeDays,
+      minSafetyStock: item.minSafetyStock,
+      menuDishNames: item.menuDishNames || [],
       reorderPoint: rop,
       monthlyForecastDemand: monthlyForecast,
       recommendedRestockQty: restockQty,
@@ -289,7 +145,6 @@ export function getInventoryIntelligence(): InventoryIntelligenceMetrics {
     };
   });
 
-  // Categories summaries
   const categories: FBItemCategory[] = ['DAIRY', 'PROTEINS', 'BEVERAGES', 'STAPLES', 'PRODUCE'];
   const categorySummaries = categories.map(cat => {
     const catItems = calculatedItems.filter(i => i.category === cat);
@@ -315,22 +170,33 @@ export function getInventoryIntelligence(): InventoryIntelligenceMetrics {
 }
 
 /**
- * Executes restocking order, updating item inventory.
+ * Executes restocking order, updating inventory in memoryStore and Neon Cloud DB.
  */
-export function restockInventoryItem(itemId: string, quantityToAdd: number): { success: boolean; item?: FBInventoryItem; message: string } {
-  const item = INVENTORY_DB.find(i => i.id === itemId);
+export function restockInventoryItem(itemId: string, quantityToAdd: number): { success: boolean; item?: any; message: string } {
+  const item = memoryStore.inventoryItems.find(i => i.id === itemId);
   if (!item) {
     return { success: false, message: 'Item not found in inventory catalog' };
   }
 
   item.currentStock += quantityToAdd;
-  // Refresh batch expiry for newly received stock (e.g. +30 days)
   item.batchExpiryDate = new Date(Date.now() + 86400000 * 30).toISOString();
   item.batchNumber = `BCH-${item.category.slice(0, 3)}-${Math.floor(100 + Math.random() * 900)}`;
+  item.updatedAt = new Date().toISOString();
+
+  persistStore();
+
+  // Async sync to Neon DB
+  queryNeon(`
+    UPDATE "InventoryItem"
+    SET "currentStock" = $1, "batchNumber" = $2, "batchExpiryDate" = $3, "updatedAt" = NOW()
+    WHERE "id" = $4
+  `, [item.currentStock, item.batchNumber, item.batchExpiryDate, item.id]).catch(err => {
+    console.warn('[Neon Inventory Update Sync]', err?.message || err);
+  });
 
   return {
     success: true,
     item,
-    message: `Restocked ${quantityToAdd} ${item.unit} of ${item.name}. New stock: ${item.currentStock} ${item.unit}.`,
+    message: `Restocked ${quantityToAdd} ${item.unit} of ${item.name} for menu dishes (${item.menuDishNames.join(', ')}). New stock: ${item.currentStock} ${item.unit}.`,
   };
 }

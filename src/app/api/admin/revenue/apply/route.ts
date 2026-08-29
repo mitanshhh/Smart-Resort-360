@@ -35,9 +35,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       successResponse({
-        message: `Successfully applied dynamic pricing to ${result.updatedCount} room categories.`,
-        updatedCount: result.updatedCount,
-        updatedRooms: result.updatedRooms,
+        message: result.message,
+        appliedCount: result.appliedCount,
       })
     );
   } catch (error: any) {
