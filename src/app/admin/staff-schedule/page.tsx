@@ -12,21 +12,30 @@ import {
   TrendingUp, 
   DollarSign, 
   Briefcase, 
-  BedDouble, 
-  ShieldCheck, 
-  ArrowRight,
   UserCheck,
-  UserX
+  UserPlus,
+  Zap,
+  X
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import type { StaffScheduleIntelligence, DayLaborForecast } from '@/lib/ai/staff-forecaster';
 
 export default function AdminStaffSchedulePage() {
   const [data, setData] = React.useState<StaffScheduleIntelligence | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [selectedDayIdx, setSelectedDayIdx] = React.useState<number>(0);
+  const [autoScheduling, setAutoScheduling] = React.useState(false);
+  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const [notice, setNotice] = React.useState<string | null>(null);
+
+  // Form state for manual shift assignment
+  const [formStaffName, setFormStaffName] = React.useState('James Chen');
+  const [formDepartment, setFormDepartment] = React.useState('FRONT_DESK');
+  const [formShiftType, setFormShiftType] = React.useState('AFTERNOON');
+  const [assigning, setAssigning] = React.useState(false);
 
   const fetchScheduleData = async () => {
     setLoading(true);
@@ -49,8 +58,63 @@ export default function AdminStaffSchedulePage() {
 
   const selectedForecast: DayLaborForecast | undefined = data?.dayForecasts[selectedDayIdx];
 
+  const handleAutoSchedule = async () => {
+    if (!selectedForecast) return;
+    setAutoScheduling(true);
+    try {
+      const res = await fetch('/api/admin/staff/schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'AUTO_SCHEDULE',
+          date: selectedForecast.date,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setNotice(json.data?.message || '⚡ Shift deficits balanced successfully!');
+        setTimeout(() => setNotice(null), 4000);
+        await fetchScheduleData();
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setAutoScheduling(false);
+    }
+  };
+
+  const handleManualAssign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedForecast) return;
+    setAssigning(true);
+    try {
+      const res = await fetch('/api/admin/staff/schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'ASSIGN',
+          staffName: formStaffName,
+          department: formDepartment,
+          shiftType: formShiftType,
+          date: selectedForecast.date,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setNotice(`Assigned ${formStaffName} to ${formDepartment} ${formShiftType} shift.`);
+        setTimeout(() => setNotice(null), 4000);
+        setIsModalOpen(false);
+        await fetchScheduleData();
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setAssigning(false);
+    }
+  };
+
   return (
-    <div className="space-y-8 pb-12">
+    <div className="space-y-8 pb-12 font-sans">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -59,18 +123,39 @@ export default function AdminStaffSchedulePage() {
               Workload Intelligence
             </span>
             <span className="text-xs text-slate-400 flex items-center gap-1">
-              <Clock className="h-3 w-3 text-emerald-400" /> Occupancy-Driven Labor Forecaster
+              <Clock className="h-3 w-3 text-emerald-400" /> Occupancy-Driven Labor Forecaster &amp; Scheduler
             </span>
           </div>
           <h1 className="text-3xl font-bold text-white tracking-tight font-display mt-1">
-            Intelligent Staff Scheduling & Labor Optimization
+            Intelligent Staff Scheduling &amp; Labor Optimization
           </h1>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Predicts required shift hours based on checkout turnovers and 14:00–18:00 check-in curves. Eliminates understaffing delays and payroll waste.
+            Predicts required shift hours based on checkout turnovers and arrival curves. Automatically balances staff rosters and resolves shift deficits.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
+          <Button
+            variant="gradient"
+            size="sm"
+            onClick={handleAutoSchedule}
+            disabled={autoScheduling}
+            className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+          >
+            <Zap className={`h-3.5 w-3.5 ${autoScheduling ? 'animate-spin' : ''}`} />
+            {autoScheduling ? 'Auto-Scheduling...' : '⚡ 1-Click AI Auto-Schedule'}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsModalOpen(true)}
+            className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs hover:bg-slate-800"
+          >
+            <UserPlus className="h-3.5 w-3.5 text-cyan-400" />
+            <span>➕ Schedule Staff</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -79,10 +164,22 @@ export default function AdminStaffSchedulePage() {
             className="rounded-xl border-slate-700 text-slate-200 gap-2 text-xs hover:bg-slate-800"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Roster
+            Refresh
           </Button>
         </div>
       </div>
+
+      {notice && (
+        <div className="p-4 rounded-2xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-between shadow-lg shadow-emerald-600/20 animate-in fade-in duration-300">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4" />
+            <span>{notice}</span>
+          </div>
+          <button onClick={() => setNotice(null)}>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* KPI Overview */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -173,7 +270,7 @@ export default function AdminStaffSchedulePage() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-white font-display">
-            Multi-Day Labor Demand & Shift Roster
+            Multi-Day Labor Demand &amp; Shift Roster
           </h2>
           <span className="text-xs text-slate-400">Select day to inspect shift allocations</span>
         </div>
@@ -232,7 +329,7 @@ export default function AdminStaffSchedulePage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
                     <tr>
-                      <th className="py-3 px-4 font-semibold">Department & Shift</th>
+                      <th className="py-3 px-4 font-semibold">Department &amp; Shift</th>
                       <th className="py-3 px-4 font-semibold">Required</th>
                       <th className="py-3 px-4 font-semibold">Scheduled</th>
                       <th className="py-3 px-4 font-semibold">Variance Status</th>
@@ -255,7 +352,7 @@ export default function AdminStaffSchedulePage() {
                         <td className="py-3.5 px-4">
                           {shift.status === 'UNDERSTAFFED' ? (
                             <Badge className="bg-red-500/20 text-red-300 border-red-500/30 text-[10px] gap-1">
-                              <AlertTriangle className="h-3 w-3" /> Deficit (-{Math.abs(shift.gap)})
+                              <AlertTriangle className="h-3 w-3" /> Deficit ({shift.gap})
                             </Badge>
                           ) : shift.status === 'OVERSTAFFED' ? (
                             <Badge className="bg-purple-500/20 text-purple-300 border-purple-500/30 text-[10px]">
@@ -277,21 +374,27 @@ export default function AdminStaffSchedulePage() {
               </div>
             </Card>
 
-            {/* Smart Alerts Box */}
-            <div className="space-y-2.5">
-              {selectedForecast.understaffingAlerts.map((alert, aIdx) => (
-                <div key={aIdx} className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-xs flex items-start gap-2.5">
-                  <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
-                  <span>{alert}</span>
-                </div>
-              ))}
-              {selectedForecast.overstaffingWasteAlerts.map((alert, aIdx) => (
-                <div key={aIdx} className="p-3.5 rounded-xl bg-purple-500/10 border border-purple-500/25 text-purple-300 text-xs flex items-start gap-2.5">
-                  <Sparkles className="h-4 w-4 text-purple-400 shrink-0 mt-0.5" />
-                  <span>{alert}</span>
-                </div>
-              ))}
-            </div>
+            {/* Understaffing Risk Alerts Box (Payroll Waste Banner REMOVED as requested) */}
+            {selectedForecast.understaffingAlerts.length > 0 && (
+              <div className="space-y-2.5">
+                {selectedForecast.understaffingAlerts.map((alert, aIdx) => (
+                  <div key={aIdx} className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-xs flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+                      <span>{alert}</span>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={handleAutoSchedule}
+                      disabled={autoScheduling}
+                      className="bg-red-600 hover:bg-red-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shrink-0"
+                    >
+                      Auto-Fix Deficit
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* On-Duty Dispatch Load Balancing Table */}
@@ -331,6 +434,95 @@ export default function AdminStaffSchedulePage() {
                 ))}
               </CardContent>
             </Card>
+          </div>
+        </div>
+      )}
+
+      {/* Manual Shift Assignment Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <UserPlus className="h-5 w-5 text-emerald-400" />
+                <span>Schedule Staff Shift</span>
+              </h3>
+              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleManualAssign} className="space-y-4 text-xs">
+              <div>
+                <label className="text-slate-400 font-semibold uppercase">Staff Member</label>
+                <select
+                  value={formStaffName}
+                  onChange={(e) => setFormStaffName(e.target.value)}
+                  className="mt-1 w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white"
+                >
+                  <option value="James Chen">James Chen (Housekeeping)</option>
+                  <option value="Sunita Sharma">Sunita Sharma (Housekeeping)</option>
+                  <option value="Maria Rodriguez">Maria Rodriguez (Front Desk)</option>
+                  <option value="Robert Kim">Robert Kim (Maintenance)</option>
+                  <option value="Sofia Garcia">Sofia Garcia (Restaurant)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-semibold uppercase">Department</label>
+                <select
+                  value={formDepartment}
+                  onChange={(e) => setFormDepartment(e.target.value)}
+                  className="mt-1 w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white"
+                >
+                  <option value="HOUSEKEEPING">HOUSEKEEPING</option>
+                  <option value="FRONT_DESK">FRONT DESK</option>
+                  <option value="RESTAURANT">RESTAURANT</option>
+                  <option value="MAINTENANCE">MAINTENANCE</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-semibold uppercase">Shift Timing</label>
+                <select
+                  value={formShiftType}
+                  onChange={(e) => setFormShiftType(e.target.value)}
+                  className="mt-1 w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white"
+                >
+                  <option value="MORNING">MORNING (07:00 - 15:00)</option>
+                  <option value="AFTERNOON">AFTERNOON (15:00 - 23:00)</option>
+                  <option value="NIGHT">NIGHT (23:00 - 07:00)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-semibold uppercase">Target Date</label>
+                <Input
+                  value={selectedForecast?.date || ''}
+                  disabled
+                  className="mt-1 bg-slate-800 border-slate-700 text-slate-400"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsModalOpen(false)}
+                  className="rounded-xl border-slate-700 text-slate-300"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="gradient"
+                  disabled={assigning}
+                  className="rounded-xl font-bold"
+                >
+                  {assigning ? 'Scheduling...' : 'Confirm Assignment'}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}

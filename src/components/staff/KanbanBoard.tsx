@@ -148,6 +148,10 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
               <p className="text-sm font-bold text-slate-900 dark:text-white">
                 {currentUser?.department || selectedDept.replace('_', ' ')} Work Orders
               </p>
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5 mt-0.5">
+                <Clock className="h-3 w-3" />
+                <span>Morning Shift: 07:00 - 15:00 (On-Duty Roster)</span>
+              </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Filtered strictly to your department role ({currentUser?.role || 'Staff'})
               </p>

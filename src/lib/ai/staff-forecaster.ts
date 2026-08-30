@@ -82,42 +82,56 @@ export function calculateDayLaborForecast(targetDate: Date): DayLaborForecast {
   const requiredMaintDay = inHouse > 5 ? 2 : 1;
 
   // 5. Compare with current staff roster from resort store
-  // Mock roster capacity: e.g. Housekeeping has 2 scheduled in morning, Front Desk has 1, Restaurant has 2
+  const getScheduledCount = (dept: string, shiftType: 'MORNING' | 'AFTERNOON' | 'NIGHT', defaultCount: number) => {
+    const storeShifts = (memoryStore.staffShifts || []).filter(
+      s => s.date === dateStr && s.department === dept && s.shiftType === shiftType && s.status !== 'CANCELLED'
+    );
+    if (storeShifts.length > 0) {
+      return { count: storeShifts.length, names: storeShifts.map(s => s.staffName) };
+    }
+    return { count: defaultCount, names: [] };
+  };
+
+  const hkMorn = getScheduledCount('HOUSEKEEPING', 'MORNING', 2);
+  const fdAft = getScheduledCount('FRONT_DESK', 'AFTERNOON', 1);
+  const restMorn = getScheduledCount('RESTAURANT', 'MORNING', 2);
+  const maintMorn = getScheduledCount('MAINTENANCE', 'MORNING', 1);
+
   const shifts: ShiftRequirement[] = [
     {
       shiftName: 'MORNING (07:00 - 15:00)',
       department: 'HOUSEKEEPING',
       requiredStaff: requiredHKMorning,
-      scheduledStaff: 2,
-      gap: 2 - requiredHKMorning,
-      status: 2 < requiredHKMorning ? 'UNDERSTAFFED' : (2 > requiredHKMorning + 1 ? 'OVERSTAFFED' : 'OPTIMAL'),
+      scheduledStaff: hkMorn.count,
+      gap: hkMorn.count - requiredHKMorning,
+      status: hkMorn.count < requiredHKMorning ? 'UNDERSTAFFED' : (hkMorn.count > requiredHKMorning + 1 ? 'OVERSTAFFED' : 'OPTIMAL'),
       workloadNotes: `${checkOuts} room turnovers (45m each) + ${inHouse} stayover room refreshes`,
     },
     {
       shiftName: 'AFTERNOON (15:00 - 23:00)',
       department: 'FRONT_DESK',
       requiredStaff: requiredDeskAfternoon,
-      scheduledStaff: 1, // Deliberate realistic understaffing scenario during peak rush
-      gap: 1 - requiredDeskAfternoon,
-      status: 1 < requiredDeskAfternoon ? 'UNDERSTAFFED' : 'OPTIMAL',
+      scheduledStaff: fdAft.count,
+      gap: fdAft.count - requiredDeskAfternoon,
+      status: fdAft.count < requiredDeskAfternoon ? 'UNDERSTAFFED' : (fdAft.count > requiredDeskAfternoon + 1 ? 'OVERSTAFFED' : 'OPTIMAL'),
       workloadNotes: `Peak check-in surge: ~${peakArrivalVolume} arrivals expected between 14:00 - 18:00`,
     },
     {
       shiftName: 'MORNING (07:00 - 15:00)',
       department: 'RESTAURANT',
       requiredStaff: requiredRestMorning,
-      scheduledStaff: 2,
-      gap: 2 - requiredRestMorning,
-      status: 2 === requiredRestMorning ? 'OPTIMAL' : 'OVERSTAFFED',
+      scheduledStaff: restMorn.count,
+      gap: restMorn.count - requiredRestMorning,
+      status: restMorn.count < requiredRestMorning ? 'UNDERSTAFFED' : (restMorn.count > requiredRestMorning + 1 ? 'OVERSTAFFED' : 'OPTIMAL'),
       workloadNotes: `Breakfast service for ${inHouse * 2} estimated in-house guests`,
     },
     {
       shiftName: 'MORNING (07:00 - 15:00)',
       department: 'MAINTENANCE',
       requiredStaff: requiredMaintDay,
-      scheduledStaff: 1,
-      gap: 1 - requiredMaintDay,
-      status: 1 < requiredMaintDay ? 'UNDERSTAFFED' : 'OPTIMAL',
+      scheduledStaff: maintMorn.count,
+      gap: maintMorn.count - requiredMaintDay,
+      status: maintMorn.count < requiredMaintDay ? 'UNDERSTAFFED' : (maintMorn.count > requiredMaintDay + 1 ? 'OVERSTAFFED' : 'OPTIMAL'),
       workloadNotes: `Preventative morning inspections + pool/amenities checks`,
     }
   ];
