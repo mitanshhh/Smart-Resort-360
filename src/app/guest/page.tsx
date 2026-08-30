@@ -90,6 +90,25 @@ export default function GuestHomePage() {
     }
   };
 
+  const handleCancelBooking = async (id: string) => {
+    try {
+      const res = await fetch(`/api/guest/requests/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'CANCEL' }),
+      });
+      if (res.ok) {
+        setRequests((prev) =>
+          prev.map((r) => (r.id === id ? { ...r, status: 'CANCELLED' } : r))
+        );
+        setQuickNotice('Booking cancelled and removed from schedule.');
+        setTimeout(() => setQuickNotice(null), 4000);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
@@ -203,6 +222,7 @@ export default function GuestHomePage() {
         requests={requests}
         onOpenDining={() => setIsDiningModalOpen(true)}
         onOpenTransport={() => setIsTransportModalOpen(true)}
+        onCancelBooking={handleCancelBooking}
       />
 
       {/* Quick 1-Click Action Buttons */}

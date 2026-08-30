@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateGuestSession } from '@/lib/session/session';
 import { successResponse, errorResponse } from '@/lib/validation/schemas';
-import { memoryStore } from '@/lib/db/store';
+import { memoryStore, persistStore } from '@/lib/db/store';
 import { prisma } from '@/lib/db/prisma';
 
 export async function GET(
@@ -74,6 +74,14 @@ export async function PATCH(
       memReq.status = 'CANCELLED';
       memReq.cancelledAt = new Date().toISOString();
       memReq.cancelledReason = reason;
+      persistStore();
+    }
+
+    try {
+      const { queryNeon } = require('@/lib/db/neon');
+      queryNeon(`UPDATE "ServiceRequest" SET "status" = 'CANCELLED', "updatedAt" = NOW() WHERE "id" = $1`, [id]).catch(() => {});
+    } catch {
+      // ignore
     }
 
     return NextResponse.json(

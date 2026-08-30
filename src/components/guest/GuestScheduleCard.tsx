@@ -11,7 +11,8 @@ import {
   CheckCircle2, 
   AlertCircle, 
   ChevronRight,
-  Compass
+  Compass,
+  XCircle
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { ServiceRequestItem } from '@/types';
@@ -20,16 +21,37 @@ interface GuestScheduleCardProps {
   requests: ServiceRequestItem[];
   onOpenDining: () => void;
   onOpenTransport: () => void;
+  onCancelBooking?: (id: string) => Promise<void>;
 }
 
-export default function GuestScheduleCard({ requests, onOpenDining, onOpenTransport }: GuestScheduleCardProps) {
+export default function GuestScheduleCard({ 
+  requests, 
+  onOpenDining, 
+  onOpenTransport,
+  onCancelBooking 
+}: GuestScheduleCardProps) {
+  const [cancellingId, setCancellingId] = React.useState<string | null>(null);
+
   // Filter for schedule-related requests (TRANSPORT, ROOM_SERVICE/Dining, SPA/RECEPTION bookings)
+  // CRITICAL: Exclude cancelled bookings so they are removed from the schedule immediately
   const scheduledBookings = requests.filter((r) => {
+    if (r.status === 'CANCELLED') return false;
+
     const isTransport = r.type === 'TRANSPORT' || /transport|shuttle|transfer|suv|sedan|scooter|enfield|buggy/i.test(r.description);
     const isDining = /dining|dinner|reservation|table|restaurant|food/i.test(r.description);
     const isSpa = /spa|massage|facial|yoga|wellness/i.test(r.description);
     return isTransport || isDining || isSpa;
   });
+
+  const handleCancel = async (id: string) => {
+    if (!onCancelBooking) return;
+    setCancellingId(id);
+    try {
+      await onCancelBooking(id);
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   return (
     <div className="space-y-3 font-sans">
@@ -109,8 +131,23 @@ export default function GuestScheduleCard({ requests, onOpenDining, onOpenTransp
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-1 shrink-0">
-                  {statusBadge}
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2">
+                    {statusBadge}
+                    {onCancelBooking && booking.status === 'PENDING' && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCancel(booking.id);
+                        }}
+                        disabled={cancellingId === booking.id}
+                        className="text-[10px] text-rose-500 hover:text-rose-400 font-semibold px-2 py-0.5 rounded-lg border border-rose-500/30 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
+                        title="Cancel this booking"
+                      >
+                        {cancellingId === booking.id ? 'Cancelling...' : 'Cancel'}
+                      </button>
+                    )}
+                  </div>
                   <span className="text-[10px] text-slate-400 flex items-center gap-1">
                     <Clock className="h-3 w-3" />
                     Room 101

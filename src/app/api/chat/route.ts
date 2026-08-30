@@ -303,7 +303,8 @@ export async function POST(request: NextRequest) {
 
         if (toolName === 'create_spa_booking') {
           const reqId = `req_spa_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-          const svcName = args.serviceName || args.service || args.service_name || 'Serenity Spa Treatment';
+          const rawSvc = args.serviceName || args.service || args.service_name;
+          const svcName = (rawSvc && rawSvc !== 'undefined') ? rawSvc : 'Serenity Spa Treatment';
           const prefTime = args.preferredTime || args.time || args.preferred_time || '';
           const desc = `Serenity Spa Booking: ${svcName}${prefTime ? ` at ${prefTime}` : ''} (${args.guestsCount || args.guests || 1} guest)`;
           const newReq = {
