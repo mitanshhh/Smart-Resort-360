@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Key, ShieldCheck, ArrowRight, Loader2, Building2, CheckCircle2, RefreshCw, AlertCircle, PhoneCall } from 'lucide-react';
+import { Key, ShieldCheck, ArrowRight, Loader2, Building2, CheckCircle2, RefreshCw, AlertCircle, PhoneCall, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -24,6 +24,7 @@ export default function RoomActivationPage() {
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = React.useState(0);
+  const [existingSession, setExistingSession] = React.useState<any | null>(null);
   const [resendMsg, setResendMsg] = React.useState<string | null>(null);
 
   // 1. Check existing session and fetch room info
@@ -37,8 +38,7 @@ export default function RoomActivationPage() {
       if (sessRes && sessRes.ok) {
         const sessData = await sessRes.json();
         if (sessData.success && sessData.data?.stay) {
-          router.replace('/guest');
-          return;
+          setExistingSession(sessData.data);
         }
       }
 
@@ -181,7 +181,43 @@ export default function RoomActivationPage() {
           )}
         </div>
 
-        {hasActiveStay ? (
+        {existingSession ? (
+          <Card className="border-emerald-500/30 bg-gradient-to-b from-emerald-950/40 via-slate-900 to-slate-900 shadow-2xl backdrop-blur-xl">
+            <CardHeader className="text-center pb-3">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2">
+                <CheckCircle2 className="h-6 w-6" />
+              </div>
+              <CardTitle className="text-lg text-white">
+                Active Session Detected
+              </CardTitle>
+              <CardDescription className="text-slate-300 text-xs mt-1">
+                You are currently authenticated as <strong className="text-white">{existingSession.guest?.firstName} {existingSession.guest?.lastName}</strong> (Room {existingSession.stay?.roomNumber}).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 p-5 pt-0">
+              <Button
+                variant="gradient"
+                onClick={() => router.push('/guest')}
+                className="w-full rounded-xl text-xs font-bold gap-2 h-10 shadow-md shadow-emerald-500/20"
+              >
+                <span>Continue to Room {existingSession.stay?.roomNumber} Experience</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await fetch('/api/auth/logout', { method: 'POST' });
+                  setExistingSession(null);
+                  await loadRoomInfo();
+                }}
+                className="w-full rounded-xl text-xs border-slate-700 text-slate-300 hover:bg-slate-800 h-10 gap-1.5"
+              >
+                <LogOut className="h-3.5 w-3.5 text-rose-400" />
+                <span>Log Out &amp; Verify Another Room</span>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : hasActiveStay ? (
           <Card className="border-slate-800 bg-slate-900/90 shadow-2xl backdrop-blur-xl">
             <CardHeader className="text-center pb-3">
               <CardTitle className="text-lg text-white">

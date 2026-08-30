@@ -32,7 +32,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
         if (!isSubscribed) return;
         clearTimeout(safetyTimeout);
         if (!data.success || !data.data?.stay) {
-          router.replace('/r/101');
+          router.replace('/');
         } else {
           setSessionData(data.data);
           setLoading(false);
@@ -41,7 +41,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
       .catch(() => {
         if (!isSubscribed) return;
         clearTimeout(safetyTimeout);
-        router.replace('/r/101');
+        router.replace('/');
       });
 
     return () => {
@@ -52,7 +52,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/r/101');
+    router.push('/');
   };
 
   if (pathname === '/guest/stay-ended') {
