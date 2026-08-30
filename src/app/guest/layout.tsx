@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { GuestBottomNav } from '@/components/guest/GuestBottomNav';
+import { GuestNotificationToast } from '@/components/guest/GuestNotificationToast';
 import { LogOut, Bell, Shield, Sparkles, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils/utils';
 
@@ -99,6 +100,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
       </header>
 
       {/* Main Page Content */}
+      <GuestNotificationToast />
       <main className={cn("flex-1 w-full mx-auto p-2 sm:p-4", pathname === '/guest/chat' ? 'max-w-6xl' : 'max-w-md')}>
         {children}
       </main>

@@ -125,12 +125,17 @@ export async function PATCH(
 
       if (notifyText) {
         const canonicalConvId = `conv_${req.stayId}`;
-        memoryStore.messages.push({
-          id: `msg_notify_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-          conversationId: canonicalConvId,
-          role: 'ASSISTANT',
-          content: notifyText,
-          createdAt: new Date().toISOString(),
+        const stayConvs = memoryStore.conversations.filter(c => c.stayId === req.stayId);
+        const targetConvIds = new Set<string>([canonicalConvId, ...stayConvs.map(c => c.id)]);
+
+        targetConvIds.forEach(cId => {
+          memoryStore.messages.push({
+            id: `msg_notify_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+            conversationId: cId,
+            role: 'ASSISTANT',
+            content: notifyText,
+            createdAt: new Date().toISOString(),
+          });
         });
       }
     }
