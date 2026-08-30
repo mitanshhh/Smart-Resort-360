@@ -5,17 +5,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   DoorOpen, 
-  CalendarDays, 
-  Users, 
   ClipboardList, 
   ShieldCheck, 
-  History, 
-  Settings, 
   LogOut, 
-  TrendingUp,
-  Clock,
-  Package,
-  Building2
+  Building2,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils/utils';
 
@@ -23,18 +17,31 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const navItems = [
-    { label: 'Overview', href: '/admin', icon: LayoutDashboard },
-    { label: 'Revenue Intelligence', href: '/admin/revenue', icon: TrendingUp },
-    { label: 'Staff Scheduling', href: '/admin/staff-schedule', icon: Clock },
-    { label: 'F&B Inventory', href: '/admin/inventory', icon: Package },
-    { label: 'Rooms & QR Codes', href: '/admin/rooms', icon: DoorOpen },
-    { label: 'Bookings & Stays', href: '/admin/bookings', icon: CalendarDays },
-    { label: 'Guest CRM', href: '/admin/guests', icon: Users },
-    { label: 'Service Requests', href: '/admin/requests', icon: ClipboardList },
-    { label: 'Active Sessions', href: '/admin/sessions', icon: ShieldCheck },
-    { label: 'Audit Logs', href: '/admin/audit-logs', icon: History },
-    { label: 'Resort Settings', href: '/admin/settings', icon: Settings },
+  const navHubs = [
+    { 
+      label: 'Executive Command Center', 
+      href: '/admin', 
+      icon: LayoutDashboard,
+      description: 'Overview, Revenue AI & Staffing'
+    },
+    { 
+      label: 'Guest & Room Operations', 
+      href: '/admin/operations', 
+      icon: DoorOpen,
+      description: 'Bookings, Rooms & Guest CRM'
+    },
+    { 
+      label: 'Service & F&B Hub', 
+      href: '/admin/requests', 
+      icon: ClipboardList,
+      description: 'Service Tickets & F&B Inventory'
+    },
+    { 
+      label: 'System & Security', 
+      href: '/admin/settings', 
+      icon: ShieldCheck,
+      description: 'Settings, Sessions & Audit Logs'
+    },
   ];
 
   const handleLogout = async () => {
@@ -44,7 +51,7 @@ export function AdminSidebar() {
   };
 
   return (
-    <aside className="w-64 shrink-0 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 min-h-screen">
+    <aside className="w-64 shrink-0 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 min-h-screen font-sans">
       {/* Brand Header */}
       <div className="p-6 border-b border-slate-800">
         <Link href="/admin" className="flex items-center gap-3">
@@ -62,24 +69,43 @@ export function AdminSidebar() {
         </Link>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-          const Icon = item.icon;
+      {/* Primary Operational Hubs Navigation */}
+      <div className="px-4 pt-4 pb-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          Operational Hubs
+        </span>
+      </div>
+
+      <nav className="flex-1 px-3 space-y-2 overflow-y-auto">
+        {navHubs.map((hub) => {
+          const isActive = pathname === hub.href || (hub.href !== '/admin' && pathname.startsWith(hub.href));
+          const Icon = hub.icon;
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              key={hub.href}
+              href={hub.href}
               className={cn(
-                'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all group',
+                'flex items-start gap-3 p-3 rounded-2xl transition-all group relative',
                 isActive
-                  ? 'bg-emerald-600 text-white shadow-sm font-semibold'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-600/20 font-semibold'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
               )}
             >
-              <Icon className={cn('h-4 w-4 transition-colors', isActive ? 'text-white' : 'text-slate-400 group-hover:text-white')} />
-              <span>{item.label}</span>
+              <div className={cn(
+                'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-colors',
+                isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400 group-hover:text-white'
+              )}>
+                <Icon className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold leading-snug truncate">{hub.label}</p>
+                <p className={cn(
+                  'text-[10px] mt-0.5 truncate',
+                  isActive ? 'text-emerald-100' : 'text-slate-500 group-hover:text-slate-400'
+                )}>
+                  {hub.description}
+                </p>
+              </div>
             </Link>
           );
         })}
