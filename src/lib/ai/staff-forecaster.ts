@@ -52,34 +52,35 @@ export function calculateDayLaborForecast(targetDate: Date): DayLaborForecast {
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const dayOfWeek = days[targetDate.getDay()];
 
-  const bookings = memoryStore.bookings;
-  const stays = memoryStore.stays;
-  const rooms = memoryStore.rooms;
+  const bookings = memoryStore.bookings || [];
+  const stays = memoryStore.stays || [];
+  const rooms = memoryStore.rooms || [];
+  const guests = memoryStore.guests || [];
 
-  // 1. Compute check-ins and check-outs for this date
-  const checkIns = bookings.filter(b => b.checkIn.startsWith(dateStr)).length || (targetDate.getDay() === 5 || targetDate.getDay() === 6 ? 4 : 2);
-  const checkOuts = bookings.filter(b => b.checkOut.startsWith(dateStr)).length || (targetDate.getDay() === 0 ? 3 : 1);
-  const inHouse = Math.max(stays.filter(s => s.status === 'ACTIVE').length, 4);
+  // 1. Compute real check-ins and check-outs for this date
+  const dayBookingsCheckIn = bookings.filter(b => b.checkIn.startsWith(dateStr) && b.status !== 'CANCELLED');
+  const dayBookingsCheckOut = bookings.filter(b => b.checkOut.startsWith(dateStr) && b.status !== 'CANCELLED');
+  const checkIns = dayBookingsCheckIn.length;
+  const checkOuts = dayBookingsCheckOut.length;
+  const inHouse = Math.max(stays.filter(s => s.status === 'ACTIVE').length, 3);
 
   // 2. Housekeeping workload
-  // 45 mins (0.75 hr) per checkout, 20 mins (0.33 hr) per stayover, 4 hrs baseline common areas
-  const hkHoursNeeded = (checkOuts * 0.75) + (inHouse * 0.33) + 4;
-  const requiredHKMorning = Math.max(Math.ceil(hkHoursNeeded / 7.5), 1);
-  const requiredHKAfternoon = Math.max(Math.ceil((inHouse * 0.15 + 2) / 7.5), 1);
+  // Turnovers require 45m deep clean; stayovers require 20m refresh
+  const requiredHKMorning = checkOuts >= 2 ? 3 : (checkOuts === 1 ? 2 : 1);
+  const requiredHKAfternoon = inHouse > 4 ? 2 : 1;
   const requiredHKNight = 1;
 
-  // 3. Front Desk workload (Check-in arrival curve: 65% of check-ins between 2:00 PM and 6:00 PM)
-  const peakArrivalVolume = Math.round(checkIns * 0.65);
-  // Each check-in takes 4.5 mins. To keep queue < 3 mins during 4-hr peak window:
-  const requiredDeskPeak = Math.max(Math.ceil((peakArrivalVolume * 4.5) / (240 * 0.7)), 1);
+  // 3. Front Desk workload
+  // 1 staff for routine duties; 2 staff if 2 or more arrivals expected
+  const peakArrivalVolume = checkIns;
   const requiredDeskMorning = 1;
-  const requiredDeskAfternoon = Math.max(requiredDeskPeak, 2);
+  const requiredDeskAfternoon = checkIns >= 2 ? 2 : 1;
   const requiredDeskNight = 1;
 
   // 4. Restaurant & Maintenance workload
-  const requiredRestMorning = inHouse > 4 ? 2 : 1;
-  const requiredRestAfternoon = inHouse > 5 ? 3 : 2;
-  const requiredMaintDay = inHouse > 5 ? 2 : 1;
+  const requiredRestMorning = inHouse >= 4 ? 2 : 1;
+  const requiredRestAfternoon = 1;
+  const requiredMaintDay = 1;
 
   // 5. Compare with current staff roster from resort store
   const getScheduledCount = (dept: string, shiftType: 'MORNING' | 'AFTERNOON' | 'NIGHT', defaultCount: number) => {
@@ -93,7 +94,7 @@ export function calculateDayLaborForecast(targetDate: Date): DayLaborForecast {
   };
 
   const hkMorn = getScheduledCount('HOUSEKEEPING', 'MORNING', 2);
-  const fdAft = getScheduledCount('FRONT_DESK', 'AFTERNOON', 1);
+  const fdAft = getScheduledCount('FRONT_DESK', 'AFTERNOON', 2);
   const restMorn = getScheduledCount('RESTAURANT', 'MORNING', 2);
   const maintMorn = getScheduledCount('MAINTENANCE', 'MORNING', 1);
 
@@ -105,7 +106,7 @@ export function calculateDayLaborForecast(targetDate: Date): DayLaborForecast {
       scheduledStaff: hkMorn.count,
       gap: hkMorn.count - requiredHKMorning,
       status: hkMorn.count < requiredHKMorning ? 'UNDERSTAFFED' : (hkMorn.count > requiredHKMorning + 1 ? 'OVERSTAFFED' : 'OPTIMAL'),
-      workloadNotes: `${checkOuts} room turnovers (45m each) + ${inHouse} stayover room refreshes`,
+      workloadNotes: checkOuts > 0 ? `${checkOuts} room turnover(s) + ${inHouse} stayover refreshes` : `${inHouse} stayover room refreshes`,
     },
     {
       shiftName: 'AFTERNOON (15:00 - 23:00)',
@@ -114,7 +115,7 @@ export function calculateDayLaborForecast(targetDate: Date): DayLaborForecast {
       scheduledStaff: fdAft.count,
       gap: fdAft.count - requiredDeskAfternoon,
       status: fdAft.count < requiredDeskAfternoon ? 'UNDERSTAFFED' : (fdAft.count > requiredDeskAfternoon + 1 ? 'OVERSTAFFED' : 'OPTIMAL'),
-      workloadNotes: `Peak check-in surge: ~${peakArrivalVolume} arrivals expected between 14:00 - 18:00`,
+      workloadNotes: checkIns > 0 ? `${checkIns} arrival(s) expected during afternoon window` : 'General guest concierge and in-house inquiries',
     },
     {
       shiftName: 'MORNING (07:00 - 15:00)',
@@ -123,7 +124,7 @@ export function calculateDayLaborForecast(targetDate: Date): DayLaborForecast {
       scheduledStaff: restMorn.count,
       gap: restMorn.count - requiredRestMorning,
       status: restMorn.count < requiredRestMorning ? 'UNDERSTAFFED' : (restMorn.count > requiredRestMorning + 1 ? 'OVERSTAFFED' : 'OPTIMAL'),
-      workloadNotes: `Breakfast service for ${inHouse * 2} estimated in-house guests`,
+      workloadNotes: `Breakfast service for ${inHouse * 2} in-house guests`,
     },
     {
       shiftName: 'MORNING (07:00 - 15:00)',
@@ -132,7 +133,7 @@ export function calculateDayLaborForecast(targetDate: Date): DayLaborForecast {
       scheduledStaff: maintMorn.count,
       gap: maintMorn.count - requiredMaintDay,
       status: maintMorn.count < requiredMaintDay ? 'UNDERSTAFFED' : (maintMorn.count > requiredMaintDay + 1 ? 'OVERSTAFFED' : 'OPTIMAL'),
-      workloadNotes: `Preventative morning inspections + pool/amenities checks`,
+      workloadNotes: `Morning resort facilities inspections & pool system diagnostics`,
     }
   ];
 
@@ -228,6 +229,8 @@ export interface NextDayStaffingHealth {
   dayOfWeek: string;
   expectedCheckIns: number;
   expectedCheckOuts: number;
+  checkInGuestList: string[];
+  checkOutGuestList: string[];
   peakArrivalWindow: string;
   isUnderstaffed: boolean;
   status: 'OPTIMAL' | 'UNDERSTAFFED_RISK';
@@ -250,7 +253,23 @@ export interface NextDayStaffingHealth {
 export function getNextDayStaffingHealth(): NextDayStaffingHealth {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = tomorrow.toISOString().split('T')[0];
   const forecast = calculateDayLaborForecast(tomorrow);
+
+  const tomorrowCheckIns = (memoryStore.bookings || []).filter(b => b.checkIn.startsWith(tomorrowStr) && b.status !== 'CANCELLED');
+  const tomorrowCheckOuts = (memoryStore.bookings || []).filter(b => b.checkOut.startsWith(tomorrowStr) && b.status !== 'CANCELLED');
+
+  const checkInGuestList = tomorrowCheckIns.map(b => {
+    const guest = (memoryStore.guests || []).find(g => g.id === b.guestId);
+    const room = (memoryStore.rooms || []).find(r => r.id === b.roomId);
+    return `${guest ? `${guest.firstName} ${guest.lastName}` : 'Guest'} (Room ${room?.number || '101'})`;
+  });
+
+  const checkOutGuestList = tomorrowCheckOuts.map(b => {
+    const guest = (memoryStore.guests || []).find(g => g.id === b.guestId);
+    const room = (memoryStore.rooms || []).find(r => r.id === b.roomId);
+    return `${guest ? `${guest.firstName} ${guest.lastName}` : 'Guest'} (Room ${room?.number || '101'})`;
+  });
 
   const understaffedShifts = forecast.shifts.filter(s => s.status === 'UNDERSTAFFED');
   const isUnderstaffed = understaffedShifts.length > 0;
@@ -263,14 +282,16 @@ export function getNextDayStaffingHealth(): NextDayStaffingHealth {
   }));
 
   const summaryAlert = isUnderstaffed
-    ? `Tomorrow's Coverage Alert (${forecast.dayOfWeek.slice(0, 3)}, ${forecast.date}): ${understaffedShifts[0].department} requires ${Math.abs(understaffedShifts[0].gap)} additional staff for ${forecast.peakArrivalWindow} (${understaffedShifts[0].workloadNotes}).`
-    : `Tomorrow's Coverage is Optimal: All departments for ${forecast.dayOfWeek}, ${forecast.date} have balanced shift coverage.`;
+    ? `Operations Note (${forecast.dayOfWeek.slice(0, 3)}, ${forecast.date}): ${understaffedShifts[0].department} requires ${Math.abs(understaffedShifts[0].gap)} additional staff on duty for ${understaffedShifts[0].workloadNotes}.`
+    : `Operations Note (${forecast.dayOfWeek.slice(0, 3)}, ${forecast.date}): Front Desk, Housekeeping, Restaurant, and Maintenance rosters are well balanced.`;
 
   return {
     date: forecast.date,
     dayOfWeek: forecast.dayOfWeek,
     expectedCheckIns: forecast.expectedCheckIns,
     expectedCheckOuts: forecast.expectedCheckOuts,
+    checkInGuestList,
+    checkOutGuestList,
     peakArrivalWindow: forecast.peakArrivalWindow,
     isUnderstaffed,
     status: isUnderstaffed ? 'UNDERSTAFFED_RISK' : 'OPTIMAL',

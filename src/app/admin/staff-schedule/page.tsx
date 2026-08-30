@@ -53,6 +53,8 @@ interface NextDayHealth {
   dayOfWeek: string;
   expectedCheckIns: number;
   expectedCheckOuts: number;
+  checkInGuestList?: string[];
+  checkOutGuestList?: string[];
   peakArrivalWindow: string;
   isUnderstaffed: boolean;
   status: 'OPTIMAL' | 'UNDERSTAFFED_RISK';
@@ -462,7 +464,7 @@ export default function AdminStaffSchedulePage() {
         {/* Right Column: AI Insights & Tomorrow's Coverage Health (4 cols on XL) */}
         <div className="xl:col-span-4 space-y-4">
           
-          {/* Card 1: 🔮 Tomorrow's Staffing Health Monitor (User's Exact Requirement!) */}
+          {/* Card 1: Operations Briefing — Tomorrow */}
           <Card className={`border shadow-xl backdrop-blur-sm overflow-hidden ${
             nextDayHealth?.isUnderstaffed 
               ? 'border-amber-500/40 bg-amber-500/5' 
@@ -471,34 +473,61 @@ export default function AdminStaffSchedulePage() {
             <CardHeader className="p-4 border-b border-slate-800/60 pb-3">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                  AI Insights &amp; Tomorrow's Coverage
+                  <CalendarDays className="h-3.5 w-3.5 text-emerald-400" />
+                  Front Office Briefing
                 </span>
                 {nextDayHealth?.isUnderstaffed ? (
-                  <Badge variant="destructive" className="text-[10px] uppercase font-bold gap-1">
-                    <AlertTriangle className="h-3 w-3" /> Risk Detected
+                  <Badge variant="warning" className="text-[10px] uppercase font-bold gap-1">
+                    <AlertTriangle className="h-3 w-3" /> Shift Deficit
                   </Badge>
                 ) : (
                   <Badge variant="success" className="text-[10px] uppercase font-bold gap-1">
-                    <CheckCircle2 className="h-3 w-3" /> Optimal
+                    <CheckCircle2 className="h-3 w-3" /> Balanced
                   </Badge>
                 )}
               </div>
               <CardTitle className="text-sm font-bold text-white mt-1">
-                Coverage Health — Tomorrow ({nextDayHealth?.dayOfWeek}, {nextDayHealth?.date})
+                Tomorrow's Operations ({nextDayHealth?.dayOfWeek}, {nextDayHealth?.date})
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-3">
-              <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1.5">
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>Expected Tomorrow:</span>
-                  <span className="font-semibold text-white">
-                    {nextDayHealth?.expectedCheckIns} Check-Ins • {nextDayHealth?.expectedCheckOuts} Checkouts
-                  </span>
+              <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-2">
+                <div>
+                  <div className="flex items-center justify-between text-slate-400">
+                    <span className="font-semibold text-white">Expected Check-Ins ({nextDayHealth?.expectedCheckIns || 0})</span>
+                    <span className="font-mono text-cyan-400 font-bold">{nextDayHealth?.peakArrivalWindow || '14:00 - 18:00'}</span>
+                  </div>
+                  {nextDayHealth?.checkInGuestList && nextDayHealth.checkInGuestList.length > 0 ? (
+                    <div className="mt-1 text-[11px] text-slate-300 space-y-0.5">
+                      {nextDayHealth.checkInGuestList.map((g, idx) => (
+                        <div key={idx} className="flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                          <span>{g}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-400 mt-0.5">No new arrivals scheduled</p>
+                  )}
                 </div>
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>Peak Rush Window:</span>
-                  <span className="font-mono text-cyan-400 font-bold">{nextDayHealth?.peakArrivalWindow}</span>
+
+                <div className="border-t border-slate-800/80 pt-2">
+                  <div className="flex items-center justify-between text-slate-400">
+                    <span className="font-semibold text-white">Turnover Departures ({nextDayHealth?.expectedCheckOuts || 0})</span>
+                    <span className="text-[10px] text-slate-400 font-mono">By 11:00 AM</span>
+                  </div>
+                  {nextDayHealth?.checkOutGuestList && nextDayHealth.checkOutGuestList.length > 0 ? (
+                    <div className="mt-1 text-[11px] text-slate-300 space-y-0.5">
+                      {nextDayHealth.checkOutGuestList.map((g, idx) => (
+                        <div key={idx} className="flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                          <span>{g}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-400 mt-0.5">No checkouts scheduled</p>
+                  )}
                 </div>
               </div>
 
@@ -514,14 +543,14 @@ export default function AdminStaffSchedulePage() {
                     className="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs rounded-xl gap-2 h-9 shadow-md shadow-amber-600/20"
                   >
                     <Zap className="h-3.5 w-3.5" />
-                    <span>Resolve Tomorrow's Deficit with AI</span>
+                    <span>Auto-Assign Tomorrow's Shift</span>
                   </Button>
                 </div>
               ) : (
                 <div className="flex items-start gap-2.5 text-xs text-emerald-400 bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
                   <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>
-                    All departments for tomorrow are fully staffed. No check-in delays or room turnaround shortages expected.
+                    Front Desk, Housekeeping, Restaurant, and Maintenance shifts are fully staffed for tomorrow's guest turnover schedule.
                   </span>
                 </div>
               )}

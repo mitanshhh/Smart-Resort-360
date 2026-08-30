@@ -18,6 +18,9 @@ export async function GET() {
     const stay = memoryStore.stays.find(s => s.bookingId === b.id);
     return {
       ...b,
+      guest: guest || { firstName: 'Guest', lastName: '', email: '', phone: '' },
+      room: room || { number: '101', type: 'STANDARD', basePrice: 8000, qrIdentifier: 'qr_sec_r101' },
+      stays: stay ? [stay] : [],
       guestName: guest ? `${guest.firstName} ${guest.lastName}` : 'Guest',
       guestEmail: guest?.email,
       guestPhone: guest?.phone,

@@ -212,6 +212,17 @@ function initSeedStore(): MemoryStoreData {
     { id: 'room_402', number: '402', floor: 4, type: 'VILLA', capacity: 8, amenities: ['wifi', 'tv', 'ac', 'minibar', 'safe', 'balcony', 'bathtub', 'private_pool', 'garden', 'butler_service'], basePrice: 75000, currency: 'INR', qrIdentifier: 'qr_sec_r402_6b17c83f', qrCodeUrl: '/r/qr_sec_r402_6b17c83f', status: 'AVAILABLE', description: 'Private Lagoon Beachfront Villa' },
   ];
 
+  const dayMs = 86400000;
+  const now = new Date();
+  const dMinus1 = new Date(now.getTime() - dayMs).toISOString().split('T')[0];
+  const d0 = now.toISOString().split('T')[0];
+  const d1 = new Date(now.getTime() + dayMs).toISOString().split('T')[0];
+  const d2 = new Date(now.getTime() + dayMs * 2).toISOString().split('T')[0];
+  const d3 = new Date(now.getTime() + dayMs * 3).toISOString().split('T')[0];
+  const d4 = new Date(now.getTime() + dayMs * 4).toISOString().split('T')[0];
+  const d5 = new Date(now.getTime() + dayMs * 5).toISOString().split('T')[0];
+  const d6 = new Date(now.getTime() + dayMs * 6).toISOString().split('T')[0];
+
   return {
     settings: {
       resort_name: 'Grand Paradise Luxury Resort',
@@ -228,21 +239,27 @@ function initSeedStore(): MemoryStoreData {
     rooms,
     guests: [
       { id: 'gst_101', email: 'john.doe@email.com', phone: '+919876543210', firstName: 'John', lastName: 'Doe', nationality: 'India' },
-      { id: 'gst_102', email: 'jane.smith@email.com', phone: '+919876543211', firstName: 'Jane', lastName: 'Smith', nationality: 'UK' },
+      { id: 'gst_102', email: 'jane.smith@email.com', phone: '+919876543211', firstName: 'Jane', lastName: 'Smith', nationality: 'United Kingdom' },
       { id: 'gst_201', email: 'marie.dubois@email.com', phone: '+919876543212', firstName: 'Marie', lastName: 'Dubois', nationality: 'France' },
       { id: 'gst_301', email: 'carlos.rodriguez@email.com', phone: '+919876543213', firstName: 'Carlos', lastName: 'Rodriguez', nationality: 'Spain' },
+      { id: 'gst_103', email: 'ananya.roy@aiims.edu', phone: '+919876543214', firstName: 'Dr. Ananya', lastName: 'Roy', nationality: 'India' },
+      { id: 'gst_401', email: 'singhania.v@dynasty.in', phone: '+919876543215', firstName: 'Vikramaditya', lastName: 'Singhania', nationality: 'India' },
+      { id: 'gst_402', email: 'elena.r@luxurytravel.ch', phone: '+919876543216', firstName: 'Elena', lastName: 'Rostova', nationality: 'Switzerland' },
     ],
     bookings: [
-      { id: 'bkg_101', guestId: 'gst_101', roomId: 'room_101', checkIn: new Date(Date.now() - 86400000).toISOString(), checkOut: new Date(Date.now() + 86400000 * 5).toISOString(), status: 'CHECKED_IN', totalAmount: 42500, currency: 'INR' },
-      { id: 'bkg_102', guestId: 'gst_102', roomId: 'room_102', checkIn: new Date(Date.now() - 86400000).toISOString(), checkOut: new Date(Date.now() + 86400000 * 3).toISOString(), status: 'CHECKED_IN', totalAmount: 25500, currency: 'INR' },
-      { id: 'bkg_201', guestId: 'gst_201', roomId: 'room_201', checkIn: new Date(Date.now() - 86400000 * 2).toISOString(), checkOut: new Date(Date.now() + 86400000 * 4).toISOString(), status: 'CHECKED_IN', totalAmount: 87000, currency: 'INR' },
-      { id: 'bkg_301', guestId: 'gst_301', roomId: 'room_301', checkIn: new Date(Date.now() - 86400000).toISOString(), checkOut: new Date(Date.now() + 86400000 * 6).toISOString(), status: 'CHECKED_IN', totalAmount: 175000, currency: 'INR' },
+      { id: 'bkg_101', guestId: 'gst_101', roomId: 'room_101', checkIn: `${dMinus1}T15:00:00.000Z`, checkOut: `${d4}T11:00:00.000Z`, status: 'CHECKED_IN', totalAmount: 42500, currency: 'INR' },
+      { id: 'bkg_102', guestId: 'gst_102', roomId: 'room_102', checkIn: `${dMinus1}T15:00:00.000Z`, checkOut: `${d1}T11:00:00.000Z`, status: 'CHECKED_IN', totalAmount: 25500, currency: 'INR' },
+      { id: 'bkg_201', guestId: 'gst_201', roomId: 'room_201', checkIn: `${dMinus1}T15:00:00.000Z`, checkOut: `${d3}T11:00:00.000Z`, status: 'CHECKED_IN', totalAmount: 87000, currency: 'INR' },
+      { id: 'bkg_301', guestId: 'gst_301', roomId: 'room_301', checkIn: `${dMinus1}T15:00:00.000Z`, checkOut: `${d5}T11:00:00.000Z`, status: 'CHECKED_IN', totalAmount: 175000, currency: 'INR' },
+      { id: 'bkg_103', guestId: 'gst_103', roomId: 'room_102', checkIn: `${d1}T15:00:00.000Z`, checkOut: `${d4}T11:00:00.000Z`, status: 'RESERVED', totalAmount: 34000, currency: 'INR' },
+      { id: 'bkg_401', guestId: 'gst_401', roomId: 'room_401', checkIn: `${d1}T16:00:00.000Z`, checkOut: `${d3}T11:00:00.000Z`, status: 'RESERVED', totalAmount: 96000, currency: 'INR' },
+      { id: 'bkg_402', guestId: 'gst_402', roomId: 'room_402', checkIn: `${d2}T15:00:00.000Z`, checkOut: `${d6}T11:00:00.000Z`, status: 'RESERVED', totalAmount: 300000, currency: 'INR' },
     ],
     stays: [
-      { id: 'sty_101', bookingId: 'bkg_101', roomId: 'room_101', guestId: 'gst_101', checkInAt: new Date(Date.now() - 86400000).toISOString(), checkOutAt: new Date(Date.now() + 86400000 * 5).toISOString(), status: 'ACTIVE', adults: 2, children: 0 },
-      { id: 'sty_102', bookingId: 'bkg_102', roomId: 'room_102', guestId: 'gst_102', checkInAt: new Date(Date.now() - 86400000).toISOString(), checkOutAt: new Date(Date.now() + 86400000 * 3).toISOString(), status: 'ACTIVE', adults: 2, children: 1 },
-      { id: 'sty_201', bookingId: 'bkg_201', roomId: 'room_201', guestId: 'gst_201', checkInAt: new Date(Date.now() - 86400000 * 2).toISOString(), checkOutAt: new Date(Date.now() + 86400000 * 4).toISOString(), status: 'ACTIVE', adults: 2, children: 0 },
-      { id: 'sty_301', bookingId: 'bkg_301', roomId: 'room_301', guestId: 'gst_301', checkInAt: new Date(Date.now() - 86400000).toISOString(), checkOutAt: new Date(Date.now() + 86400000 * 6).toISOString(), status: 'ACTIVE', adults: 4, children: 2 },
+      { id: 'sty_101', bookingId: 'bkg_101', roomId: 'room_101', guestId: 'gst_101', checkInAt: `${dMinus1}T15:00:00.000Z`, checkOutAt: `${d4}T11:00:00.000Z`, status: 'ACTIVE', adults: 2, children: 0 },
+      { id: 'sty_102', bookingId: 'bkg_102', roomId: 'room_102', guestId: 'gst_102', checkInAt: `${dMinus1}T15:00:00.000Z`, checkOutAt: `${d1}T11:00:00.000Z`, status: 'ACTIVE', adults: 2, children: 1 },
+      { id: 'sty_201', bookingId: 'bkg_201', roomId: 'room_201', guestId: 'gst_201', checkInAt: `${dMinus1}T15:00:00.000Z`, checkOutAt: `${d3}T11:00:00.000Z`, status: 'ACTIVE', adults: 2, children: 0 },
+      { id: 'sty_301', bookingId: 'bkg_301', roomId: 'room_301', guestId: 'gst_301', checkInAt: `${dMinus1}T15:00:00.000Z`, checkOutAt: `${d5}T11:00:00.000Z`, status: 'ACTIVE', adults: 4, children: 2 },
     ],
     sessions: [],
     requests: [],
@@ -261,20 +278,61 @@ function initSeedStore(): MemoryStoreData {
       { id: 'fnb_09', name: 'Single Malt Scotch & Tequila', category: 'BEVERAGES', currentStock: 28, unit: 'bottles', unitCostINR: 3200, batchNumber: 'BCH-BAR-901', batchExpiryDate: new Date(Date.now() + 86400000 * 365).toISOString(), dailyUsagePerGuest: 0.08, supplierLeadTimeDays: 7, minSafetyStock: 15, menuDishNames: ['Premium Scotch (30ml)', 'Beachside Margarita', 'Classic Mojito'], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
     ],
     staffMembers: [
-      { id: 'usr_fd_1', name: 'Maria Rodriguez', email: 'maria@paradiseresort.com', phone: '+91-98765-0101', department: 'FRONT_DESK', role: 'Front Desk Supervisor', createdAt: new Date().toISOString() },
-      { id: 'usr_hk_1', name: 'James Chen', email: 'james@paradiseresort.com', phone: '+91-98765-0102', department: 'HOUSEKEEPING', role: 'Housekeeping Lead', createdAt: new Date().toISOString() },
-      { id: 'usr_hk_2', name: 'Sunita Sharma', email: 'sunita@paradiseresort.com', phone: '+91-98765-0103', department: 'HOUSEKEEPING', role: 'Senior Room Attendant', createdAt: new Date().toISOString() },
-      { id: 'usr_mt_1', name: 'Robert Kim', email: 'robert@paradiseresort.com', phone: '+91-98765-0104', department: 'MAINTENANCE', role: 'Chief Engineer', createdAt: new Date().toISOString() },
-      { id: 'usr_rt_1', name: 'Sofia Garcia', email: 'sofia@paradiseresort.com', phone: '+91-98765-0105', department: 'RESTAURANT', role: 'Head Chef & F&B Lead', createdAt: new Date().toISOString() },
-      { id: 'usr_td_1', name: 'Vikram Singh', email: 'vikram@paradiseresort.com', phone: '+91-98765-0106', department: 'FRONT_DESK', role: 'Concierge & Transport Lead', createdAt: new Date().toISOString() },
-      { id: 'usr_sp_1', name: 'Aisha Patel', email: 'aisha@paradiseresort.com', phone: '+91-98765-0107', department: 'SPA', role: 'Serenity Spa Director', createdAt: new Date().toISOString() },
+      // FRONT DESK (4 staff)
+      { id: 'usr_fd_1', name: 'Maria Rodriguez', email: 'maria@paradiseresort.com', phone: '+91-98765-0101', department: 'FRONT_DESK', role: 'Front Desk Supervisor', createdAt: now.toISOString() },
+      { id: 'usr_fd_2', name: 'Vikram Singh', email: 'vikram@paradiseresort.com', phone: '+91-98765-0102', department: 'FRONT_DESK', role: 'Senior Concierge & Transport', createdAt: now.toISOString() },
+      { id: 'usr_fd_3', name: 'Rahul Mehta', email: 'rahul.m@paradiseresort.com', phone: '+91-98765-0103', department: 'FRONT_DESK', role: 'Guest Experience Agent', createdAt: now.toISOString() },
+      { id: 'usr_fd_4', name: 'Priya Nair', email: 'priya.n@paradiseresort.com', phone: '+91-98765-0104', department: 'FRONT_DESK', role: 'Night Auditor & Reception', createdAt: now.toISOString() },
+
+      // HOUSEKEEPING (5 staff)
+      { id: 'usr_hk_1', name: 'James Chen', email: 'james@paradiseresort.com', phone: '+91-98765-0105', department: 'HOUSEKEEPING', role: 'Housekeeping Operations Lead', createdAt: now.toISOString() },
+      { id: 'usr_hk_2', name: 'Sunita Sharma', email: 'sunita@paradiseresort.com', phone: '+91-98765-0106', department: 'HOUSEKEEPING', role: 'Senior Suite Attendant', createdAt: now.toISOString() },
+      { id: 'usr_hk_3', name: 'Amit Verma', email: 'amit.v@paradiseresort.com', phone: '+91-98765-0107', department: 'HOUSEKEEPING', role: 'Floor Operations Supervisor', createdAt: now.toISOString() },
+      { id: 'usr_hk_4', name: 'Meena Kumari', email: 'meena.k@paradiseresort.com', phone: '+91-98765-0108', department: 'HOUSEKEEPING', role: 'Turnaround Room Specialist', createdAt: now.toISOString() },
+      { id: 'usr_hk_5', name: 'Rajesh Kumar', email: 'rajesh.k@paradiseresort.com', phone: '+91-98765-0109', department: 'HOUSEKEEPING', role: 'Public Area & Linen Steward', createdAt: now.toISOString() },
+
+      // RESTAURANT & F&B (4 staff)
+      { id: 'usr_rt_1', name: 'Sofia Garcia', email: 'sofia@paradiseresort.com', phone: '+91-98765-0110', department: 'RESTAURANT', role: 'Executive Chef', createdAt: now.toISOString() },
+      { id: 'usr_rt_2', name: 'Arjun Kapoor', email: 'arjun.k@paradiseresort.com', phone: '+91-98765-0111', department: 'RESTAURANT', role: 'Sous Chef & In-Room Dining', createdAt: now.toISOString() },
+      { id: 'usr_rt_3', name: 'Kavita Rao', email: 'kavita.r@paradiseresort.com', phone: '+91-98765-0112', department: 'RESTAURANT', role: 'F&B Service Captain', createdAt: now.toISOString() },
+      { id: 'usr_rt_4', name: 'Rohan Sharma', email: 'rohan.s@paradiseresort.com', phone: '+91-98765-0113', department: 'RESTAURANT', role: 'Room Service Steward', createdAt: now.toISOString() },
+
+      // MAINTENANCE & ENGINEERING (3 staff)
+      { id: 'usr_mt_1', name: 'Robert Kim', email: 'robert@paradiseresort.com', phone: '+91-98765-0114', department: 'MAINTENANCE', role: 'Chief Facilities Engineer', createdAt: now.toISOString() },
+      { id: 'usr_mt_2', name: 'Dinesh Patel', email: 'dinesh.p@paradiseresort.com', phone: '+91-98765-0115', department: 'MAINTENANCE', role: 'Senior Electrical & HVAC Tech', createdAt: now.toISOString() },
+      { id: 'usr_mt_3', name: 'Suresh Nair', email: 'suresh.n@paradiseresort.com', phone: '+91-98765-0116', department: 'MAINTENANCE', role: 'Plumbing & Pool Systems Specialist', createdAt: now.toISOString() },
     ],
     staffShifts: [
-      { id: 'shf_01', staffId: 'usr_hk_1', staffName: 'James Chen', department: 'HOUSEKEEPING', date: new Date().toISOString().split('T')[0], shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
-      { id: 'shf_02', staffId: 'usr_hk_2', staffName: 'Sunita Sharma', department: 'HOUSEKEEPING', date: new Date().toISOString().split('T')[0], shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
-      { id: 'shf_03', staffId: 'usr_fd_1', staffName: 'Maria Rodriguez', department: 'FRONT_DESK', date: new Date().toISOString().split('T')[0], shiftType: 'AFTERNOON', shiftHours: 8, status: 'SCHEDULED' },
-      { id: 'shf_04', staffId: 'usr_mt_1', staffName: 'Robert Kim', department: 'MAINTENANCE', date: new Date().toISOString().split('T')[0], shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
-      { id: 'shf_05', staffId: 'usr_rt_1', staffName: 'Sofia Garcia', department: 'RESTAURANT', date: new Date().toISOString().split('T')[0], shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' }
+      // Today (d0)
+      { id: 'shf_01', staffId: 'usr_hk_1', staffName: 'James Chen', department: 'HOUSEKEEPING', date: d0, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_02', staffId: 'usr_hk_2', staffName: 'Sunita Sharma', department: 'HOUSEKEEPING', date: d0, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_03', staffId: 'usr_hk_3', staffName: 'Amit Verma', department: 'HOUSEKEEPING', date: d0, shiftType: 'AFTERNOON', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_04', staffId: 'usr_fd_1', staffName: 'Maria Rodriguez', department: 'FRONT_DESK', date: d0, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_05', staffId: 'usr_fd_2', staffName: 'Vikram Singh', department: 'FRONT_DESK', date: d0, shiftType: 'AFTERNOON', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_06', staffId: 'usr_fd_4', staffName: 'Priya Nair', department: 'FRONT_DESK', date: d0, shiftType: 'NIGHT', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_07', staffId: 'usr_rt_1', staffName: 'Sofia Garcia', department: 'RESTAURANT', date: d0, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_08', staffId: 'usr_rt_3', staffName: 'Kavita Rao', department: 'RESTAURANT', date: d0, shiftType: 'AFTERNOON', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_09', staffId: 'usr_mt_1', staffName: 'Robert Kim', department: 'MAINTENANCE', date: d0, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+
+      // Tomorrow (d1)
+      { id: 'shf_10', staffId: 'usr_hk_1', staffName: 'James Chen', department: 'HOUSEKEEPING', date: d1, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_11', staffId: 'usr_hk_4', staffName: 'Meena Kumari', department: 'HOUSEKEEPING', date: d1, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_12', staffId: 'usr_hk_2', staffName: 'Sunita Sharma', department: 'HOUSEKEEPING', date: d1, shiftType: 'AFTERNOON', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_13', staffId: 'usr_fd_1', staffName: 'Maria Rodriguez', department: 'FRONT_DESK', date: d1, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_14', staffId: 'usr_fd_3', staffName: 'Rahul Mehta', department: 'FRONT_DESK', date: d1, shiftType: 'AFTERNOON', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_15', staffId: 'usr_fd_2', staffName: 'Vikram Singh', department: 'FRONT_DESK', date: d1, shiftType: 'AFTERNOON', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_16', staffId: 'usr_fd_4', staffName: 'Priya Nair', department: 'FRONT_DESK', date: d1, shiftType: 'NIGHT', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_17', staffId: 'usr_rt_2', staffName: 'Arjun Kapoor', department: 'RESTAURANT', date: d1, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_18', staffId: 'usr_rt_4', staffName: 'Rohan Sharma', department: 'RESTAURANT', date: d1, shiftType: 'AFTERNOON', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_19', staffId: 'usr_mt_2', staffName: 'Dinesh Patel', department: 'MAINTENANCE', date: d1, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+
+      // Day after tomorrow (d2)
+      { id: 'shf_20', staffId: 'usr_hk_3', staffName: 'Amit Verma', department: 'HOUSEKEEPING', date: d2, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_21', staffId: 'usr_hk_5', staffName: 'Rajesh Kumar', department: 'HOUSEKEEPING', date: d2, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_22', staffId: 'usr_fd_1', staffName: 'Maria Rodriguez', department: 'FRONT_DESK', date: d2, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_23', staffId: 'usr_fd_2', staffName: 'Vikram Singh', department: 'FRONT_DESK', date: d2, shiftType: 'AFTERNOON', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_24', staffId: 'usr_rt_1', staffName: 'Sofia Garcia', department: 'RESTAURANT', date: d2, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
+      { id: 'shf_25', staffId: 'usr_mt_3', staffName: 'Suresh Nair', department: 'MAINTENANCE', date: d2, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
     ],
     rateSnapshots: [],
     modelTrainingLogs: [
@@ -294,7 +352,7 @@ function loadStore(): MemoryStoreData {
       const raw = fs.readFileSync(DB_FILE_PATH, 'utf-8');
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.rooms)) {
-        if (!parsed.stays || parsed.stays.length === 0) {
+        if (!parsed.stays || parsed.stays.length === 0 || !parsed.bookings || parsed.bookings.length < 7) {
           parsed.guests = seed.guests;
           parsed.bookings = seed.bookings;
           parsed.stays = seed.stays;
@@ -302,11 +360,9 @@ function loadStore(): MemoryStoreData {
         if (!parsed.inventoryItems || parsed.inventoryItems.length === 0 || !parsed.inventoryItems[0].menuDishNames) {
           parsed.inventoryItems = seed.inventoryItems;
         }
-        if (!parsed.staffShifts || parsed.staffShifts.length === 0) {
-          parsed.staffShifts = seed.staffShifts;
-        }
-        if (!parsed.staffMembers || parsed.staffMembers.length === 0) {
+        if (!parsed.staffMembers || parsed.staffMembers.length < 16) {
           parsed.staffMembers = seed.staffMembers;
+          parsed.staffShifts = seed.staffShifts;
         }
         if (!parsed.modelTrainingLogs || parsed.modelTrainingLogs.length === 0) {
           parsed.modelTrainingLogs = seed.modelTrainingLogs;
@@ -368,7 +424,7 @@ export const memoryStore: MemoryStoreData = (() => {
   const store = globalStore.smartResortStore || (globalStore.smartResortStore = loadStore());
   const seed = initSeedStore();
 
-  if (!store.stays || store.stays.length === 0) {
+  if (!store.stays || store.stays.length === 0 || store.bookings.length < 7) {
     store.guests = seed.guests;
     store.bookings = seed.bookings;
     store.stays = seed.stays;
@@ -376,11 +432,9 @@ export const memoryStore: MemoryStoreData = (() => {
   if (!store.inventoryItems || store.inventoryItems.length === 0 || !store.inventoryItems[0].menuDishNames) {
     store.inventoryItems = seed.inventoryItems;
   }
-  if (!store.staffShifts || store.staffShifts.length === 0) {
-    store.staffShifts = seed.staffShifts;
-  }
-  if (!store.staffMembers || store.staffMembers.length === 0) {
+  if (!store.staffMembers || store.staffMembers.length < 16) {
     store.staffMembers = seed.staffMembers;
+    store.staffShifts = seed.staffShifts;
   }
   if (!store.modelTrainingLogs || store.modelTrainingLogs.length === 0) {
     store.modelTrainingLogs = seed.modelTrainingLogs;

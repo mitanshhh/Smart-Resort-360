@@ -289,105 +289,115 @@ export default function AdminBookingsPage() {
                     </td>
                   </tr>
                 ) : (
-                  bookings.map((b) => (
-                    <tr key={b.id} className="hover:bg-slate-850/50 transition-colors">
-                      <td className="p-4">
-                        <span className="font-bold text-white text-sm">
-                          {b.guest?.firstName} {b.guest?.lastName}
-                        </span>
-                        <p className="text-[11px] text-emerald-400 font-mono">{b.guest?.phone}</p>
-                      </td>
+                    bookings.map((b) => {
+                      const guestDisplayName = b.guestName || (b.guest?.firstName ? `${b.guest.firstName} ${b.guest.lastName || ''}`.trim() : 'Guest');
+                      const guestPhone = b.guestPhone || b.guest?.phone || '+91-98765-0000';
+                      const roomNum = b.roomNumber && b.roomNumber !== 'N/A' ? b.roomNumber : (b.room?.number || '101');
+                      const roomType = b.roomType || b.room?.type || 'DELUXE';
+                      const qrIdentifier = b.room?.qrIdentifier || `qr_sec_r${roomNum}`;
+                      const stayId = b.stayId || b.stays?.[0]?.id;
+                      const roomId = b.roomId || b.room?.id;
 
-                      <td className="p-4">
-                        <span className="font-semibold text-white">Room {b.room?.number}</span>
-                        <p className="text-[11px] text-slate-400 capitalize">{b.room?.type?.toLowerCase()}</p>
-                      </td>
+                      return (
+                        <tr key={b.id} className="hover:bg-slate-850/50 transition-colors">
+                          <td className="p-4">
+                            <span className="font-bold text-white text-sm">
+                              {guestDisplayName}
+                            </span>
+                            <p className="text-[11px] text-emerald-400 font-mono">{guestPhone}</p>
+                          </td>
 
-                      <td className="p-4">
-                        <div className="text-slate-200">
-                          {formatDate(b.checkIn)} &rarr; {formatDate(b.checkOut)}
-                        </div>
-                      </td>
+                          <td className="p-4">
+                            <span className="font-semibold text-white">Room {roomNum}</span>
+                            <p className="text-[11px] text-slate-400 capitalize">{roomType.toLowerCase()}</p>
+                          </td>
 
-                      <td className="p-4">
-                        <Badge
-                          variant={
-                            b.status === 'CHECKED_IN'
-                              ? 'success'
-                              : b.status === 'CONFIRMED'
-                              ? 'info'
-                              : b.status === 'CHECKED_OUT'
-                              ? 'secondary'
-                              : 'destructive'
-                          }
-                          className="text-[10px] uppercase font-bold"
-                        >
-                          {b.status}
-                        </Badge>
-                      </td>
+                          <td className="p-4">
+                            <div className="text-slate-200">
+                              {formatDate(b.checkIn)} &rarr; {formatDate(b.checkOut)}
+                            </div>
+                          </td>
 
-                      <td className="p-4 font-semibold text-white font-mono">
-                        ${b.totalAmount || 0}
-                      </td>
-
-                      <td className="p-4 text-right">
-                        {b.status === 'CHECKED_IN' && b.room ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
-                              setQrPassModal({
-                                isOpen: true,
-                                guestName: `${b.guest?.firstName} ${b.guest?.lastName || ''}`.trim(),
-                                phone: b.guest?.phone || '',
-                                roomNumber: b.room?.number,
-                                roomId: b.room?.id,
-                                qrIdentifier: b.room?.qrIdentifier || `qr_sec_r${b.room?.number}`,
-                                maskedUrl: `${origin}/r/${b.room?.qrIdentifier || `qr_sec_r${b.room?.number}`}`,
-                              });
-                            }}
-                            className="h-7 text-[11px] gap-1.5 rounded-lg border-slate-700 text-slate-200 hover:text-white"
-                          >
-                            <QrCode className="h-3.5 w-3.5 text-emerald-400" />
-                            View QR Pass
-                          </Button>
-                        ) : (
-                          <span className="text-slate-600 text-[11px]">—</span>
-                        )}
-                      </td>
-
-                      <td className="p-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {b.status === 'CONFIRMED' && (
-                            <Button
-                              size="sm"
-                              variant="gradient"
-                              onClick={() => handleCheckIn(b.id)}
-                              className="h-8 rounded-xl text-xs gap-1"
+                          <td className="p-4">
+                            <Badge
+                              variant={
+                                b.status === 'CHECKED_IN'
+                                  ? 'success'
+                                  : b.status === 'CONFIRMED'
+                                  ? 'info'
+                                  : b.status === 'CHECKED_OUT'
+                                  ? 'secondary'
+                                  : 'destructive'
+                              }
+                              className="text-[10px] uppercase font-bold"
                             >
-                              <LogIn className="h-3 w-3" /> Check In
-                            </Button>
-                          )}
+                              {b.status}
+                            </Badge>
+                          </td>
 
-                          {b.status === 'CHECKED_IN' && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleCheckOut(b.stays?.[0]?.id, b.room?.id)}
-                              className="h-8 rounded-xl text-xs gap-1 border-rose-800/80 text-rose-300 hover:bg-rose-950/50 hover:text-rose-200"
-                            >
-                              <LogOut className="h-3 w-3" /> Check Out
-                            </Button>
-                          )}
+                          <td className="p-4 font-semibold text-white font-mono">
+                            ₹{b.totalAmount ? Number(b.totalAmount).toLocaleString('en-IN') : '0'}
+                          </td>
 
-                          {b.status === 'CHECKED_OUT' && (
-                            <span className="text-[11px] text-slate-500 font-medium">Checked Out</span>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                          <td className="p-4 text-right">
+                            {b.status === 'CHECKED_IN' ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+                                  setQrPassModal({
+                                    isOpen: true,
+                                    guestName: guestDisplayName,
+                                    phone: guestPhone,
+                                    roomNumber: roomNum,
+                                    roomId: roomId,
+                                    qrIdentifier,
+                                    maskedUrl: `${origin}/r/${qrIdentifier}`,
+                                  });
+                                }}
+                                className="h-7 text-[11px] gap-1.5 rounded-lg border-slate-700 text-slate-200 hover:text-white"
+                              >
+                                <QrCode className="h-3.5 w-3.5 text-emerald-400" />
+                                View QR Pass
+                              </Button>
+                            ) : (
+                              <span className="text-slate-600 text-[11px]">—</span>
+                            )}
+                          </td>
+
+                          <td className="p-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              {b.status === 'CONFIRMED' && (
+                                <Button
+                                  size="sm"
+                                  variant="gradient"
+                                  onClick={() => handleCheckIn(b.id)}
+                                  className="h-8 rounded-xl text-xs gap-1"
+                                >
+                                  <LogIn className="h-3 w-3" /> Check In
+                                </Button>
+                              )}
+
+                              {b.status === 'CHECKED_IN' && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleCheckOut(stayId, roomId)}
+                                  className="h-8 rounded-xl text-xs gap-1 border-rose-800/80 text-rose-300 hover:bg-rose-950/50 hover:text-rose-200"
+                                >
+                                  <LogOut className="h-3 w-3" /> Check Out
+                                </Button>
+                              )}
+
+                              {b.status === 'CHECKED_OUT' && (
+                                <span className="text-[11px] text-slate-500 font-medium">Checked Out</span>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                 )}
               </tbody>
             </table>
@@ -436,7 +446,7 @@ export default function AdminBookingsPage() {
               >
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
-                    Room {r.number} ({r.type}) &bull; ${r.basePrice}/night &bull; Status: {r.status}
+                    Room {r.number} ({r.type}) &bull; ₹{r.basePrice ? Number(r.basePrice).toLocaleString('en-IN') : '0'}/night &bull; Status: {r.status}
                   </option>
                 ))}
               </select>
