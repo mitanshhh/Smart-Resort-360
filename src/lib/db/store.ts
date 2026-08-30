@@ -137,6 +137,16 @@ export interface MemoryStoreData {
     createdAt: string;
     updatedAt: string;
   }>;
+  staffMembers: Array<{
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+    department: 'HOUSEKEEPING' | 'FRONT_DESK' | 'MAINTENANCE' | 'RESTAURANT' | 'RECEPTION' | 'SPA' | 'MANAGEMENT';
+    role: string;
+    avatarUrl?: string;
+    createdAt: string;
+  }>;
   staffShifts: Array<{
     id: string;
     staffId?: string;
@@ -250,6 +260,15 @@ function initSeedStore(): MemoryStoreData {
       { id: 'fnb_08', name: 'Fresh Tender Coconut & Kokum', category: 'PRODUCE', currentStock: 40, unit: 'kg', unitCostINR: 90, batchNumber: 'BCH-COC-802', batchExpiryDate: new Date(Date.now() + 86400000 * 5).toISOString(), dailyUsagePerGuest: 0.25, supplierLeadTimeDays: 2, minSafetyStock: 20, menuDishNames: ['Tender Coconut Payasam', 'Kokum Sherbet', 'Coastal Fish Curry'], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
       { id: 'fnb_09', name: 'Single Malt Scotch & Tequila', category: 'BEVERAGES', currentStock: 28, unit: 'bottles', unitCostINR: 3200, batchNumber: 'BCH-BAR-901', batchExpiryDate: new Date(Date.now() + 86400000 * 365).toISOString(), dailyUsagePerGuest: 0.08, supplierLeadTimeDays: 7, minSafetyStock: 15, menuDishNames: ['Premium Scotch (30ml)', 'Beachside Margarita', 'Classic Mojito'], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
     ],
+    staffMembers: [
+      { id: 'usr_fd_1', name: 'Maria Rodriguez', email: 'maria@paradiseresort.com', phone: '+91-98765-0101', department: 'FRONT_DESK', role: 'Front Desk Supervisor', createdAt: new Date().toISOString() },
+      { id: 'usr_hk_1', name: 'James Chen', email: 'james@paradiseresort.com', phone: '+91-98765-0102', department: 'HOUSEKEEPING', role: 'Housekeeping Lead', createdAt: new Date().toISOString() },
+      { id: 'usr_hk_2', name: 'Sunita Sharma', email: 'sunita@paradiseresort.com', phone: '+91-98765-0103', department: 'HOUSEKEEPING', role: 'Senior Room Attendant', createdAt: new Date().toISOString() },
+      { id: 'usr_mt_1', name: 'Robert Kim', email: 'robert@paradiseresort.com', phone: '+91-98765-0104', department: 'MAINTENANCE', role: 'Chief Engineer', createdAt: new Date().toISOString() },
+      { id: 'usr_rt_1', name: 'Sofia Garcia', email: 'sofia@paradiseresort.com', phone: '+91-98765-0105', department: 'RESTAURANT', role: 'Head Chef & F&B Lead', createdAt: new Date().toISOString() },
+      { id: 'usr_td_1', name: 'Vikram Singh', email: 'vikram@paradiseresort.com', phone: '+91-98765-0106', department: 'FRONT_DESK', role: 'Concierge & Transport Lead', createdAt: new Date().toISOString() },
+      { id: 'usr_sp_1', name: 'Aisha Patel', email: 'aisha@paradiseresort.com', phone: '+91-98765-0107', department: 'SPA', role: 'Serenity Spa Director', createdAt: new Date().toISOString() },
+    ],
     staffShifts: [
       { id: 'shf_01', staffId: 'usr_hk_1', staffName: 'James Chen', department: 'HOUSEKEEPING', date: new Date().toISOString().split('T')[0], shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
       { id: 'shf_02', staffId: 'usr_hk_2', staffName: 'Sunita Sharma', department: 'HOUSEKEEPING', date: new Date().toISOString().split('T')[0], shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
@@ -285,6 +304,9 @@ function loadStore(): MemoryStoreData {
         }
         if (!parsed.staffShifts || parsed.staffShifts.length === 0) {
           parsed.staffShifts = seed.staffShifts;
+        }
+        if (!parsed.staffMembers || parsed.staffMembers.length === 0) {
+          parsed.staffMembers = seed.staffMembers;
         }
         if (!parsed.modelTrainingLogs || parsed.modelTrainingLogs.length === 0) {
           parsed.modelTrainingLogs = seed.modelTrainingLogs;
@@ -356,6 +378,9 @@ export const memoryStore: MemoryStoreData = (() => {
   }
   if (!store.staffShifts || store.staffShifts.length === 0) {
     store.staffShifts = seed.staffShifts;
+  }
+  if (!store.staffMembers || store.staffMembers.length === 0) {
+    store.staffMembers = seed.staffMembers;
   }
   if (!store.modelTrainingLogs || store.modelTrainingLogs.length === 0) {
     store.modelTrainingLogs = seed.modelTrainingLogs;

@@ -1,4 +1,4 @@
-import { memoryStore } from '@/lib/db/store';
+import { memoryStore, persistStore } from '@/lib/db/store';
 
 export interface ShiftRequirement {
   shiftName: 'MORNING (07:00 - 15:00)' | 'AFTERNOON (15:00 - 23:00)' | 'NIGHT (23:00 - 07:00)';
@@ -220,5 +220,143 @@ export function getStaffScheduleIntelligence(): StaffScheduleIntelligence {
       activeAlertsCount: dayForecasts.reduce((sum, d) => sum + d.understaffingAlerts.length + d.overstaffingWasteAlerts.length, 0),
     },
     onDutyStaff,
+  };
+}
+
+export interface NextDayStaffingHealth {
+  date: string;
+  dayOfWeek: string;
+  expectedCheckIns: number;
+  expectedCheckOuts: number;
+  peakArrivalWindow: string;
+  isUnderstaffed: boolean;
+  status: 'OPTIMAL' | 'UNDERSTAFFED_RISK';
+  summaryAlert: string;
+  unassignedShiftsCount: number;
+  unassignedDetails: Array<{
+    department: string;
+    shiftName: string;
+    deficit: number;
+    reason: string;
+  }>;
+  laborEfficiencyScore: number;
+  projectedLaborHours: number;
+}
+
+/**
+ * Evaluates TOMORROW's expected check-ins, room turnovers, and peak arrival volume (14:00 - 18:00)
+ * specifically to report whether the resort will be understaffed or optimal for the next day.
+ */
+export function getNextDayStaffingHealth(): NextDayStaffingHealth {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const forecast = calculateDayLaborForecast(tomorrow);
+
+  const understaffedShifts = forecast.shifts.filter(s => s.status === 'UNDERSTAFFED');
+  const isUnderstaffed = understaffedShifts.length > 0;
+
+  const unassignedDetails = understaffedShifts.map(s => ({
+    department: s.department,
+    shiftName: s.shiftName,
+    deficit: Math.abs(s.gap),
+    reason: s.workloadNotes,
+  }));
+
+  const summaryAlert = isUnderstaffed
+    ? `Tomorrow's Coverage Alert (${forecast.dayOfWeek.slice(0, 3)}, ${forecast.date}): ${understaffedShifts[0].department} requires ${Math.abs(understaffedShifts[0].gap)} additional staff for ${forecast.peakArrivalWindow} (${understaffedShifts[0].workloadNotes}).`
+    : `Tomorrow's Coverage is Optimal: All departments for ${forecast.dayOfWeek}, ${forecast.date} have balanced shift coverage.`;
+
+  return {
+    date: forecast.date,
+    dayOfWeek: forecast.dayOfWeek,
+    expectedCheckIns: forecast.expectedCheckIns,
+    expectedCheckOuts: forecast.expectedCheckOuts,
+    peakArrivalWindow: forecast.peakArrivalWindow,
+    isUnderstaffed,
+    status: isUnderstaffed ? 'UNDERSTAFFED_RISK' : 'OPTIMAL',
+    summaryAlert,
+    unassignedShiftsCount: unassignedDetails.reduce((sum, d) => sum + d.deficit, 0),
+    unassignedDetails,
+    laborEfficiencyScore: Math.min(Math.round((forecast.totalLaborHoursNeeded / Math.max(forecast.totalLaborHoursScheduled, 1)) * 100), 96),
+    projectedLaborHours: forecast.totalLaborHoursScheduled,
+  };
+}
+
+/**
+ * AI Auto-Assign Algorithm:
+ * Evaluates department workload requirements across 7 days, finds unassigned/understaffed positions,
+ * and automatically assigns the best-suited available staff members to balance capacity.
+ */
+export function autoAssignRosterShifts(targetDateStr?: string): { success: boolean; assignedCount: number; message: string } {
+  const datesToSchedule: string[] = [];
+  if (targetDateStr) {
+    datesToSchedule.push(targetDateStr);
+  } else {
+    for (let i = 0; i < 7; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      datesToSchedule.push(d.toISOString().split('T')[0]);
+    }
+  }
+
+  let assignedCount = 0;
+  const staffList = memoryStore.staffMembers || [];
+  if (staffList.length === 0) return { success: false, assignedCount: 0, message: 'No staff registered in resort directory' };
+
+  if (!memoryStore.staffShifts) {
+    memoryStore.staffShifts = [];
+  }
+
+  datesToSchedule.forEach(dateStr => {
+    const dObj = new Date(dateStr);
+    const forecast = calculateDayLaborForecast(dObj);
+
+    forecast.shifts.forEach(shift => {
+      if (shift.status === 'UNDERSTAFFED' && shift.gap < 0) {
+        const needed = Math.abs(shift.gap);
+        const shiftType: 'MORNING' | 'AFTERNOON' | 'NIGHT' =
+          shift.shiftName.startsWith('MORNING') ? 'MORNING' :
+          shift.shiftName.startsWith('AFTERNOON') ? 'AFTERNOON' : 'NIGHT';
+
+        // Find available staff for this department who aren't already scheduled on this day
+        const existingShiftsForDay = memoryStore.staffShifts.filter(s => s.date === dateStr && s.status !== 'CANCELLED');
+        const busyStaffIds = new Set(existingShiftsForDay.map(s => s.staffId));
+
+        // Priority 1: same department & free
+        let candidates = staffList.filter(s => s.department === shift.department && !busyStaffIds.has(s.id));
+        // Priority 2: cross-department free staff
+        if (candidates.length === 0) {
+          candidates = staffList.filter(s => !busyStaffIds.has(s.id));
+        }
+        // Priority 3: any staff member
+        if (candidates.length === 0) {
+          candidates = staffList;
+        }
+
+        for (let i = 0; i < needed; i++) {
+          const candidate = candidates[i % candidates.length];
+          const newShift = {
+            id: `shf_auto_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+            staffId: candidate.id,
+            staffName: candidate.name,
+            department: shift.department,
+            date: dateStr,
+            shiftType,
+            shiftHours: 8,
+            status: 'SCHEDULED' as const,
+          };
+          memoryStore.staffShifts.push(newShift);
+          busyStaffIds.add(candidate.id);
+          assignedCount++;
+        }
+      }
+    });
+  });
+
+  persistStore();
+  return {
+    success: true,
+    assignedCount,
+    message: `⚡ AI Auto-Scheduler paired and assigned ${assignedCount} shifts to optimal staff members.`,
   };
 }

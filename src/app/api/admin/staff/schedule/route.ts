@@ -3,7 +3,7 @@ import { validateStaffSession } from '@/lib/auth/staff';
 import { successResponse, errorResponse } from '@/lib/validation/schemas';
 import { memoryStore, persistStore } from '@/lib/db/store';
 import { queryNeon } from '@/lib/db/neon';
-import { calculateDayLaborForecast } from '@/lib/ai/staff-forecaster';
+import { getNextDayStaffingHealth, autoAssignRosterShifts, calculateDayLaborForecast } from '@/lib/ai/staff-forecaster';
 
 export async function GET() {
   const admin = await validateStaffSession();
@@ -14,16 +14,29 @@ export async function GET() {
     );
   }
 
+  // Generate 7 consecutive dates
+  const dates: Array<{ date: string; dayOfWeek: string; label: string }> = [];
+  const now = new Date();
+  const daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(now);
+    d.setDate(now.getDate() + i);
+    const dateStr = d.toISOString().split('T')[0];
+    const dayOfWeek = daysShort[d.getDay()];
+    const label = `${dayOfWeek}, ${monthsShort[d.getMonth()]} ${d.getDate()}`;
+    dates.push({ date: dateStr, dayOfWeek, label });
+  }
+
+  const nextDayHealth = getNextDayStaffingHealth();
+
   return NextResponse.json(
     successResponse({
-      shifts: memoryStore.staffShifts || [],
-      staffMembers: [
-        { id: 'usr_hk_1', name: 'James Chen', department: 'HOUSEKEEPING' },
-        { id: 'usr_hk_2', name: 'Sunita Sharma', department: 'HOUSEKEEPING' },
-        { id: 'usr_fd_1', name: 'Maria Rodriguez', department: 'FRONT_DESK' },
-        { id: 'usr_mt_1', name: 'Robert Kim', department: 'MAINTENANCE' },
-        { id: 'usr_rt_1', name: 'Sofia Garcia', department: 'RESTAURANT' },
-      ],
+      dates,
+      staffMembers: memoryStore.staffMembers || [],
+      shifts: (memoryStore.staffShifts || []).filter(s => s.status !== 'CANCELLED'),
+      nextDayHealth,
     })
   );
 }
@@ -38,118 +51,75 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
-  const action = body.action || 'ASSIGN';
+  const action = body.action || 'ASSIGN_CELL';
 
   if (!memoryStore.staffShifts) {
     memoryStore.staffShifts = [];
   }
 
-  // 1-Click AI Auto-Schedule
-  if (action === 'AUTO_SCHEDULE') {
-    const targetDate = body.date || new Date().toISOString().split('T')[0];
-    const forecastDate = new Date(targetDate);
-    const forecast = calculateDayLaborForecast(forecastDate);
+  // Action 1: 1-Click AI Auto-Assign
+  if (action === 'AUTO_ASSIGN') {
+    const result = autoAssignRosterShifts(body.date);
+    return NextResponse.json(successResponse(result));
+  }
 
-    const availableStaff = [
-      { id: 'usr_hk_1', name: 'James Chen', department: 'HOUSEKEEPING' },
-      { id: 'usr_hk_2', name: 'Sunita Sharma', department: 'HOUSEKEEPING' },
-      { id: 'usr_fd_1', name: 'Maria Rodriguez', department: 'FRONT_DESK' },
-      { id: 'usr_mt_1', name: 'Robert Kim', department: 'MAINTENANCE' },
-      { id: 'usr_rt_1', name: 'Sofia Garcia', department: 'RESTAURANT' },
-    ];
+  // Action 2: Quick Cell Assignment (From Grid)
+  if (action === 'ASSIGN_CELL') {
+    const { staffId, date, shiftType } = body;
+    if (!staffId || !date || !shiftType) {
+      return NextResponse.json(
+        errorResponse('VALIDATION_ERROR', 'staffId, date, and shiftType are required', undefined, 400),
+        { status: 400 }
+      );
+    }
 
-    let newAssignedCount = 0;
+    const staffMember = (memoryStore.staffMembers || []).find(s => s.id === staffId);
+    if (!staffMember) {
+      return NextResponse.json(
+        errorResponse('NOT_FOUND', 'Staff member not found', undefined, 404),
+        { status: 404 }
+      );
+    }
 
-    forecast.shifts.forEach((shift) => {
-      if (shift.status === 'UNDERSTAFFED' && shift.gap < 0) {
-        const needed = Math.abs(shift.gap);
-        const shiftType: 'MORNING' | 'AFTERNOON' | 'NIGHT' = 
-          shift.shiftName.startsWith('MORNING') ? 'MORNING' :
-          shift.shiftName.startsWith('AFTERNOON') ? 'AFTERNOON' : 'NIGHT';
+    // Remove any existing shift for this staff on this date
+    memoryStore.staffShifts = memoryStore.staffShifts.filter(
+      s => !(s.staffId === staffId && s.date === date)
+    );
 
-        // Find staff for department or cross-trained staff
-        const matchingStaff = availableStaff.filter(s => s.department === shift.department);
-        const candidateStaff = matchingStaff.length > 0 ? matchingStaff : availableStaff;
+    if (shiftType !== 'OFF') {
+      const newShift = {
+        id: `shf_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        staffId: staffMember.id,
+        staffName: staffMember.name,
+        department: staffMember.department,
+        date,
+        shiftType: shiftType as 'MORNING' | 'AFTERNOON' | 'NIGHT',
+        shiftHours: 8,
+        status: 'SCHEDULED' as const,
+      };
+      memoryStore.staffShifts.push(newShift);
 
-        for (let i = 0; i < needed; i++) {
-          const staffObj = candidateStaff[i % candidateStaff.length];
-          const newShift = {
-            id: `shift_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-            staffId: staffObj.id,
-            staffName: staffObj.name,
-            department: shift.department,
-            date: targetDate,
-            shiftType,
-            shiftHours: 8,
-            status: 'SCHEDULED' as const,
-          };
-
-          memoryStore.staffShifts.push(newShift);
-          newAssignedCount++;
-
-          // Async sync to Neon DB
-          queryNeon(`
-            INSERT INTO "StaffShiftSchedule" ("id", "staffId", "staffName", "department", "date", "shiftType", "shiftHours", "status", "createdAt", "updatedAt")
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
-            ON CONFLICT DO NOTHING
-          `, [newShift.id, newShift.staffId, newShift.staffName, newShift.department, newShift.date, newShift.shiftType, 8, 'SCHEDULED']).catch(() => {});
-        }
-      }
-    });
+      // Async sync to Neon DB
+      queryNeon(`
+        INSERT INTO "StaffShiftSchedule" ("id", "staffId", "staffName", "department", "date", "shiftType", "shiftHours", "status", "createdAt", "updatedAt")
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
+        ON CONFLICT DO NOTHING
+      `, [newShift.id, newShift.staffId, newShift.staffName, newShift.department, newShift.date, newShift.shiftType, 8, 'SCHEDULED']).catch(() => {});
+    }
 
     persistStore();
 
     return NextResponse.json(
       successResponse({
-        message: `⚡ AI Auto-Scheduler created ${newAssignedCount} shift assignments to balance labor capacity.`,
-        assignedCount: newAssignedCount,
+        message: shiftType === 'OFF' 
+          ? `Marked ${staffMember.name} as Off for ${date}.` 
+          : `Assigned ${staffMember.name} to ${shiftType} shift on ${date}.`,
       })
     );
   }
 
-  // Manual Shift Assignment
-  const { staffName, department, shiftType, date } = body;
-  if (!staffName || !department || !shiftType || !date) {
-    return NextResponse.json(
-      errorResponse('VALIDATION_ERROR', 'staffName, department, shiftType, and date are required', undefined, 400),
-      { status: 400 }
-    );
-  }
-
-  const availableStaff = [
-    { id: 'usr_hk_1', name: 'James Chen', department: 'HOUSEKEEPING' },
-    { id: 'usr_hk_2', name: 'Sunita Sharma', department: 'HOUSEKEEPING' },
-    { id: 'usr_fd_1', name: 'Maria Rodriguez', department: 'FRONT_DESK' },
-    { id: 'usr_mt_1', name: 'Robert Kim', department: 'MAINTENANCE' },
-    { id: 'usr_rt_1', name: 'Sofia Garcia', department: 'RESTAURANT' },
-  ];
-  const matched = availableStaff.find(s => s.name.toLowerCase() === staffName.toLowerCase());
-
-  const newShift = {
-    id: `shift_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-    staffId: matched?.id || `usr_${Date.now()}`,
-    staffName,
-    department: department.toUpperCase(),
-    date,
-    shiftType: (shiftType.toUpperCase() as 'MORNING' | 'AFTERNOON' | 'NIGHT'),
-    shiftHours: 8,
-    status: 'SCHEDULED' as const,
-  };
-
-  memoryStore.staffShifts.push(newShift);
-  persistStore();
-
-  // Async sync to Neon DB
-  queryNeon(`
-    INSERT INTO "StaffShiftSchedule" ("id", "staffId", "staffName", "department", "date", "shiftType", "shiftHours", "status", "createdAt", "updatedAt")
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
-    ON CONFLICT DO NOTHING
-  `, [newShift.id, newShift.staffId, newShift.staffName, newShift.department, newShift.date, newShift.shiftType, 8, 'SCHEDULED']).catch(() => {});
-
   return NextResponse.json(
-    successResponse({
-      message: `Scheduled ${staffName} for ${department} ${shiftType} shift on ${date}.`,
-      shift: newShift,
-    })
+    errorResponse('BAD_REQUEST', 'Unsupported action', undefined, 400),
+    { status: 400 }
   );
 }
