@@ -33,6 +33,15 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
   const [selectedDept, setSelectedDept] = React.useState<string>(userDepartment);
   const [loading, setLoading] = React.useState(false);
 
+  // Kitchen inventory request state
+  const [isKitchenModalOpen, setIsKitchenModalOpen] = React.useState(false);
+  const [kitchenItems, setKitchenItems] = React.useState<any[]>([]);
+  const [selectedItemId, setSelectedItemId] = React.useState('');
+  const [orderQty, setOrderQty] = React.useState('15');
+  const [orderNotes, setOrderNotes] = React.useState('');
+  const [submittingOrder, setSubmittingOrder] = React.useState(false);
+  const [orderNotice, setOrderNotice] = React.useState<string | null>(null);
+
   // Load staff user's session to determine role-based view
   React.useEffect(() => {
     fetch('/api/auth/session?type=staff')
@@ -159,16 +168,42 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
           </div>
         )}
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={fetchRequests}
-          disabled={loading}
-          className="rounded-xl gap-2 text-xs"
-        >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-          Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          {(selectedDept === 'ROOM_SERVICE' || currentUser?.role === 'RESTAURANT' || isManagerOrAdmin) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                try {
+                  const res = await fetch('/api/admin/inventory');
+                  const json = await res.json();
+                  if (json.success && json.data?.items) {
+                    setKitchenItems(json.data.items);
+                    if (json.data.items.length > 0 && !selectedItemId) {
+                      setSelectedItemId(json.data.items[0].id);
+                    }
+                  }
+                } catch (e) {}
+                setIsKitchenModalOpen(true);
+              }}
+              className="rounded-xl border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 gap-1.5 text-xs font-semibold"
+            >
+              <UtensilsCrossed className="h-3.5 w-3.5" />
+              <span>Request Kitchen Stock</span>
+            </Button>
+          )}
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchRequests}
+            disabled={loading}
+            className="rounded-xl gap-2 text-xs"
+          >
+            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {/* 3-Column Kanban Grid */}
@@ -261,6 +296,126 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
           );
         })}
       </div>
+
+      {/* Kitchen Stock Request Modal */}
+      {isKitchenModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 font-display">
+                <UtensilsCrossed className="h-5 w-5 text-amber-500" />
+                <span>Kitchen Ingredient Restock Request</span>
+              </h3>
+              <button onClick={() => setIsKitchenModalOpen(false)} className="text-slate-400 hover:text-white">
+                ✕
+              </button>
+            </div>
+
+            {orderNotice ? (
+              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 shrink-0" />
+                <span>{orderNotice}</span>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!selectedItemId || Number(orderQty) <= 0) return;
+                  setSubmittingOrder(true);
+                  try {
+                    const res = await fetch('/api/admin/inventory/orders', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        itemId: selectedItemId,
+                        quantity: Number(orderQty),
+                        requestedBy: `${currentUser?.name || 'Chef'} (Kitchen & In-Room Dining)`,
+                        notes: orderNotes.trim() || undefined,
+                      }),
+                    });
+                    const json = await res.json();
+                    if (json.success) {
+                      setOrderNotice('Request submitted to General Manager for purchase approval!');
+                      setTimeout(() => {
+                        setOrderNotice(null);
+                        setIsKitchenModalOpen(false);
+                      }, 2500);
+                    }
+                  } catch (err) {
+                    console.error(err);
+                  } finally {
+                    setSubmittingOrder(false);
+                  }
+                }}
+                className="space-y-4 text-xs"
+              >
+                <div>
+                  <label className="text-slate-500 dark:text-slate-400 font-semibold uppercase">
+                    Select Ingredient / Consumable *
+                  </label>
+                  <select
+                    value={selectedItemId}
+                    onChange={(e) => setSelectedItemId(e.target.value)}
+                    className="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white"
+                    required
+                  >
+                    {kitchenItems.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name} ({item.currentStock} {item.unit} available)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-slate-500 dark:text-slate-400 font-semibold uppercase">
+                    Requested Quantity *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={orderQty}
+                    onChange={(e) => setOrderQty(e.target.value)}
+                    className="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-slate-500 dark:text-slate-400 font-semibold uppercase">
+                    Urgency / Menu Purpose
+                  </label>
+                  <input
+                    placeholder="e.g. Needed for Friday dinner seafood buffet & tandoori platters"
+                    value={orderNotes}
+                    onChange={(e) => setOrderNotes(e.target.value)}
+                    className="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsKitchenModalOpen(false)}
+                    className="rounded-xl border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="gradient"
+                    disabled={submittingOrder}
+                    className="rounded-xl font-bold"
+                  >
+                    {submittingOrder ? 'Submitting...' : 'Send Request to Manager'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

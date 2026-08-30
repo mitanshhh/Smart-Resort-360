@@ -157,6 +157,20 @@ export interface MemoryStoreData {
     shiftHours: number;
     status: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED';
   }>;
+  purchaseOrders: Array<{
+    id: string;
+    itemId: string;
+    itemName: string;
+    category: string;
+    requestedBy: string;
+    vendorName: string;
+    quantity: number;
+    unit: string;
+    estimatedCostINR: number;
+    status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'RECEIVED';
+    createdAt: string;
+    approvedAt?: string;
+  }>;
   rateSnapshots: Array<{
     id: string;
     date: string;
@@ -334,6 +348,11 @@ function initSeedStore(): MemoryStoreData {
       { id: 'shf_24', staffId: 'usr_rt_1', staffName: 'Sofia Garcia', department: 'RESTAURANT', date: d2, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
       { id: 'shf_25', staffId: 'usr_mt_3', staffName: 'Suresh Nair', department: 'MAINTENANCE', date: d2, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
     ],
+    purchaseOrders: [
+      { id: 'po_101', itemId: 'fnb_02', itemName: 'Coastal Tiger Prawns', category: 'PROTEINS', requestedBy: 'Chef Sofia Garcia (Executive Head Chef)', vendorName: 'Goa Coastal Fishery Co.', quantity: 15, unit: 'kg', estimatedCostINR: 14250, status: 'PENDING_APPROVAL', createdAt: new Date(Date.now() - 3600000 * 2).toISOString() },
+      { id: 'po_102', itemId: 'fnb_01', itemName: 'Fresh Malai Paneer', category: 'DAIRY', requestedBy: 'Chef Arjun Kapoor (Sous Chef)', vendorName: 'Coastal Dairy Farms', quantity: 20, unit: 'kg', estimatedCostINR: 6400, status: 'PENDING_APPROVAL', createdAt: new Date(Date.now() - 3600000 * 4).toISOString() },
+      { id: 'po_103', itemId: 'fnb_05', itemName: 'Fior di Latte Mozzarella', category: 'DAIRY', requestedBy: 'Chef Sofia Garcia (Kitchen)', vendorName: 'Italian Artisan Cheeses', quantity: 10, unit: 'kg', estimatedCostINR: 5500, status: 'APPROVED', createdAt: new Date(Date.now() - 86400000).toISOString(), approvedAt: new Date().toISOString() },
+    ],
     rateSnapshots: [],
     modelTrainingLogs: [
       { id: 'tr_log_01', modelName: 'DynamicPricingElasticityEngine', version: 'v2.5-SGD', trainedAt: new Date().toISOString(), sampleSize: 148, accuracyScore: 94.8, weightsJson: { occupancy: 0.35, velocity: 0.25, leadTime: 0.15, weekend: 0.15, seasonality: 0.10 }, trigger: 'AUTO_WEEKLY', createdAt: new Date().toISOString() }
@@ -363,6 +382,9 @@ function loadStore(): MemoryStoreData {
         if (!parsed.staffMembers || parsed.staffMembers.length < 16) {
           parsed.staffMembers = seed.staffMembers;
           parsed.staffShifts = seed.staffShifts;
+        }
+        if (!parsed.purchaseOrders || parsed.purchaseOrders.length === 0) {
+          parsed.purchaseOrders = seed.purchaseOrders;
         }
         if (!parsed.modelTrainingLogs || parsed.modelTrainingLogs.length === 0) {
           parsed.modelTrainingLogs = seed.modelTrainingLogs;
@@ -435,6 +457,9 @@ export const memoryStore: MemoryStoreData = (() => {
   if (!store.staffMembers || store.staffMembers.length < 16) {
     store.staffMembers = seed.staffMembers;
     store.staffShifts = seed.staffShifts;
+  }
+  if (!store.purchaseOrders || store.purchaseOrders.length === 0) {
+    store.purchaseOrders = seed.purchaseOrders;
   }
   if (!store.modelTrainingLogs || store.modelTrainingLogs.length === 0) {
     store.modelTrainingLogs = seed.modelTrainingLogs;

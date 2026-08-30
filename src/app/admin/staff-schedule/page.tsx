@@ -20,7 +20,8 @@ import {
   ShieldCheck,
   Building2,
   CalendarDays,
-  Info
+  Info,
+  ChevronDown
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -88,6 +89,8 @@ export default function AdminStaffSchedulePage() {
 
   // Add Staff Modal State
   const [isAddStaffOpen, setIsAddStaffOpen] = React.useState(false);
+  const [isRulesModalOpen, setIsRulesModalOpen] = React.useState(false);
+  const [autoAssignMenuOpen, setAutoAssignMenuOpen] = React.useState(false);
   const [newStaffName, setNewStaffName] = React.useState('');
   const [newStaffDept, setNewStaffDept] = React.useState('FRONT_DESK');
   const [newStaffRole, setNewStaffRole] = React.useState('');
@@ -262,15 +265,56 @@ export default function AdminStaffSchedulePage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {/* Target-Date Auto-Assign Menu */}
+          <div className="relative">
+            <Button
+              variant="gradient"
+              size="sm"
+              onClick={() => setAutoAssignMenuOpen(!autoAssignMenuOpen)}
+              disabled={autoAssigning}
+              className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+            >
+              <Zap className={`h-3.5 w-3.5 ${autoAssigning ? 'animate-spin' : ''}`} />
+              <span>{autoAssigning ? 'Auto-Assigning...' : '⚡ Auto-Assign Shifts'}</span>
+              <ChevronDown className="h-3 w-3 ml-0.5 opacity-80" />
+            </Button>
+
+            {autoAssignMenuOpen && (
+              <div className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 shadow-2xl z-30 space-y-1">
+                <button
+                  onClick={() => {
+                    setAutoAssignMenuOpen(false);
+                    handleAutoAssign();
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
+                >
+                  <span>Auto-Assign Entire Week</span>
+                  <span className="text-[10px] text-emerald-400 font-bold">7 Days</span>
+                </button>
+                {nextDayHealth && (
+                  <button
+                    onClick={() => {
+                      setAutoAssignMenuOpen(false);
+                      handleAutoAssign(nextDayHealth.date);
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
+                  >
+                    <span>Tomorrow Only</span>
+                    <span className="text-[10px] text-cyan-400 font-bold">{nextDayHealth.dayOfWeek.slice(0, 3)}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
           <Button
-            variant="gradient"
+            variant="outline"
             size="sm"
-            onClick={() => handleAutoAssign()}
-            disabled={autoAssigning}
-            className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+            onClick={() => setIsRulesModalOpen(true)}
+            className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs hover:bg-slate-800"
           >
-            <Zap className={`h-3.5 w-3.5 ${autoAssigning ? 'animate-spin' : ''}`} />
-            {autoAssigning ? 'Auto-Assigning...' : '⚡ Auto-Assign Shifts with AI'}
+            <Info className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Staffing Rules</span>
           </Button>
 
           <Button
@@ -778,6 +822,76 @@ export default function AdminStaffSchedulePage() {
                   <Check className="h-4 w-4 text-slate-400" />
                 )}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Staffing Rules Modal */}
+      {isRulesModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-lg space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2 font-display">
+                <Info className="h-5 w-5 text-cyan-400" />
+                <span>Resort Staffing &amp; Shift Requirements</span>
+              </h3>
+              <button onClick={() => setIsRulesModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300">
+              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
+                <div className="font-bold text-white flex items-center justify-between">
+                  <span>🛎️ Front Desk</span>
+                  <span className="text-cyan-400 font-mono">1 Morning / 2 Afternoon / 1 Night</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Morning requires 1 agent for guest checkouts. Afternoon requires 2 agents when &ge;2 arrivals are scheduled (to keep check-in queues &lt;3 mins during 14:00–18:00 rush). Night requires exactly 1 Night Auditor.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
+                <div className="font-bold text-white flex items-center justify-between">
+                  <span>🧹 Housekeeping</span>
+                  <span className="text-emerald-400 font-mono">2 Morning / 1 Afternoon</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Morning requires 2 attendants (or 3 if 2+ checkouts) to complete deep room turnovers between 11:00 AM checkout and 15:00 PM check-in. Afternoon requires 1 attendant for evening turndown and guest towel requests.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
+                <div className="font-bold text-white flex items-center justify-between">
+                  <span>🍳 Restaurant &amp; F&amp;B</span>
+                  <span className="text-amber-400 font-mono">2 Morning / 2 Afternoon</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Morning requires 2 staff for breakfast buffet &amp; room service orders. Afternoon requires 2 staff for dinner peak and cocktail bar operations.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
+                <div className="font-bold text-white flex items-center justify-between">
+                  <span>🔧 Facilities &amp; Maintenance</span>
+                  <span className="text-purple-400 font-mono">1 Morning / On-Call</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Morning requires 1 technician for daily pool filtration, HVAC inspection, and routine work order diagnostics.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <Button
+                variant="gradient"
+                size="sm"
+                onClick={() => setIsRulesModalOpen(false)}
+                className="rounded-xl text-xs font-bold px-5"
+              >
+                Got It
+              </Button>
             </div>
           </div>
         </div>
