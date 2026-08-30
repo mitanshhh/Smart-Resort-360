@@ -59,15 +59,26 @@ export default function ServiceAndFBHubPage() {
 
   return (
     <div className="space-y-6 font-sans">
-      {/* Sub-Tab Navigation Bar */}
+      {/* Unified Top Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display flex items-center gap-2.5">
-            <ClipboardList className="h-7 w-7 text-emerald-400" />
-            Service &amp; F&amp;B Management Hub
+            {activeTab === 'inventory' ? (
+              <>
+                <Package className="h-7 w-7 text-emerald-400" />
+                F&amp;B Inventory &amp; F&amp;B Optimization
+              </>
+            ) : (
+              <>
+                <ClipboardList className="h-7 w-7 text-emerald-400" />
+                Live Service Tickets &amp; Dispatch
+              </>
+            )}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Real-time service request logs, department dispatching, and menu-linked raw inventory restocking.
+            {activeTab === 'inventory' 
+              ? 'Real-time stock tracking, chef purchase orders, and AI-assisted menu costing optimization.' 
+              : 'Real-time service request logs, department dispatching, and resolution workflows.'}
           </p>
         </div>
 
@@ -206,7 +217,7 @@ export default function ServiceAndFBHubPage() {
       {/* Tab 2: F&B Inventory & Replenishment */}
       {activeTab === 'inventory' && (
         <div className="animate-in fade-in duration-300">
-          <AdminInventoryPage />
+          <AdminInventoryPage hideHeader={true} />
         </div>
       )}
     </div>

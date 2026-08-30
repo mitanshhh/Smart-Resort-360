@@ -24,15 +24,33 @@ export default function GuestAndRoomOperationsHub() {
 
   return (
     <div className="space-y-6 font-sans">
-      {/* Sub-Tab Navigation Bar */}
+      {/* Unified Top Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display flex items-center gap-2.5">
-            <DoorOpen className="h-7 w-7 text-emerald-400" />
-            Guest &amp; Room Operations
+            {activeTab === 'rooms' ? (
+              <>
+                <DoorOpen className="h-7 w-7 text-emerald-400" />
+                Room Inventory &amp; Housekeeping
+              </>
+            ) : activeTab === 'guests' ? (
+              <>
+                <Users className="h-7 w-7 text-emerald-400" />
+                Guest CRM &amp; Loyalty Profiles
+              </>
+            ) : (
+              <>
+                <CalendarDays className="h-7 w-7 text-emerald-400" />
+                Bookings &amp; Stay Operations
+              </>
+            )}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Unified Front Desk management for Bookings, Room &amp; QR Inventory, and Guest CRM Directory.
+            {activeTab === 'rooms'
+              ? 'Real-time room occupancy, cleaning states, and cryptographically masked QR access placards.'
+              : activeTab === 'guests'
+              ? 'Directory of registered guests, masked in-room QR passes, and real-time mobile OTP activation.'
+              : 'Manage reservations, room allocations, guest check-in/out, and in-room QR passes.'}
           </p>
         </div>
 
@@ -66,19 +84,19 @@ export default function GuestAndRoomOperationsHub() {
       {/* Tab Contents */}
       {activeTab === 'bookings' && (
         <div className="animate-in fade-in duration-300">
-          <AdminBookingsPage />
+          <AdminBookingsPage hideHeader={true} />
         </div>
       )}
 
       {activeTab === 'rooms' && (
         <div className="animate-in fade-in duration-300">
-          <AdminRoomsPage />
+          <AdminRoomsPage hideHeader={true} />
         </div>
       )}
 
       {activeTab === 'guests' && (
         <div className="animate-in fade-in duration-300">
-          <AdminGuestsPage />
+          <AdminGuestsPage hideHeader={true} />
         </div>
       )}
     </div>

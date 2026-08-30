@@ -77,7 +77,11 @@ interface ScheduleDateItem {
   label: string;
 }
 
-export default function AdminStaffSchedulePage() {
+interface StaffSchedulePageProps {
+  hideHeader?: boolean;
+}
+
+export default function AdminStaffSchedulePage({ hideHeader = false }: StaffSchedulePageProps) {
   const [dates, setDates] = React.useState<ScheduleDateItem[]>([]);
   const [staffMembers, setStaffMembers] = React.useState<StaffMember[]>([]);
   const [shifts, setShifts] = React.useState<StaffShift[]>([]);
@@ -86,6 +90,15 @@ export default function AdminStaffSchedulePage() {
   const [deptFilter, setDeptFilter] = React.useState<string>('ALL');
   const [autoAssigning, setAutoAssigning] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
+
+  // Configurable Staffing Rules State
+  const [configurableRules, setConfigurableRules] = React.useState({
+    frontDesk: { morning: 1, afternoon: 2, night: 1 },
+    housekeeping: { morning: 2, afternoon: 1 },
+    restaurant: { morning: 2, afternoon: 2 },
+    maintenance: { morning: 1 },
+  });
+  const [savingRules, setSavingRules] = React.useState(false);
 
   // Add Staff Modal State
   const [isAddStaffOpen, setIsAddStaffOpen] = React.useState(false);
@@ -109,18 +122,49 @@ export default function AdminStaffSchedulePage() {
   const fetchScheduleData = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/staff/schedule');
+      const [res, rulesRes] = await Promise.all([
+        fetch('/api/admin/staff/schedule'),
+        fetch('/api/admin/staff/rules')
+      ]);
       const json = await res.json();
+      const rulesJson = await rulesRes.json();
+
       if (json.success && json.data) {
         setDates(json.data.dates || []);
         setStaffMembers(json.data.staffMembers || []);
         setShifts(json.data.shifts || []);
         setNextDayHealth(json.data.nextDayHealth || null);
       }
+      if (rulesJson.success && rulesJson.data?.rules) {
+        setConfigurableRules(rulesJson.data.rules);
+      }
     } catch (e) {
       console.error('Fetch schedule error', e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveRules = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingRules(true);
+    try {
+      const res = await fetch('/api/admin/staff/rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rules: configurableRules }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setNotice('Staffing requirements saved & schedule recalculated!');
+        setIsRulesModalOpen(false);
+        setTimeout(() => setNotice(null), 4000);
+        await fetchScheduleData();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSavingRules(false);
     }
   };
 
@@ -245,100 +289,186 @@ export default function AdminStaffSchedulePage() {
 
   return (
     <div className="space-y-6 pb-12 font-sans">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              AI Staff Scheduling Assistant
-            </span>
-            <span className="text-xs text-slate-400 flex items-center gap-1">
-              <Calendar className="h-3 w-3 text-cyan-400" /> Weekly Roster Matrix
-            </span>
+      {/* Top Header Bar or Embedded Action Bar */}
+      {!hideHeader ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                AI Staff Scheduling Assistant
+              </span>
+              <span className="text-xs text-slate-400 flex items-center gap-1">
+                <Calendar className="h-3 w-3 text-cyan-400" /> Weekly Roster Matrix
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display mt-1">
+              Staff Scheduling &amp; Roster Management
+            </h1>
+            <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+              Interactive weekly schedule grid with 1-click AI auto-assignment, instant shift editing, and tomorrow's coverage health monitor.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display mt-1">
-            Staff Scheduling &amp; Roster Management
-          </h1>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Interactive weekly schedule grid with 1-click AI auto-assignment, instant shift editing, and tomorrow's coverage health monitor.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2.5">
-          {/* Target-Date Auto-Assign Menu */}
-          <div className="relative">
-            <Button
-              variant="gradient"
-              size="sm"
-              onClick={() => setAutoAssignMenuOpen(!autoAssignMenuOpen)}
-              disabled={autoAssigning}
-              className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
-            >
-              <Zap className={`h-3.5 w-3.5 ${autoAssigning ? 'animate-spin' : ''}`} />
-              <span>{autoAssigning ? 'Auto-Assigning...' : '⚡ Auto-Assign Shifts'}</span>
-              <ChevronDown className="h-3 w-3 ml-0.5 opacity-80" />
-            </Button>
+          <div className="flex items-center gap-2.5">
+            {/* Target-Date Auto-Assign Menu */}
+            <div className="relative">
+              <Button
+                variant="gradient"
+                size="sm"
+                onClick={() => setAutoAssignMenuOpen(!autoAssignMenuOpen)}
+                disabled={autoAssigning}
+                className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+              >
+                <Zap className={`h-3.5 w-3.5 ${autoAssigning ? 'animate-spin' : ''}`} />
+                <span>{autoAssigning ? 'Auto-Assigning...' : '⚡ Auto-Assign Shifts'}</span>
+                <ChevronDown className="h-3 w-3 ml-0.5 opacity-80" />
+              </Button>
 
-            {autoAssignMenuOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 shadow-2xl z-30 space-y-1">
-                <button
-                  onClick={() => {
-                    setAutoAssignMenuOpen(false);
-                    handleAutoAssign();
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
-                >
-                  <span>Auto-Assign Entire Week</span>
-                  <span className="text-[10px] text-emerald-400 font-bold">7 Days</span>
-                </button>
-                {nextDayHealth && (
+              {autoAssignMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 shadow-2xl z-30 space-y-1">
                   <button
                     onClick={() => {
                       setAutoAssignMenuOpen(false);
-                      handleAutoAssign(nextDayHealth.date);
+                      handleAutoAssign();
                     }}
                     className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
                   >
-                    <span>Tomorrow Only</span>
-                    <span className="text-[10px] text-cyan-400 font-bold">{nextDayHealth.dayOfWeek.slice(0, 3)}</span>
+                    <span>Auto-Assign Entire Week</span>
+                    <span className="text-[10px] text-emerald-400 font-bold">7 Days</span>
                   </button>
-                )}
-              </div>
-            )}
+                  {nextDayHealth && (
+                    <button
+                      onClick={() => {
+                        setAutoAssignMenuOpen(false);
+                        handleAutoAssign(nextDayHealth.date);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
+                    >
+                      <span>Tomorrow Only</span>
+                      <span className="text-[10px] text-cyan-400 font-bold">{nextDayHealth.dayOfWeek.slice(0, 3)}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsRulesModalOpen(true)}
+              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs hover:bg-slate-800"
+            >
+              <Info className="h-3.5 w-3.5 text-cyan-400" />
+              <span>Staffing Rules</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAddStaffOpen(true)}
+              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs hover:bg-slate-800"
+            >
+              <UserPlus className="h-3.5 w-3.5 text-emerald-400" />
+              <span>➕ Add New Staff</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchScheduleData}
+              disabled={loading}
+              className="rounded-xl border-slate-700 text-slate-200 p-2 text-xs hover:bg-slate-800"
+              title="Refresh Roster"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+        </div>
+      ) : (
+        /* Clean Embedded Action Row when used in Hub - NO duplicate <h1>! */
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-emerald-400" /> Weekly Roster Matrix
+            </span>
+            <span className="text-[11px] text-slate-500">• {staffMembers.length} Active Staff</span>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsRulesModalOpen(true)}
-            className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs hover:bg-slate-800"
-          >
-            <Info className="h-3.5 w-3.5 text-cyan-400" />
-            <span>Staffing Rules</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Button
+                variant="gradient"
+                size="sm"
+                onClick={() => setAutoAssignMenuOpen(!autoAssignMenuOpen)}
+                disabled={autoAssigning}
+                className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
+              >
+                <Zap className={`h-3.5 w-3.5 ${autoAssigning ? 'animate-spin' : ''}`} />
+                <span>{autoAssigning ? 'Assigning...' : '⚡ Auto-Assign'}</span>
+                <ChevronDown className="h-3 w-3 ml-0.5 opacity-80" />
+              </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsAddStaffOpen(true)}
-            className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs hover:bg-slate-800"
-          >
-            <UserPlus className="h-3.5 w-3.5 text-emerald-400" />
-            <span>➕ Add New Staff</span>
-          </Button>
+              {autoAssignMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 shadow-2xl z-30 space-y-1">
+                  <button
+                    onClick={() => {
+                      setAutoAssignMenuOpen(false);
+                      handleAutoAssign();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
+                  >
+                    <span>Auto-Assign Entire Week</span>
+                    <span className="text-[10px] text-emerald-400 font-bold">7 Days</span>
+                  </button>
+                  {nextDayHealth && (
+                    <button
+                      onClick={() => {
+                        setAutoAssignMenuOpen(false);
+                        handleAutoAssign(nextDayHealth.date);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
+                    >
+                      <span>Tomorrow Only</span>
+                      <span className="text-[10px] text-cyan-400 font-bold">{nextDayHealth.dayOfWeek.slice(0, 3)}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchScheduleData}
-            disabled={loading}
-            className="rounded-xl border-slate-700 text-slate-200 p-2 text-xs hover:bg-slate-800"
-            title="Refresh Roster"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsRulesModalOpen(true)}
+              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs h-8 hover:bg-slate-800"
+            >
+              <Info className="h-3.5 w-3.5 text-cyan-400" />
+              <span>Configure Rules</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAddStaffOpen(true)}
+              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs h-8 hover:bg-slate-800"
+            >
+              <UserPlus className="h-3.5 w-3.5 text-emerald-400" />
+              <span>➕ Add Staff</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchScheduleData}
+              disabled={loading}
+              className="rounded-xl border-slate-700 text-slate-200 p-2 text-xs h-8 hover:bg-slate-800"
+              title="Refresh Roster"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Floating Notice Toast */}
       {notice && (
@@ -637,20 +767,6 @@ export default function AdminStaffSchedulePage() {
               </div>
             </CardContent>
           </Card>
-
-          {/* Card 3: Quick Tip & Automatic Account Sync */}
-          <Card className="border-slate-800 bg-slate-900/90 shadow-xl p-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
-                <Info className="h-4 w-4" />
-              </div>
-              <div className="text-xs text-slate-400 leading-snug">
-                <span className="font-bold text-white block mb-0.5">Live Account Sync</span>
-                Shift assignments saved here automatically reflect on each staff member's mobile work orders portal without requiring manual publishing.
-              </div>
-            </div>
-          </Card>
-
         </div>
       </div>
 
@@ -827,72 +943,200 @@ export default function AdminStaffSchedulePage() {
         </div>
       )}
 
-      {/* Staffing Rules Modal */}
+      {/* Configurable Staffing Rules Modal */}
       {isRulesModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-lg space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2 font-display">
-                <Info className="h-5 w-5 text-cyan-400" />
-                <span>Resort Staffing &amp; Shift Requirements</span>
-              </h3>
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2 font-display">
+                  <Info className="h-5 w-5 text-cyan-400" />
+                  <span>Configure Department Staffing Targets</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Set target staff headcounts per shift. AI Auto-Assign will schedule shifts to meet these requirements.
+                </p>
+              </div>
               <button onClick={() => setIsRulesModalOpen(false)} className="text-slate-400 hover:text-white">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-300">
-              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
+            <form onSubmit={handleSaveRules} className="space-y-3.5 text-xs text-slate-300">
+              {/* Front Desk */}
+              <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
                 <div className="font-bold text-white flex items-center justify-between">
                   <span>🛎️ Front Desk</span>
-                  <span className="text-cyan-400 font-mono">1 Morning / 2 Afternoon / 1 Night</span>
+                  <span className="text-[10px] text-cyan-400 font-mono">Headcount Requirements</span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  Morning requires 1 agent for guest checkouts. Afternoon requires 2 agents when &ge;2 arrivals are scheduled (to keep check-in queues &lt;3 mins during 14:00–18:00 rush). Night requires exactly 1 Night Auditor.
-                </p>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div>
+                    <label className="text-[10px] text-slate-400 block mb-1">Morning (07-15)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="5"
+                      value={configurableRules.frontDesk.morning}
+                      onChange={(e) => setConfigurableRules({
+                        ...configurableRules,
+                        frontDesk: { ...configurableRules.frontDesk, morning: Number(e.target.value) }
+                      })}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-400 block mb-1">Afternoon (15-23)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="5"
+                      value={configurableRules.frontDesk.afternoon}
+                      onChange={(e) => setConfigurableRules({
+                        ...configurableRules,
+                        frontDesk: { ...configurableRules.frontDesk, afternoon: Number(e.target.value) }
+                      })}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-400 block mb-1">Night (23-07)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="3"
+                      value={configurableRules.frontDesk.night}
+                      onChange={(e) => setConfigurableRules({
+                        ...configurableRules,
+                        frontDesk: { ...configurableRules.frontDesk, night: Number(e.target.value) }
+                      })}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
+              {/* Housekeeping */}
+              <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
                 <div className="font-bold text-white flex items-center justify-between">
                   <span>🧹 Housekeeping</span>
-                  <span className="text-emerald-400 font-mono">2 Morning / 1 Afternoon</span>
+                  <span className="text-[10px] text-emerald-400 font-mono">Turnover &amp; Stayovers</span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  Morning requires 2 attendants (or 3 if 2+ checkouts) to complete deep room turnovers between 11:00 AM checkout and 15:00 PM check-in. Afternoon requires 1 attendant for evening turndown and guest towel requests.
-                </p>
+                <div className="grid grid-cols-2 gap-2 text-center">
+                  <div>
+                    <label className="text-[10px] text-slate-400 block mb-1">Morning Turnarounds (07-15)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="6"
+                      value={configurableRules.housekeeping.morning}
+                      onChange={(e) => setConfigurableRules({
+                        ...configurableRules,
+                        housekeeping: { ...configurableRules.housekeeping, morning: Number(e.target.value) }
+                      })}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-400 block mb-1">Afternoon Turndown (15-23)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="4"
+                      value={configurableRules.housekeeping.afternoon}
+                      onChange={(e) => setConfigurableRules({
+                        ...configurableRules,
+                        housekeeping: { ...configurableRules.housekeeping, afternoon: Number(e.target.value) }
+                      })}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
-                <div className="font-bold text-white flex items-center justify-between">
-                  <span>🍳 Restaurant &amp; F&amp;B</span>
-                  <span className="text-amber-400 font-mono">2 Morning / 2 Afternoon</span>
+              {/* Restaurant & Maintenance */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+                  <div className="font-bold text-white">🍳 Restaurant</div>
+                  <div className="grid grid-cols-2 gap-1.5 text-center">
+                    <div>
+                      <label className="text-[9px] text-slate-400 block mb-1">Morning</label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="5"
+                        value={configurableRules.restaurant.morning}
+                        onChange={(e) => setConfigurableRules({
+                          ...configurableRules,
+                          restaurant: { ...configurableRules.restaurant, morning: Number(e.target.value) }
+                        })}
+                        className="w-full bg-slate-800 border border-slate-700 rounded-xl p-1.5 text-center text-white font-bold"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[9px] text-slate-400 block mb-1">Evening</label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="5"
+                        value={configurableRules.restaurant.afternoon}
+                        onChange={(e) => setConfigurableRules({
+                          ...configurableRules,
+                          restaurant: { ...configurableRules.restaurant, afternoon: Number(e.target.value) }
+                        })}
+                        className="w-full bg-slate-800 border border-slate-700 rounded-xl p-1.5 text-center text-white font-bold"
+                        required
+                      />
+                    </div>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  Morning requires 2 staff for breakfast buffet &amp; room service orders. Afternoon requires 2 staff for dinner peak and cocktail bar operations.
-                </p>
+
+                <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+                  <div className="font-bold text-white">🔧 Maintenance</div>
+                  <div className="text-center">
+                    <label className="text-[9px] text-slate-400 block mb-1">Morning Inspection (07-15)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="4"
+                      value={configurableRules.maintenance.morning}
+                      onChange={(e) => setConfigurableRules({
+                        ...configurableRules,
+                        maintenance: { ...configurableRules.maintenance, morning: Number(e.target.value) }
+                      })}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-1.5 text-center text-white font-bold"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
-                <div className="font-bold text-white flex items-center justify-between">
-                  <span>🔧 Facilities &amp; Maintenance</span>
-                  <span className="text-purple-400 font-mono">1 Morning / On-Call</span>
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  Morning requires 1 technician for daily pool filtration, HVAC inspection, and routine work order diagnostics.
-                </p>
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsRulesModalOpen(false)}
+                  className="rounded-xl text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="gradient"
+                  size="sm"
+                  disabled={savingRules}
+                  className="rounded-xl text-xs font-bold px-4"
+                >
+                  {savingRules ? 'Saving...' : 'Save & Apply Rules'}
+                </Button>
               </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <Button
-                variant="gradient"
-                size="sm"
-                onClick={() => setIsRulesModalOpen(false)}
-                className="rounded-xl text-xs font-bold px-5"
-              >
-                Got It
-              </Button>
-            </div>
+            </form>
           </div>
         </div>
       )}

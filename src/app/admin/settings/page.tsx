@@ -79,24 +79,42 @@ export default function SystemAndSecurityHubPage() {
 
   return (
     <div className="space-y-6 font-sans">
-      {/* Sub-Tab Navigation Bar */}
+      {/* Unified Top Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display flex items-center gap-2.5">
-            <ShieldCheck className="h-7 w-7 text-emerald-400" />
-            System &amp; Security Governance
+            {activeTab === 'sessions' ? (
+              <>
+                <ShieldCheck className="h-7 w-7 text-emerald-400" />
+                Active Guest Sessions &amp; Security Tokens
+              </>
+            ) : activeTab === 'audit' ? (
+              <>
+                <History className="h-7 w-7 text-emerald-400" />
+                Security &amp; Operations Audit Trail
+              </>
+            ) : (
+              <>
+                <Settings className="h-7 w-7 text-emerald-400" />
+                Resort Configuration &amp; Master Settings
+              </>
+            )}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Global resort configuration, authenticated guest sessions, and immutable security audit logs.
+            {activeTab === 'sessions'
+              ? 'Real-time security inspector for authenticated guest tokens and instant revocation controls.'
+              : activeTab === 'audit'
+              ? 'Immutable log of check-ins, check-outs, QR regenerations, session revocations, and system actions.'
+              : 'Global resort information, Wi-Fi credentials, emergency contacts, and guest concierge defaults.'}
           </p>
         </div>
 
         {/* Pill Tabs */}
         <div className="flex items-center gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 self-start sm:self-auto overflow-x-auto">
           {[
-            { id: 'settings', label: 'Resort Settings', icon: Settings },
-            { id: 'sessions', label: 'Active Guest Sessions', icon: ShieldCheck },
-            { id: 'audit', label: 'Security Audit Logs', icon: History },
+            { id: 'settings', label: 'Resort Settings', icon: Building2 },
+            { id: 'sessions', label: 'Active Sessions', icon: ShieldCheck },
+            { id: 'audit', label: 'Audit Logs', icon: History },
           ].map((tab) => {
             const Icon = tab.icon;
             const isSelected = activeTab === tab.id;
@@ -223,14 +241,14 @@ export default function SystemAndSecurityHubPage() {
       {/* Tab 2: Active Guest Sessions */}
       {activeTab === 'sessions' && (
         <div className="animate-in fade-in duration-300">
-          <AdminSessionsPage />
+          <AdminSessionsPage hideHeader={true} />
         </div>
       )}
 
       {/* Tab 3: Security Audit Logs */}
       {activeTab === 'audit' && (
         <div className="animate-in fade-in duration-300">
-          <AdminAuditLogsPage />
+          <AdminAuditLogsPage hideHeader={true} />
         </div>
       )}
     </div>

@@ -64,15 +64,33 @@ export default function ExecutiveCommandCenterPage() {
 
   return (
     <div className="space-y-6 font-sans">
-      {/* Sub-Tab Navigation Bar */}
+      {/* Unified Top Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display flex items-center gap-2.5">
-            <LayoutDashboard className="h-7 w-7 text-emerald-400" />
-            Executive Command Center
+            {activeTab === 'staff' ? (
+              <>
+                <Clock className="h-7 w-7 text-emerald-400" />
+                Staff Scheduling &amp; Roster Management
+              </>
+            ) : activeTab === 'revenue' ? (
+              <>
+                <TrendingUp className="h-7 w-7 text-emerald-400" />
+                Revenue Intelligence &amp; Dynamic Pricing
+              </>
+            ) : (
+              <>
+                <LayoutDashboard className="h-7 w-7 text-emerald-400" />
+                Executive Command Center
+              </>
+            )}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Real-time resort operations, revenue intelligence, and staff workload forecaster.
+            {activeTab === 'staff'
+              ? "Interactive weekly schedule grid with 1-click AI auto-assignment, instant shift editing, and tomorrow's coverage health monitor."
+              : activeTab === 'revenue'
+              ? 'Algorithmic demand scoring, RevPAR optimization, and 1-click dynamic rate deployment across room inventory.'
+              : 'Real-time resort operations, revenue intelligence, and staff workload forecaster.'}
           </p>
         </div>
 
@@ -293,14 +311,14 @@ export default function ExecutiveCommandCenterPage() {
       {/* Tab 2: Revenue Intelligence */}
       {activeTab === 'revenue' && (
         <div className="animate-in fade-in duration-300">
-          <AdminRevenuePage />
+          <AdminRevenuePage hideHeader={true} />
         </div>
       )}
 
       {/* Tab 3: Staff Scheduling */}
       {activeTab === 'staff' && (
         <div className="animate-in fade-in duration-300">
-          <AdminStaffSchedulePage />
+          <AdminStaffSchedulePage hideHeader={true} />
         </div>
       )}
     </div>

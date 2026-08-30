@@ -63,24 +63,30 @@ export function calculateDayLaborForecast(targetDate: Date): DayLaborForecast {
   const checkIns = dayBookingsCheckIn.length;
   const checkOuts = dayBookingsCheckOut.length;
   const inHouse = Math.max(stays.filter(s => s.status === 'ACTIVE').length, 3);
+  const peakArrivalVolume = checkIns;
 
-  // 2. Housekeeping workload
+  // 2. Load configurable staffing rules from memoryStore
+  const rules = memoryStore.staffingRules || {
+    frontDesk: { morning: 1, afternoon: 2, night: 1 },
+    housekeeping: { morning: 2, afternoon: 1 },
+    restaurant: { morning: 2, afternoon: 2 },
+    maintenance: { morning: 1 },
+  };
+
   // Turnovers require 45m deep clean; stayovers require 20m refresh
-  const requiredHKMorning = checkOuts >= 2 ? 3 : (checkOuts === 1 ? 2 : 1);
-  const requiredHKAfternoon = inHouse > 4 ? 2 : 1;
+  const requiredHKMorning = checkOuts >= 2 ? Math.max(rules.housekeeping.morning + 1, 2) : rules.housekeeping.morning;
+  const requiredHKAfternoon = rules.housekeeping.afternoon;
   const requiredHKNight = 1;
 
   // 3. Front Desk workload
-  // 1 staff for routine duties; 2 staff if 2 or more arrivals expected
-  const peakArrivalVolume = checkIns;
-  const requiredDeskMorning = 1;
-  const requiredDeskAfternoon = checkIns >= 2 ? 2 : 1;
-  const requiredDeskNight = 1;
+  const requiredDeskMorning = rules.frontDesk.morning;
+  const requiredDeskAfternoon = checkIns >= 2 ? rules.frontDesk.afternoon : Math.max(rules.frontDesk.morning, 1);
+  const requiredDeskNight = rules.frontDesk.night;
 
   // 4. Restaurant & Maintenance workload
-  const requiredRestMorning = inHouse >= 4 ? 2 : 1;
-  const requiredRestAfternoon = 1;
-  const requiredMaintDay = 1;
+  const requiredRestMorning = rules.restaurant.morning;
+  const requiredRestAfternoon = rules.restaurant.afternoon;
+  const requiredMaintDay = rules.maintenance.morning;
 
   // 5. Compare with current staff roster from resort store
   const getScheduledCount = (dept: string, shiftType: 'MORNING' | 'AFTERNOON' | 'NIGHT', defaultCount: number) => {

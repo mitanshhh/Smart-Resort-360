@@ -159,7 +159,7 @@ export interface MemoryStoreData {
   }>;
   purchaseOrders: Array<{
     id: string;
-    itemId: string;
+    itemId?: string;
     itemName: string;
     category: string;
     requestedBy: string;
@@ -170,7 +170,15 @@ export interface MemoryStoreData {
     status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'RECEIVED';
     createdAt: string;
     approvedAt?: string;
+    items?: Array<{ itemId: string; itemName: string; quantity: number; unit: string; costINR: number }>;
   }>;
+  staffingRules: {
+    frontDesk: { morning: number; afternoon: number; night: number };
+    housekeeping: { morning: number; afternoon: number };
+    restaurant: { morning: number; afternoon: number };
+    maintenance: { morning: number };
+  };
+  dishOrdersCount: Record<string, number>;
   rateSnapshots: Array<{
     id: string;
     date: string;
@@ -349,10 +357,67 @@ function initSeedStore(): MemoryStoreData {
       { id: 'shf_25', staffId: 'usr_mt_3', staffName: 'Suresh Nair', department: 'MAINTENANCE', date: d2, shiftType: 'MORNING', shiftHours: 8, status: 'SCHEDULED' },
     ],
     purchaseOrders: [
-      { id: 'po_101', itemId: 'fnb_02', itemName: 'Coastal Tiger Prawns', category: 'PROTEINS', requestedBy: 'Chef Sofia Garcia (Executive Head Chef)', vendorName: 'Goa Coastal Fishery Co.', quantity: 15, unit: 'kg', estimatedCostINR: 14250, status: 'PENDING_APPROVAL', createdAt: new Date(Date.now() - 3600000 * 2).toISOString() },
-      { id: 'po_102', itemId: 'fnb_01', itemName: 'Fresh Malai Paneer', category: 'DAIRY', requestedBy: 'Chef Arjun Kapoor (Sous Chef)', vendorName: 'Coastal Dairy Farms', quantity: 20, unit: 'kg', estimatedCostINR: 6400, status: 'PENDING_APPROVAL', createdAt: new Date(Date.now() - 3600000 * 4).toISOString() },
-      { id: 'po_103', itemId: 'fnb_05', itemName: 'Fior di Latte Mozzarella', category: 'DAIRY', requestedBy: 'Chef Sofia Garcia (Kitchen)', vendorName: 'Italian Artisan Cheeses', quantity: 10, unit: 'kg', estimatedCostINR: 5500, status: 'APPROVED', createdAt: new Date(Date.now() - 86400000).toISOString(), approvedAt: new Date().toISOString() },
+      { 
+        id: 'po_101', 
+        itemId: 'fnb_02', 
+        itemName: 'Coastal Tiger Prawns (Batch Order)', 
+        category: 'PROTEINS', 
+        requestedBy: 'Chef Sofia Garcia (Executive Head Chef)', 
+        vendorName: 'Goa Coastal Fishery Co.', 
+        quantity: 15, 
+        unit: 'kg', 
+        estimatedCostINR: 14250, 
+        status: 'PENDING_APPROVAL', 
+        createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+        items: [
+          { itemId: 'fnb_02', itemName: 'Coastal Tiger Prawns', quantity: 15, unit: 'kg', costINR: 14250 }
+        ]
+      },
+      { 
+        id: 'po_102', 
+        itemId: 'fnb_01', 
+        itemName: 'Fresh Malai Paneer & Mozzarella Bundle', 
+        category: 'DAIRY', 
+        requestedBy: 'Chef Sofia Garcia (Executive Head Chef)', 
+        vendorName: 'Coastal Dairy Farms', 
+        quantity: 30, 
+        unit: 'kg', 
+        estimatedCostINR: 11900, 
+        status: 'PENDING_APPROVAL', 
+        createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+        items: [
+          { itemId: 'fnb_01', itemName: 'Fresh Malai Paneer', quantity: 20, unit: 'kg', costINR: 6400 },
+          { itemId: 'fnb_05', itemName: 'Fior di Latte Mozzarella', quantity: 10, unit: 'kg', costINR: 5500 }
+        ]
+      },
+      { 
+        id: 'po_103', 
+        itemId: 'fnb_07', 
+        itemName: 'Beachside Spirits Restock', 
+        category: 'BEVERAGES', 
+        requestedBy: 'Management Procurement Desk', 
+        vendorName: 'Imperial Spirits & Wines', 
+        quantity: 12, 
+        unit: 'bottles', 
+        estimatedCostINR: 38400, 
+        status: 'APPROVED', 
+        createdAt: new Date(Date.now() - 86400000).toISOString(), 
+        approvedAt: new Date().toISOString() 
+      },
     ],
+    staffingRules: {
+      frontDesk: { morning: 1, afternoon: 2, night: 1 },
+      housekeeping: { morning: 2, afternoon: 1 },
+      restaurant: { morning: 2, afternoon: 2 },
+      maintenance: { morning: 1 },
+    },
+    dishOrdersCount: {
+      'Tandoori Coastal Prawns': 18,
+      'Malai Paneer Tikka': 14,
+      'Fresh Kingfish Curry': 12,
+      'Fior di Latte Margherita Pizza': 16,
+      'Beachside Single Malt Scotch': 22,
+    },
     rateSnapshots: [],
     modelTrainingLogs: [
       { id: 'tr_log_01', modelName: 'DynamicPricingElasticityEngine', version: 'v2.5-SGD', trainedAt: new Date().toISOString(), sampleSize: 148, accuracyScore: 94.8, weightsJson: { occupancy: 0.35, velocity: 0.25, leadTime: 0.15, weekend: 0.15, seasonality: 0.10 }, trigger: 'AUTO_WEEKLY', createdAt: new Date().toISOString() }
@@ -385,6 +450,12 @@ function loadStore(): MemoryStoreData {
         }
         if (!parsed.purchaseOrders || parsed.purchaseOrders.length === 0) {
           parsed.purchaseOrders = seed.purchaseOrders;
+        }
+        if (!parsed.staffingRules) {
+          parsed.staffingRules = seed.staffingRules;
+        }
+        if (!parsed.dishOrdersCount) {
+          parsed.dishOrdersCount = seed.dishOrdersCount;
         }
         if (!parsed.modelTrainingLogs || parsed.modelTrainingLogs.length === 0) {
           parsed.modelTrainingLogs = seed.modelTrainingLogs;
@@ -460,6 +531,12 @@ export const memoryStore: MemoryStoreData = (() => {
   }
   if (!store.purchaseOrders || store.purchaseOrders.length === 0) {
     store.purchaseOrders = seed.purchaseOrders;
+  }
+  if (!store.staffingRules) {
+    store.staffingRules = seed.staffingRules;
+  }
+  if (!store.dishOrdersCount) {
+    store.dishOrdersCount = seed.dishOrdersCount;
   }
   if (!store.modelTrainingLogs || store.modelTrainingLogs.length === 0) {
     store.modelTrainingLogs = seed.modelTrainingLogs;

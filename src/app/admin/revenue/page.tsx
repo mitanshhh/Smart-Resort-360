@@ -22,7 +22,11 @@ import { Button } from '@/components/ui/button';
 import type { RevenueMetrics, DailyRateProjection } from '@/lib/ai/revenue-engine';
 import { RoomType } from '@prisma/client';
 
-export default function AdminRevenuePage() {
+interface AdminRevenuePageProps {
+  hideHeader?: boolean;
+}
+
+export default function AdminRevenuePage({ hideHeader = false }: AdminRevenuePageProps) {
   const [metrics, setMetrics] = React.useState<RevenueMetrics | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [applying, setApplying] = React.useState(false);
@@ -56,7 +60,7 @@ export default function AdminRevenuePage() {
       const res = await fetch('/api/admin/revenue/retrain', { method: 'POST' });
       const data = await res.json();
       if (data.success) {
-        setSuccessMessage(data.data.message);
+        setSuccessMessage(data.data?.message || 'Model weights updated with active occupancy history!');
         await fetchRevenueData();
         setTimeout(() => setSuccessMessage(null), 6000);
       }
@@ -101,61 +105,82 @@ export default function AdminRevenuePage() {
 
   return (
     <div className="space-y-8 pb-12">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              AI Decision-Support System
-            </span>
-            <span className="text-xs text-slate-400 flex items-center gap-1">
-              <Zap className="h-3 w-3 text-amber-400" /> Real-time Elasticity Engine
-            </span>
+      {/* Top Header or Embedded Action Bar */}
+      {!hideHeader ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                AI Decision-Support System
+              </span>
+              <span className="text-xs text-slate-400 flex items-center gap-1">
+                <Zap className="h-3 w-3 text-amber-400" /> Real-time Elasticity Engine
+              </span>
+            </div>
+            <h1 className="text-3xl font-bold text-white tracking-tight font-display mt-1">
+              Revenue Intelligence &amp; Dynamic Pricing
+            </h1>
+            <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+              Algorithmic demand scoring, RevPAR optimization, and 1-click dynamic rate deployment across room inventory.
+            </p>
           </div>
-          <h1 className="text-3xl font-bold text-white tracking-tight font-display mt-1">
-            Revenue Intelligence & Dynamic Pricing
-          </h1>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Algorithmic demand scoring, RevPAR optimization, and 1-click dynamic rate deployment across room inventory.
-          </p>
+
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRetrainModel}
+              disabled={retraining || loading}
+              className="rounded-xl border-purple-500/40 text-purple-300 hover:bg-purple-950/40 gap-2 text-xs"
+            >
+              <Sparkles className={`h-3.5 w-3.5 text-purple-400 ${retraining ? 'animate-spin' : ''}`} />
+              <span>{retraining ? 'Retraining...' : 'Re-Train Model'}</span>
+            </Button>
+            <Button
+              variant="gradient"
+              size="sm"
+              onClick={handleApplyRates}
+              disabled={loading || applying}
+              className="rounded-xl text-xs gap-1.5 shadow-lg shadow-emerald-600/20 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-medium"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              <span>{applying ? 'Applying Rates...' : 'Apply Dynamic Pricing'}</span>
+            </Button>
+          </div>
         </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
+              <Zap className="h-3.5 w-3.5 text-amber-400" /> Real-time Elasticity Engine
+            </span>
+            <span className="text-[11px] text-slate-500">• RevPAR Optimization Active</span>
+          </div>
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRetrainModel}
-            disabled={retraining || loading}
-            className="rounded-xl border-purple-500/40 text-purple-300 hover:bg-purple-950/40 gap-2 text-xs"
-            title="Calibrate model weights against latest booking conversions"
-          >
-            <Sparkles className={`h-3.5 w-3.5 text-purple-400 ${retraining ? 'animate-spin' : ''}`} />
-            {retraining ? 'Retraining Model...' : 'Re-Train Model Now'}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchRevenueData}
-            disabled={loading}
-            className="rounded-xl border-slate-700 text-slate-200 gap-2 text-xs hover:bg-slate-800"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Sync
-          </Button>
-
-          <Button
-            variant="gradient"
-            size="sm"
-            onClick={handleApplyRates}
-            disabled={loading || applying}
-            className="rounded-xl text-xs gap-1.5 shadow-lg shadow-emerald-600/20 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-medium"
-          >
-            <Zap className="h-3.5 w-3.5" />
-            {applying ? 'Applying Rates...' : 'Apply Dynamic Pricing'}
-          </Button>
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRetrainModel}
+              disabled={retraining || loading}
+              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs h-8 hover:bg-slate-800"
+            >
+              <Sparkles className={`h-3 w-3 text-purple-400 ${retraining ? 'animate-spin' : ''}`} />
+              <span>{retraining ? 'Retraining...' : 'Re-Train Model'}</span>
+            </Button>
+            <Button
+              variant="gradient"
+              size="sm"
+              onClick={handleApplyRates}
+              disabled={loading || applying}
+              className="rounded-xl font-bold gap-1.5 text-xs h-8 shadow-md shadow-emerald-500/20"
+            >
+              <Zap className="h-3 w-3" />
+              <span>{applying ? 'Applying...' : 'Deploy Rates'}</span>
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Model Self-Training Telemetry Banner */}
       {metrics?.modelTelemetry && (

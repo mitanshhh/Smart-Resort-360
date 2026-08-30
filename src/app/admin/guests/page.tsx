@@ -27,7 +27,11 @@ import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent } f
 import { InternationalPhoneInput } from '@/components/ui/phone-input';
 import { NationalitySelect } from '@/components/ui/nationality-select';
 
-export default function AdminGuestsPage() {
+interface AdminGuestsPageProps {
+  hideHeader?: boolean;
+}
+
+export default function AdminGuestsPage({ hideHeader = false }: AdminGuestsPageProps) {
   const [guests, setGuests] = React.useState<any[]>([]);
   const [rooms, setRooms] = React.useState<any[]>([]);
   const [search, setSearch] = React.useState('');
@@ -197,37 +201,65 @@ export default function AdminGuestsPage() {
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight font-display">
-            Guest Profiles CRM
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Directory of registered guests, masked in-room QR passes, and real-time mobile OTP activation.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="w-64">
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, phone, email..."
-              className="bg-slate-900 border-slate-800 text-white rounded-xl text-xs"
-            />
+      {!hideHeader ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-white tracking-tight font-display">
+              Guest Profiles CRM
+            </h1>
+            <p className="text-xs text-slate-400 mt-1">
+              Directory of registered guests, masked in-room QR passes, and real-time mobile OTP activation.
+            </p>
           </div>
 
-          <Button
-            onClick={() => setIsAddOpen(true)}
-            variant="gradient"
-            size="sm"
-            className="rounded-xl gap-1.5 shadow-lg shadow-emerald-500/20 text-xs font-semibold"
-          >
-            <UserPlus className="h-4 w-4" />
-            Check-In New Guest
-          </Button>
+          <div className="flex items-center gap-3">
+            <div className="w-64">
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name, phone, email..."
+                className="bg-slate-900 border-slate-800 text-white rounded-xl text-xs h-9"
+              />
+            </div>
+            <Button
+              variant="gradient"
+              size="sm"
+              onClick={() => setIsAddOpen(true)}
+              className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+            >
+              <Plus className="h-4 w-4" /> Add Guest
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-emerald-400" /> Guest CRM Directory
+            </span>
+            <span className="text-[11px] text-slate-500">• {guests.length} Profiles</span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <div className="w-48 sm:w-60">
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search guests..."
+                className="bg-slate-900 border-slate-800 text-white rounded-xl text-xs h-8"
+              />
+            </div>
+            <Button
+              variant="gradient"
+              size="sm"
+              onClick={() => setIsAddOpen(true)}
+              className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Guest
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Card className="border-slate-800 bg-slate-900/90 shadow-lg overflow-hidden">
         <CardContent className="p-0">

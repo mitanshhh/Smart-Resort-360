@@ -169,7 +169,8 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
         )}
 
         <div className="flex items-center gap-2">
-          {(selectedDept === 'ROOM_SERVICE' || currentUser?.role === 'RESTAURANT' || isManagerOrAdmin) && (
+          {/* Only Executive Head Chef Sofia Garcia or Admins have procurement authorization */}
+          {(isManagerOrAdmin || (currentUser?.role === 'RESTAURANT' && (currentUser?.name?.includes('Sofia') || currentUser?.email?.includes('restaurant')))) && (
             <Button
               variant="outline"
               size="sm"

@@ -29,9 +29,92 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = await request.json().catch(() => ({}));
-  const { itemId, quantity, requestedBy, vendorName, notes } = body;
+  // Executive Head Chef Authorization Check:
+  // Non-Head-Chef staff from Restaurant/Kitchen cannot submit procurement orders
+  const isHeadChefOrAdmin = 
+    staff.role === 'SUPER_ADMIN' || 
+    staff.role === 'ADMIN' || 
+    (staff.role === 'RESTAURANT' && (staff.name.includes('Sofia') || staff.email.includes('restaurant')));
 
+  if (staff.department === 'Restaurant' && !isHeadChefOrAdmin) {
+    return NextResponse.json(
+      errorResponse('FORBIDDEN', 'Procurement requests must be authorized by Executive Head Chef Sofia Garcia.', undefined, 403),
+      { status: 403 }
+    );
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const { itemId, quantity, items, requestedBy, vendorName, notes } = body;
+
+  const requester = requestedBy || `${staff.name} (Executive Head Chef)`;
+
+  // Multi-item purchase order support
+  if (items && Array.isArray(items) && items.length > 0) {
+    const lineItems: Array<{ itemId: string; itemName: string; quantity: number; unit: string; costINR: number }> = [];
+    let totalCostINR = 0;
+    let mainCategory = 'PRODUCE';
+
+    for (const line of items) {
+      const invItem = (memoryStore.inventoryItems || []).find(i => i.id === line.itemId);
+      if (invItem && line.quantity > 0) {
+        const lineCost = Math.round(Number(line.quantity) * invItem.unitCostINR);
+        totalCostINR += lineCost;
+        mainCategory = invItem.category;
+        lineItems.push({
+          itemId: invItem.id,
+          itemName: invItem.name,
+          quantity: Number(line.quantity),
+          unit: invItem.unit,
+          costINR: lineCost,
+        });
+      }
+    }
+
+    if (lineItems.length === 0) {
+      return NextResponse.json(
+        errorResponse('VALIDATION_ERROR', 'At least one valid item with positive quantity is required', undefined, 400),
+        { status: 400 }
+      );
+    }
+
+    const itemNamesSummary = lineItems.map(l => `${l.itemName} (${l.quantity} ${l.unit})`).join(' + ');
+    const vendor = vendorName || (
+      mainCategory === 'PROTEINS' ? 'Goa Coastal Fishery Co.' :
+      mainCategory === 'DAIRY' ? 'Coastal Dairy Farms' :
+      mainCategory === 'BEVERAGES' ? 'Imperial Spirits & Wines' : 'Goa Wholesale Produce'
+    );
+
+    const newOrder = {
+      id: `po_${Date.now()}`,
+      itemId: lineItems[0].itemId,
+      itemName: lineItems.length === 1 ? lineItems[0].itemName : `Batch Order (${lineItems.length} items): ${itemNamesSummary}`,
+      category: mainCategory,
+      requestedBy: requester,
+      vendorName: vendor,
+      quantity: lineItems.reduce((sum, l) => sum + l.quantity, 0),
+      unit: lineItems.length === 1 ? lineItems[0].unit : 'units',
+      estimatedCostINR: totalCostINR,
+      status: 'PENDING_APPROVAL' as const,
+      createdAt: new Date().toISOString(),
+      items: lineItems,
+    };
+
+    if (!memoryStore.purchaseOrders) {
+      memoryStore.purchaseOrders = [];
+    }
+
+    memoryStore.purchaseOrders.unshift(newOrder);
+    persistStore();
+
+    return NextResponse.json(
+      successResponse({
+        message: `Batch Purchase Order for ${lineItems.length} items (Total: ₹${totalCostINR.toLocaleString('en-IN')}) submitted for approval.`,
+        order: newOrder,
+      })
+    );
+  }
+
+  // Single item fallback
   if (!itemId || !quantity || quantity <= 0) {
     return NextResponse.json(
       errorResponse('VALIDATION_ERROR', 'Item and valid quantity are required', undefined, 400),
@@ -47,13 +130,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const requester = requestedBy || `${staff.name} (${staff.department || 'Kitchen'})`;
   const vendor = vendorName || (
     item.category === 'PROTEINS' ? 'Goa Coastal Fishery Co.' :
     item.category === 'DAIRY' ? 'Coastal Dairy Farms' :
     item.category === 'BEVERAGES' ? 'Imperial Spirits & Wines' : 'Goa Wholesale Produce'
   );
 
+  const cost = Math.round(Number(quantity) * item.unitCostINR);
   const newOrder = {
     id: `po_${Date.now()}`,
     itemId: item.id,
@@ -63,9 +146,12 @@ export async function POST(request: NextRequest) {
     vendorName: vendor,
     quantity: Number(quantity),
     unit: item.unit,
-    estimatedCostINR: Math.round(Number(quantity) * item.unitCostINR),
+    estimatedCostINR: cost,
     status: 'PENDING_APPROVAL' as const,
     createdAt: new Date().toISOString(),
+    items: [
+      { itemId: item.id, itemName: item.name, quantity: Number(quantity), unit: item.unit, costINR: cost }
+    ]
   };
 
   if (!memoryStore.purchaseOrders) {
@@ -115,25 +201,38 @@ export async function PATCH(request: NextRequest) {
     order.status = 'APPROVED';
     order.approvedAt = new Date().toISOString();
 
-    // Restock the inventory item directly
-    const item = (memoryStore.inventoryItems || []).find(i => i.id === order.itemId);
-    if (item) {
-      item.currentStock = Math.round((item.currentStock + order.quantity) * 100) / 100;
-      item.updatedAt = new Date().toISOString();
-
-      // Async sync to Neon DB
-      queryNeon(`
-        UPDATE "InventoryItem"
-        SET "currentStock" = $1, "updatedAt" = NOW()
-        WHERE "id" = $2
-      `, [item.currentStock, item.id]).catch(() => {});
+    // If multi-item order, restock each line item!
+    if (order.items && order.items.length > 0) {
+      for (const line of order.items) {
+        const item = (memoryStore.inventoryItems || []).find(i => i.id === line.itemId);
+        if (item) {
+          item.currentStock = Math.round((item.currentStock + line.quantity) * 100) / 100;
+          item.updatedAt = new Date().toISOString();
+          queryNeon(`
+            UPDATE "InventoryItem"
+            SET "currentStock" = $1, "updatedAt" = NOW()
+            WHERE "id" = $2
+          `, [item.currentStock, item.id]).catch(() => {});
+        }
+      }
+    } else if (order.itemId) {
+      const item = (memoryStore.inventoryItems || []).find(i => i.id === order.itemId);
+      if (item) {
+        item.currentStock = Math.round((item.currentStock + order.quantity) * 100) / 100;
+        item.updatedAt = new Date().toISOString();
+        queryNeon(`
+          UPDATE "InventoryItem"
+          SET "currentStock" = $1, "updatedAt" = NOW()
+          WHERE "id" = $2
+        `, [item.currentStock, item.id]).catch(() => {});
+      }
     }
 
     persistStore();
 
     return NextResponse.json(
       successResponse({
-        message: `Approved PO ${order.id}. Added ${order.quantity} ${order.unit} to ${order.itemName} stock!`,
+        message: `Approved PO ${order.id}. Added ${order.quantity} ${order.unit} across inventory stock!`,
         order,
       })
     );

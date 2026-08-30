@@ -21,7 +21,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogHeader, DialogTitle, DialogContent, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
-export default function AdminRoomsPage() {
+interface AdminRoomsPageProps {
+  hideHeader?: boolean;
+}
+
+export default function AdminRoomsPage({ hideHeader = false }: AdminRoomsPageProps) {
   const [rooms, setRooms] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [statusFilter, setStatusFilter] = React.useState('ALL');
@@ -123,28 +127,50 @@ export default function AdminRoomsPage() {
         </div>
       )}
 
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight font-display">
-            Room Inventory &amp; Secure QR Management
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Configure room types, check occupancy, and generate cryptographically masked QR access placards.
-          </p>
-        </div>
+      {/* Top Header or Embedded Action Bar */}
+      {!hideHeader ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-white tracking-tight font-display">
+              Room Inventory &amp; Secure QR Management
+            </h1>
+            <p className="text-xs text-slate-400 mt-1">
+              Configure room types, check occupancy, and generate cryptographically masked QR access placards.
+            </p>
+          </div>
 
-        <div className="flex items-center gap-3">
-          <Button
-            onClick={() => setCreateModalOpen(true)}
-            variant="gradient"
-            size="sm"
-            className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
-          >
-            <Plus className="h-4 w-4" /> Add Room
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button
+              onClick={() => setCreateModalOpen(true)}
+              variant="gradient"
+              size="sm"
+              className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+            >
+              <Plus className="h-4 w-4" /> Add Room
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
+              <DoorOpen className="h-3.5 w-3.5 text-emerald-400" /> Room Occupancy &amp; QR Placards
+            </span>
+            <span className="text-[11px] text-slate-500">• {rooms.length} Active Units</span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Button
+              onClick={() => setCreateModalOpen(true)}
+              variant="gradient"
+              size="sm"
+              className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Room
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="flex items-center gap-2 p-1 rounded-xl bg-slate-900 border border-slate-800 w-fit">

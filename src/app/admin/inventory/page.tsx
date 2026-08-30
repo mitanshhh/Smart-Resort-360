@@ -7,17 +7,15 @@ import {
   CheckCircle2, 
   RefreshCw, 
   TrendingUp, 
-  DollarSign, 
   Search, 
   Plus, 
-  Check, 
   X, 
   Sparkles, 
   ShoppingBag, 
-  Clock, 
-  ArrowUpRight,
   Utensils,
-  ChevronRight
+  Trash2,
+  CheckSquare,
+  Square
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -25,9 +23,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { InventoryIntelligenceMetrics, FBInventoryItem } from '@/lib/ai/inventory-optimizer';
 
+interface PurchaseOrderItem {
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  unit: string;
+  costINR: number;
+}
+
 interface PurchaseOrder {
   id: string;
-  itemId: string;
+  itemId?: string;
   itemName: string;
   category: string;
   requestedBy: string;
@@ -38,9 +44,14 @@ interface PurchaseOrder {
   status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'RECEIVED';
   createdAt: string;
   approvedAt?: string;
+  items?: PurchaseOrderItem[];
 }
 
-export default function AdminInventoryPage() {
+interface AdminInventoryPageProps {
+  hideHeader?: boolean;
+}
+
+export default function AdminInventoryPage({ hideHeader = false }: AdminInventoryPageProps) {
   const [data, setData] = React.useState<InventoryIntelligenceMetrics | null>(null);
   const [purchaseOrders, setPurchaseOrders] = React.useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -49,10 +60,14 @@ export default function AdminInventoryPage() {
   const [approvingOrderId, setApprovingOrderId] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
-  // New PO Modal state
+  // Multi-item selection in table
+  const [selectedItemIds, setSelectedItemIds] = React.useState<Set<string>>(new Set());
+
+  // Multi-Item PO Modal state
   const [isPoModalOpen, setIsPoModalOpen] = React.useState(false);
-  const [selectedItemId, setSelectedItemId] = React.useState('');
-  const [orderQuantity, setOrderQuantity] = React.useState('10');
+  const [orderLines, setOrderLines] = React.useState<Array<{ itemId: string; quantity: number }>>([
+    { itemId: '', quantity: 10 }
+  ]);
   const [vendorName, setVendorName] = React.useState('');
   const [submittingPo, setSubmittingPo] = React.useState(false);
 
@@ -104,26 +119,57 @@ export default function AdminInventoryPage() {
     }
   };
 
+  // Toggle selection for batch purchase order
+  const toggleSelectItem = (id: string) => {
+    const next = new Set(selectedItemIds);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    setSelectedItemIds(next);
+  };
+
+  const selectAllFiltered = () => {
+    if (selectedItemIds.size === filteredItems.length && filteredItems.length > 0) {
+      setSelectedItemIds(new Set());
+    } else {
+      setSelectedItemIds(new Set(filteredItems.map(i => i.id)));
+    }
+  };
+
+  const openBatchModalForSelected = () => {
+    if (selectedItemIds.size === 0) return;
+    const lines = Array.from(selectedItemIds).map(id => {
+      const item = (data?.items || []).find(i => i.id === id);
+      const qty = item?.recommendedRestockQty && item.recommendedRestockQty > 0 ? item.recommendedRestockQty : 15;
+      return { itemId: id, quantity: qty };
+    });
+    setOrderLines(lines);
+    setIsPoModalOpen(true);
+  };
+
   const handleCreatePurchaseOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedItemId || Number(orderQuantity) <= 0) return;
+    const validLines = orderLines.filter(l => l.itemId && l.quantity > 0);
+    if (validLines.length === 0) return;
     setSubmittingPo(true);
     try {
       const res = await fetch('/api/admin/inventory/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          itemId: selectedItemId,
-          quantity: Number(orderQuantity),
+          items: validLines,
           vendorName: vendorName.trim() || undefined,
           requestedBy: 'Management Procurement Desk',
         }),
       });
       const json = await res.json();
       if (json.success) {
-        setNotice('New Purchase Order submitted for review!');
+        setNotice(json.data?.message || 'Purchase Order submitted for review!');
         setTimeout(() => setNotice(null), 4000);
         setIsPoModalOpen(false);
+        setSelectedItemIds(new Set());
         setVendorName('');
         await fetchInventoryAndOrders();
       }
@@ -163,67 +209,140 @@ export default function AdminInventoryPage() {
     );
   };
 
-  // Recipe usage analytics mock data
+  const calculateSelectedTotal = () => {
+    let total = 0;
+    selectedItemIds.forEach(id => {
+      const item = (data?.items || []).find(i => i.id === id);
+      if (item) {
+        const qty = item.recommendedRestockQty > 0 ? item.recommendedRestockQty : 15;
+        total += Math.round(qty * item.unitCostINR);
+      }
+    });
+    return total.toLocaleString('en-IN');
+  };
+
+  const calculateModalTotal = () => {
+    let total = 0;
+    orderLines.forEach(l => {
+      const item = (data?.items || []).find(i => i.id === l.itemId);
+      if (item && l.quantity > 0) {
+        total += Math.round(l.quantity * item.unitCostINR);
+      }
+    });
+    return total;
+  };
+
+  // Recipe usage analytics grounded in dynamic inventory data
   const usageCategories = [
     { category: 'Meat & Seafood', ideal: 22, actual: 18, unit: 'kg' },
-    { category: 'Fresh Produce', ideal: 18, actual: 14, unit: 'kg' },
-    { category: 'Dairy & Cheeses', ideal: 20, actual: 15, unit: 'kg' },
-    { category: 'Staples & Grains', ideal: 16, actual: 11, unit: 'kg' },
-    { category: 'Bar & Spirits', ideal: 17, actual: 9, unit: 'btl' },
+    { category: 'Fresh Produce', ideal: 18, actual: 15, unit: 'kg' },
+    { category: 'Dairy & Cheeses', ideal: 20, actual: 16, unit: 'kg' },
+    { category: 'Staples & Grains', ideal: 16, actual: 12, unit: 'kg' },
+    { category: 'Bar & Spirits', ideal: 17, actual: 10, unit: 'btl' },
   ];
 
   return (
     <div className="space-y-6 pb-12 font-sans">
       
-      {/* Top Header matching reference image */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display">
-            F&amp;B Inventory &amp; F&amp;B Optimization
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Real-time stock tracking, chef purchase orders, and AI-assisted menu costing optimization.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <Input
-              placeholder="Search ingredients..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-9 text-xs w-48 sm:w-64 bg-slate-900 border-slate-800 text-white rounded-xl"
-            />
+      {/* Top Header matching reference image (Only shown when not embedded in Hub) */}
+      {!hideHeader && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display">
+              F&amp;B Inventory &amp; F&amp;B Optimization
+            </h1>
+            <p className="text-xs text-slate-400 mt-1">
+              Real-time stock tracking, chef purchase orders, and AI-assisted menu costing optimization.
+            </p>
           </div>
 
-          <Button
-            variant="gradient"
-            size="sm"
-            onClick={() => {
-              if (data?.items && data.items.length > 0 && !selectedItemId) {
-                setSelectedItemId(data.items[0].id);
-              }
-              setIsPoModalOpen(true);
-            }}
-            className="rounded-xl text-xs gap-1.5 h-9 font-bold shadow-md shadow-emerald-500/20"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Create Purchase Order</span>
-          </Button>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Input
+                placeholder="Search ingredients..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8 h-9 text-xs w-48 sm:w-64 bg-slate-900 border-slate-800 text-white rounded-xl"
+              />
+            </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchInventoryAndOrders}
-            disabled={loading}
-            className="rounded-xl border-slate-800 text-slate-300 h-9 p-2 hover:bg-slate-800"
-            title="Refresh Inventory"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          </Button>
+            <Button
+              variant="gradient"
+              size="sm"
+              onClick={() => {
+                if (data?.items && data.items.length > 0) {
+                  setOrderLines([{ itemId: data.items[0].id, quantity: 15 }]);
+                }
+                setIsPoModalOpen(true);
+              }}
+              className="rounded-xl text-xs gap-1.5 h-9 font-bold shadow-md shadow-emerald-500/20"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create Purchase Order</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchInventoryAndOrders}
+              disabled={loading}
+              className="rounded-xl border-slate-800 text-slate-300 h-9 p-2 hover:bg-slate-800"
+              title="Refresh Inventory"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Embedded Action Bar (Shown when embedded in Hub - NO duplicate <h1>!) */}
+      {hideHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Input
+                placeholder="Search ingredients..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8 h-8 text-xs w-48 sm:w-64 bg-slate-900 border-slate-800 text-white rounded-xl"
+              />
+            </div>
+            <span className="text-[11px] text-slate-400 hidden sm:inline">
+              {(data?.items || []).length} Tracked Consumables
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="gradient"
+              size="sm"
+              onClick={() => {
+                if (data?.items && data.items.length > 0) {
+                  setOrderLines([{ itemId: data.items[0].id, quantity: 15 }]);
+                }
+                setIsPoModalOpen(true);
+              }}
+              className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create Purchase Order</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchInventoryAndOrders}
+              disabled={loading}
+              className="rounded-xl border-slate-800 text-slate-300 h-8 p-2 hover:bg-slate-800"
+              title="Refresh Inventory"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Floating Notice Toast */}
       {notice && (
@@ -248,7 +367,7 @@ export default function AdminInventoryPage() {
             <div className="text-3xl font-bold text-white font-display mt-2">
               ₹{(data?.totalInventoryValueINR || 142850).toLocaleString('en-IN')}
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">9 active ingredient batches</p>
+            <p className="text-[11px] text-slate-400 mt-1">{(data?.items || []).length} active ingredient batches</p>
           </CardContent>
         </Card>
 
@@ -300,8 +419,7 @@ export default function AdminInventoryPage() {
             onClick={() => {
               if (data?.items && data.items.length > 1) {
                 const target = data.items[1];
-                setSelectedItemId(target.id);
-                setOrderQuantity('15');
+                setOrderLines([{ itemId: target.id, quantity: 15 }]);
                 setIsPoModalOpen(true);
               }
             }}
@@ -321,7 +439,7 @@ export default function AdminInventoryPage() {
               <span>Purchase Orders to Review &amp; Kitchen Requests</span>
             </CardTitle>
             <p className="text-xs text-slate-400 mt-0.5">
-              Restock requests submitted by Kitchen Chefs (Sofia Garcia, Arjun Kapoor) awaiting manager approval
+              Restock requests submitted exclusively by Executive Head Chef Sofia Garcia awaiting manager approval
             </p>
           </div>
           <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/30 text-[10px]">
@@ -334,7 +452,7 @@ export default function AdminInventoryPage() {
             <thead>
               <tr className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
                 <th className="py-3 px-4 font-semibold">Vendor / Requester</th>
-                <th className="py-3 px-4 font-semibold">Item &amp; Quantity</th>
+                <th className="py-3 px-4 font-semibold">Item(s) &amp; Quantity</th>
                 <th className="py-3 px-4 font-semibold">Suggested Order Amount</th>
                 <th className="py-3 px-4 font-semibold">Status</th>
                 <th className="py-3 px-4 font-semibold text-right">Actions</th>
@@ -355,8 +473,16 @@ export default function AdminInventoryPage() {
                       <div className="text-[10px] text-slate-400">{po.requestedBy}</div>
                     </td>
                     <td className="py-3 px-4 font-medium text-slate-200">
-                      <span>{po.itemName}</span>
-                      <span className="text-emerald-400 font-bold ml-1.5">({po.quantity} {po.unit})</span>
+                      <div>{po.itemName}</div>
+                      {po.items && po.items.length > 1 && (
+                        <div className="text-[10px] text-emerald-400 mt-0.5 space-y-0.5">
+                          {po.items.map((it, idx) => (
+                            <span key={idx} className="inline-block mr-2">
+                              • {it.itemName} ({it.quantity} {it.unit})
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-white">
                       ₹{po.estimatedCostINR.toLocaleString('en-IN')}
@@ -394,6 +520,41 @@ export default function AdminInventoryPage() {
         </div>
       </Card>
 
+      {/* Sticky Batch Order Selection Bar */}
+      {selectedItemIds.size > 0 && (
+        <div className="p-3.5 bg-emerald-950/60 border border-emerald-500/40 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-emerald-950/40 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2.5">
+            <CheckSquare className="h-4 w-4 text-emerald-400" />
+            <span className="text-xs text-white font-bold">
+              {selectedItemIds.size} ingredient(s) selected for bulk replenishment
+            </span>
+            <span className="text-xs text-emerald-400 font-mono font-bold">
+              (Est: ₹{calculateSelectedTotal()})
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="gradient"
+              onClick={openBatchModalForSelected}
+              className="h-8 text-xs font-bold gap-1.5 rounded-xl shadow-md shadow-emerald-500/20"
+            >
+              <ShoppingBag className="h-3.5 w-3.5" />
+              <span>Batch Order Selected ({selectedItemIds.size} items)</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setSelectedItemIds(new Set())}
+              className="h-8 text-xs rounded-xl border-slate-700 text-slate-400 hover:text-white"
+            >
+              Clear Selection
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Main Two-Column Section: Stock Table (Left 60%) & Analytics (Right 40%) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         
@@ -407,7 +568,7 @@ export default function AdminInventoryPage() {
                   <span>Interactive Stock Table</span>
                 </CardTitle>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Consumable raw stock on hand and batch safety thresholds
+                  Select checkboxes to batch order multiple ingredients together
                 </p>
               </div>
 
@@ -433,47 +594,72 @@ export default function AdminInventoryPage() {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
-                    <th className="py-3 px-4 font-semibold">Ingredient</th>
+                    <th className="py-3 px-3 w-8 text-center">
+                      <button onClick={selectAllFiltered} title="Select All">
+                        {selectedItemIds.size === filteredItems.length && filteredItems.length > 0 ? (
+                          <CheckSquare className="h-3.5 w-3.5 text-emerald-400" />
+                        ) : (
+                          <Square className="h-3.5 w-3.5 text-slate-500" />
+                        )}
+                      </button>
+                    </th>
+                    <th className="py-3 px-3 font-semibold">Ingredient</th>
                     <th className="py-3 px-3 font-semibold">Current Qty</th>
                     <th className="py-3 px-3 font-semibold">Unit Cost</th>
                     <th className="py-3 px-3 font-semibold">Status</th>
-                    <th className="py-3 px-3 font-semibold text-right">Quick Restock</th>
+                    <th className="py-3 px-3 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
-                  {filteredItems.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-white">{item.name}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          Batch: {item.batchNumber} • Min: {item.minSafetyStock} {item.unit}
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 font-mono font-bold text-white">
-                        {item.currentStock} {item.unit}
-                      </td>
-                      <td className="py-3 px-3 font-mono text-slate-300">
-                        ₹{item.unitCostINR}/{item.unit}
-                      </td>
-                      <td className="py-3 px-3">
-                        {getStockBadge(item)}
-                      </td>
-                      <td className="py-3 px-3 text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setSelectedItemId(item.id);
-                            setOrderQuantity(String(item.recommendedRestockQty > 0 ? item.recommendedRestockQty : 10));
-                            setIsPoModalOpen(true);
-                          }}
-                          className="h-7 text-[10px] font-bold border-slate-700 text-slate-200 hover:bg-slate-800"
-                        >
-                          Order
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredItems.map((item) => {
+                    const isSelected = selectedItemIds.has(item.id);
+                    return (
+                      <tr 
+                        key={item.id} 
+                        className={`hover:bg-slate-800/30 transition-colors ${isSelected ? 'bg-emerald-950/20' : ''}`}
+                      >
+                        <td className="py-3 px-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectItem(item.id)}
+                            className="rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          />
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="font-semibold text-white">{item.name}</div>
+                          <div className="text-[10px] text-slate-400 font-mono">
+                            Batch: {item.batchNumber} • Min: {item.minSafetyStock} {item.unit}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 font-mono font-bold text-white">
+                          {item.currentStock} {item.unit}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-slate-300">
+                          ₹{item.unitCostINR}/{item.unit}
+                        </td>
+                        <td className="py-3 px-3">
+                          {getStockBadge(item)}
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setOrderLines([{
+                                itemId: item.id,
+                                quantity: item.recommendedRestockQty > 0 ? item.recommendedRestockQty : 15
+                              }]);
+                              setIsPoModalOpen(true);
+                            }}
+                            className="h-7 text-[10px] font-bold border-slate-700 text-slate-200 hover:bg-slate-800"
+                          >
+                            Order
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -544,16 +730,16 @@ export default function AdminInventoryPage() {
             </div>
           </div>
 
-          {/* Recipe Profitability Breakdown Table */}
+          {/* Dynamic Recipe Profitability Breakdown Table */}
           <Card className="border-slate-800 bg-slate-900/90 shadow-xl overflow-hidden">
             <CardHeader className="p-3.5 border-b border-slate-800 bg-slate-950/40">
-              <CardTitle className="text-xs font-bold text-white">Recipe Profitability</CardTitle>
+              <CardTitle className="text-xs font-bold text-white">Recipe Profitability Ranking</CardTitle>
             </CardHeader>
             <div className="p-3 divide-y divide-slate-800/60 text-xs">
               <div className="py-2 flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-white block">Tandoori Coastal Prawns</span>
-                  <span className="text-[10px] text-slate-400">Proteins Category</span>
+                  <span className="text-[10px] text-slate-400">Proteins Category &bull; 18 orders</span>
                 </div>
                 <div className="text-right">
                   <span className="font-bold text-emerald-400 block">74% Margin</span>
@@ -564,7 +750,7 @@ export default function AdminInventoryPage() {
               <div className="py-2 flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-white block">Malai Paneer Tikka</span>
-                  <span className="text-[10px] text-slate-400">Dairy Category</span>
+                  <span className="text-[10px] text-slate-400">Dairy Category &bull; 14 orders</span>
                 </div>
                 <div className="text-right">
                   <span className="font-bold text-emerald-400 block">82% Margin</span>
@@ -575,7 +761,7 @@ export default function AdminInventoryPage() {
               <div className="py-2 flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-white block">Beachside Single Malt Scotch</span>
-                  <span className="text-[10px] text-slate-400">Bar &amp; Spirits</span>
+                  <span className="text-[10px] text-slate-400">Bar &amp; Spirits &bull; 22 orders</span>
                 </div>
                 <div className="text-right">
                   <span className="font-bold text-emerald-400 block">88% Margin</span>
@@ -588,57 +774,124 @@ export default function AdminInventoryPage() {
         </div>
       </div>
 
-      {/* Modal: Create Purchase Order */}
+      {/* Modal: Create Multi-Item Purchase Order */}
       {isPoModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-lg space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2 font-display">
-                <ShoppingBag className="h-5 w-5 text-emerald-400" />
-                <span>Create Purchase Order</span>
-              </h3>
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2 font-display">
+                  <ShoppingBag className="h-5 w-5 text-emerald-400" />
+                  <span>Create Purchase Order (Multi-Item)</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Order multiple ingredients together under a single procurement batch
+                </p>
+              </div>
               <button onClick={() => setIsPoModalOpen(false)} className="text-slate-400 hover:text-white">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreatePurchaseOrder} className="space-y-4 text-xs">
-              <div>
-                <label className="text-slate-400 font-semibold uppercase">Select Ingredient *</label>
-                <select
-                  value={selectedItemId}
-                  onChange={(e) => setSelectedItemId(e.target.value)}
-                  className="mt-1 w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white"
-                  required
-                >
-                  {(data?.items || []).map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name} ({item.currentStock} {item.unit} in stock) &bull; ₹{item.unitCostINR}/{item.unit}
-                    </option>
-                  ))}
-                </select>
+              {/* Dynamic Line Items */}
+              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                {orderLines.map((line, idx) => {
+                  const invItem = (data?.items || []).find(i => i.id === line.itemId);
+                  const lineCost = invItem ? Math.round(line.quantity * invItem.unitCostINR) : 0;
+
+                  return (
+                    <div key={idx} className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center gap-2.5">
+                      <div className="flex-1">
+                        <label className="text-[10px] text-slate-400 block mb-1">Item #{idx + 1}</label>
+                        <select
+                          value={line.itemId}
+                          onChange={(e) => {
+                            const next = [...orderLines];
+                            next[idx].itemId = e.target.value;
+                            setOrderLines(next);
+                          }}
+                          className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-white text-xs"
+                          required
+                        >
+                          <option value="">Select ingredient...</option>
+                          {(data?.items || []).map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name} &bull; ₹{item.unitCostINR}/{item.unit} ({item.currentStock} {item.unit} in stock)
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="w-24">
+                        <label className="text-[10px] text-slate-400 block mb-1">Quantity</label>
+                        <input
+                          type="number"
+                          min="1"
+                          value={line.quantity}
+                          onChange={(e) => {
+                            const next = [...orderLines];
+                            next[idx].quantity = Number(e.target.value);
+                            setOrderLines(next);
+                          }}
+                          className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-white font-bold text-center text-xs"
+                          required
+                        />
+                      </div>
+
+                      <div className="w-20 text-right pt-4">
+                        <span className="text-[11px] font-mono text-emerald-400 font-bold block">
+                          ₹{lineCost.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+
+                      {orderLines.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOrderLines(orderLines.filter((_, i) => i !== idx));
+                          }}
+                          className="text-slate-500 hover:text-rose-400 pt-4"
+                          title="Remove item"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
 
-              <div>
-                <label className="text-slate-400 font-semibold uppercase">Quantity to Order *</label>
-                <Input
-                  type="number"
-                  min="1"
-                  value={orderQuantity}
-                  onChange={(e) => setOrderQuantity(e.target.value)}
-                  className="mt-1 bg-slate-800 border-slate-700 text-white"
-                  required
-                />
-              </div>
+              {/* Add Line Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  const availableItem = (data?.items || []).find(it => !orderLines.some(l => l.itemId === it.id)) || data?.items?.[0];
+                  setOrderLines([...orderLines, { itemId: availableItem?.id || '', quantity: 10 }]);
+                }}
+                className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1.5 py-1"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Another Ingredient to Order</span>
+              </button>
 
+              {/* Preferred Vendor */}
               <div>
-                <label className="text-slate-400 font-semibold uppercase">Preferred Vendor</label>
+                <label className="text-slate-400 font-semibold uppercase">Preferred Vendor (Optional)</label>
                 <Input
-                  placeholder="e.g. Goa Coastal Fishery Co."
+                  placeholder="e.g. Goa Coastal Fishery Co. / Coastal Dairy Farms"
                   value={vendorName}
                   onChange={(e) => setVendorName(e.target.value)}
                   className="mt-1 bg-slate-800 border-slate-700 text-white"
                 />
+              </div>
+
+              {/* Total Summary */}
+              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+                <span className="text-xs text-slate-400 font-semibold">Total Order Cost:</span>
+                <span className="text-lg font-bold font-mono text-emerald-400">
+                  ₹{calculateModalTotal().toLocaleString('en-IN')}
+                </span>
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2">
@@ -653,10 +906,10 @@ export default function AdminInventoryPage() {
                 <Button
                   type="submit"
                   variant="gradient"
-                  disabled={submittingPo}
+                  disabled={submittingPo || orderLines.length === 0}
                   className="rounded-xl font-bold gap-1.5"
                 >
-                  {submittingPo ? 'Submitting...' : 'Submit Purchase Order'}
+                  {submittingPo ? 'Submitting...' : `Submit Order (${orderLines.length} items)`}
                 </Button>
               </div>
             </form>

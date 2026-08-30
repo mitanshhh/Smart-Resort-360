@@ -16,7 +16,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { timeAgo, formatDate } from '@/lib/utils/utils';
 
-export default function AdminSessionsPage() {
+interface AdminSessionsPageProps {
+  hideHeader?: boolean;
+}
+
+export default function AdminSessionsPage({ hideHeader = false }: AdminSessionsPageProps) {
   const [sessions, setSessions] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -76,27 +80,49 @@ export default function AdminSessionsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight font-display">
-            Active Guest Sessions
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Real-time security inspector for authenticated guest tokens and instant revocation controls.
-          </p>
-        </div>
+      {!hideHeader ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-white tracking-tight font-display">
+              Active Guest Sessions
+            </h1>
+            <p className="text-xs text-slate-400 mt-1">
+              Real-time security inspector for authenticated guest tokens and instant revocation controls.
+            </p>
+          </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={fetchSessions}
-          disabled={loading}
-          className="rounded-xl border-slate-700 text-slate-200 gap-2 text-xs"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
-      </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchSessions}
+            disabled={loading}
+            className="rounded-xl border-slate-700 text-slate-200 gap-2 text-xs"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Authenticated Tokens
+            </span>
+            <span className="text-[11px] text-slate-500">• {sessions.length} Active Sessions</span>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchSessions}
+            disabled={loading}
+            className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs h-8 hover:bg-slate-800"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
+      )}
 
       {notice && (
         <div className="p-4 rounded-2xl bg-emerald-600 text-white text-xs font-semibold flex items-center gap-2 shadow-lg shadow-emerald-600/20">

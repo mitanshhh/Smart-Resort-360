@@ -26,7 +26,11 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent } from '@/components/ui/dialog';
 import { formatDate } from '@/lib/utils/utils';
 
-export default function AdminBookingsPage() {
+interface AdminBookingsPageProps {
+  hideHeader?: boolean;
+}
+
+export default function AdminBookingsPage({ hideHeader = false }: AdminBookingsPageProps) {
   const [bookings, setBookings] = React.useState<any[]>([]);
   const [guests, setGuests] = React.useState<any[]>([]);
   const [rooms, setRooms] = React.useState<any[]>([]);
@@ -231,39 +235,72 @@ export default function AdminBookingsPage() {
         </div>
       )}
 
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight font-display">
-            Bookings &amp; Stay Operations
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Manage reservations, front desk check-ins, masked QR passes, and atomic check-out session revocations.
-          </p>
-        </div>
+      {/* Top Header or Embedded Action Bar */}
+      {!hideHeader ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-white tracking-tight font-display">
+              Bookings &amp; Stay Operations
+            </h1>
+            <p className="text-xs text-slate-400 mt-1">
+              Manage reservations, front desk check-ins, masked QR passes, and atomic check-out session revocations.
+            </p>
+          </div>
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchBookings}
-            disabled={loading}
-            className="rounded-xl border-slate-700 text-slate-200 gap-2 text-xs"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchBookings}
+              disabled={loading}
+              className="rounded-xl border-slate-700 text-slate-200 gap-2 text-xs"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
 
-          <Button
-            variant="gradient"
-            size="sm"
-            onClick={() => setCreateOpen(true)}
-            className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
-          >
-            <Plus className="h-4 w-4" /> New Booking &amp; Check-In
-          </Button>
+            <Button
+              variant="gradient"
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+            >
+              <Plus className="h-4 w-4" /> New Booking &amp; Check-In
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
+              <CalendarDays className="h-3.5 w-3.5 text-emerald-400" /> Active Reservations &amp; Stays
+            </span>
+            <span className="text-[11px] text-slate-500">• {bookings.length} Total Bookings</span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchBookings}
+              disabled={loading}
+              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs h-8 hover:bg-slate-800"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+
+            <Button
+              variant="gradient"
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
+            >
+              <Plus className="h-3.5 w-3.5" /> New Booking
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Bookings Table */}
       <Card className="border-slate-800 bg-slate-900/90 shadow-lg overflow-hidden">

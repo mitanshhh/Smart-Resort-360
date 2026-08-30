@@ -271,8 +271,47 @@ export async function POST(request: NextRequest) {
             createdAt: new Date().toISOString(),
           };
           memoryStore.requests.unshift(newReq);
+
+          // Real-time closed-loop inventory consumption: deduct raw ingredients from stock
+          const lowerDesc = itemsDesc.toLowerCase();
+          const deductStock = (itemNameFragment: string, qtyDeduct: number) => {
+            const inv = (memoryStore.inventoryItems || []).find(i => i.name.toLowerCase().includes(itemNameFragment.toLowerCase()));
+            if (inv && inv.currentStock > 0) {
+              inv.currentStock = Math.max(Math.round((inv.currentStock - qtyDeduct) * 100) / 100, 0);
+              inv.updatedAt = new Date().toISOString();
+            }
+          };
+
+          if (!memoryStore.dishOrdersCount) memoryStore.dishOrdersCount = {};
+
+          if (lowerDesc.includes('prawn') || lowerDesc.includes('seafood')) {
+            deductStock('Prawn', 0.3);
+            memoryStore.dishOrdersCount['Tandoori Coastal Prawns'] = (memoryStore.dishOrdersCount['Tandoori Coastal Prawns'] || 0) + 1;
+          }
+          if (lowerDesc.includes('paneer') || lowerDesc.includes('tikka')) {
+            deductStock('Paneer', 0.25);
+            memoryStore.dishOrdersCount['Malai Paneer Tikka'] = (memoryStore.dishOrdersCount['Malai Paneer Tikka'] || 0) + 1;
+          }
+          if (lowerDesc.includes('fish') || lowerDesc.includes('pomfret') || lowerDesc.includes('curry')) {
+            deductStock('Kingfish', 0.35);
+            memoryStore.dishOrdersCount['Fresh Kingfish Curry'] = (memoryStore.dishOrdersCount['Fresh Kingfish Curry'] || 0) + 1;
+          }
+          if (lowerDesc.includes('pizza') || lowerDesc.includes('mozzarella') || lowerDesc.includes('pasta')) {
+            deductStock('Mozzarella', 0.2);
+            deductStock('Basil', 0.05);
+            memoryStore.dishOrdersCount['Fior di Latte Margherita Pizza'] = (memoryStore.dishOrdersCount['Fior di Latte Margherita Pizza'] || 0) + 1;
+          }
+          if (lowerDesc.includes('chicken') || lowerDesc.includes('biryani')) {
+            deductStock('Chicken', 0.4);
+            memoryStore.dishOrdersCount['Butter Chicken & Naan'] = (memoryStore.dishOrdersCount['Butter Chicken & Naan'] || 0) + 1;
+          }
+          if (lowerDesc.includes('scotch') || lowerDesc.includes('whisky') || lowerDesc.includes('malt') || lowerDesc.includes('cocktail') || lowerDesc.includes('drink')) {
+            deductStock('Scotch', 1);
+            memoryStore.dishOrdersCount['Beachside Single Malt Scotch'] = (memoryStore.dishOrdersCount['Beachside Single Malt Scotch'] || 0) + 1;
+          }
+
           persistStore();
-          return { success: true, requestId: reqId, description: itemsDesc, message: 'Room service order submitted to restaurant' };
+          return { success: true, requestId: reqId, description: itemsDesc, message: 'Room service order submitted to kitchen & inventory consumed' };
         }
 
         if (toolName === 'create_transport_request') {
