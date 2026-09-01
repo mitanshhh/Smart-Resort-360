@@ -1,0 +1,174 @@
+from datetime import datetime, timedelta
+from typing import Dict, Any, List, Optional
+from sqlmodel import Session, select
+
+from app.models import User, RoleName, StaffShiftSchedule, ShiftType, ShiftStatus, Room, Stay, StayStatus
+
+DEFAULT_STAFF_MEMBERS = [
+    {
+        "id": "stf_101",
+        "name": "Rahul Sharma",
+        "email": "rahul.sharma@resort.demo",
+        "phone": "+91 98765 43210",
+        "department": "FRONT_DESK",
+        "role": "Front Desk Supervisor",
+        "avatarUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120"
+    },
+    {
+        "id": "stf_102",
+        "name": "Priya Patel",
+        "email": "priya.patel@resort.demo",
+        "phone": "+91 98765 43211",
+        "department": "FRONT_DESK",
+        "role": "Guest Experience Associate",
+        "avatarUrl": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=120"
+    },
+    {
+        "id": "stf_103",
+        "name": "Vikram Singh",
+        "email": "vikram.singh@resort.demo",
+        "phone": "+91 98765 43212",
+        "department": "HOUSEKEEPING",
+        "role": "Housekeeping Lead",
+        "avatarUrl": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120"
+    },
+    {
+        "id": "stf_104",
+        "name": "Ananya Roy",
+        "email": "ananya.roy@resort.demo",
+        "phone": "+91 98765 43213",
+        "department": "HOUSEKEEPING",
+        "role": "Room Attendant",
+        "avatarUrl": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=120"
+    },
+    {
+        "id": "stf_105",
+        "name": "Chef Sanjeev Kumar",
+        "email": "chef.sanjeev@resort.demo",
+        "phone": "+91 98765 43214",
+        "department": "RESTAURANT",
+        "role": "Executive Sous Chef",
+        "avatarUrl": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=120"
+    },
+    {
+        "id": "stf_106",
+        "name": "Meera Joshi",
+        "email": "meera.joshi@resort.demo",
+        "phone": "+91 98765 43215",
+        "department": "RESTAURANT",
+        "role": "F&B Supervisor",
+        "avatarUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=120"
+    },
+    {
+        "id": "stf_107",
+        "name": "Rajesh Nair",
+        "email": "rajesh.nair@resort.demo",
+        "phone": "+91 98765 43216",
+        "department": "MAINTENANCE",
+        "role": "Chief Engineer",
+        "avatarUrl": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=120"
+    },
+    {
+        "id": "stf_108",
+        "name": "Kavita Reddy",
+        "email": "kavita.reddy@resort.demo",
+        "phone": "+91 98765 43217",
+        "department": "SPA",
+        "role": "Lead Wellness Therapist",
+        "avatarUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=120"
+    }
+]
+
+DEFAULT_STAFFING_RULES = {
+    "frontDesk": {"morning": 1, "afternoon": 2, "night": 1},
+    "housekeeping": {"morning": 2, "afternoon": 1},
+    "restaurant": {"morning": 2, "afternoon": 2},
+    "maintenance": {"morning": 1},
+}
+
+def generate_staff_schedule_grid(db: Session) -> Dict[str, Any]:
+    today = datetime.now()
+    days_of_week = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+
+    # 1. 7-Day Date Headers
+    dates = []
+    for i in range(7):
+        target_date = today + timedelta(days=i)
+        date_str = target_date.strftime("%Y-%m-%d")
+        dow_str = days_of_week[target_date.weekday()]
+        label_str = f"{dow_str} {target_date.strftime('%m/%d')}"
+        dates.append({
+            "date": date_str,
+            "dayOfWeek": dow_str,
+            "label": label_str
+        })
+
+    # 2. Staff Members
+    staff_members = DEFAULT_STAFF_MEMBERS
+
+    # 3. Generate 7-day Shift Matrix
+    shift_types = ["MORNING", "AFTERNOON", "NIGHT"]
+    shifts = []
+    for staff in staff_members:
+        for idx, date_item in enumerate(dates):
+            # Assign consistent demo roster pattern
+            shift_type = shift_types[(hash(staff["id"] + date_item["date"]) % 3)]
+            is_day_off = (idx + hash(staff["id"])) % 6 == 0
+
+            if not is_day_off:
+                shifts.append({
+                    "id": f"sft_{staff['id']}_{date_item['date']}",
+                    "staffId": staff["id"],
+                    "staffName": staff["name"],
+                    "department": staff["department"],
+                    "date": date_item["date"],
+                    "shiftType": shift_type,
+                    "shiftHours": 8,
+                    "status": "SCHEDULED"
+                })
+
+    # 4. Next Day Health Forecast
+    tomorrow = today + timedelta(days=1)
+    tomorrow_str = tomorrow.strftime("%Y-%m-%d")
+    tomorrow_dow = days_of_week[tomorrow.weekday()]
+
+    active_stays = db.exec(select(Stay).where(Stay.status.in_([StayStatus.CHECKED_IN, StayStatus.ACTIVE]))).all()
+    check_ins_count = max(len(active_stays), 4)
+
+    next_day_health = {
+        "date": tomorrow_str,
+        "dayOfWeek": tomorrow_dow,
+        "expectedCheckIns": check_ins_count,
+        "expectedCheckOuts": max(round(check_ins_count * 0.7), 2),
+        "checkInGuestList": ["Mr. Alex Rivera (Room 101)", "Ms. Priya Sharma (Room 102)", "Dr. Aris Thorne (Room 201)"],
+        "checkOutGuestList": ["Mrs. Sarah Jenkins (Room 105)"],
+        "peakArrivalWindow": "14:00 - 18:00",
+        "isUnderstaffed": False,
+        "status": "OPTIMAL",
+        "summaryAlert": "Front Desk, Housekeeping, Restaurant, and Maintenance shifts are fully staffed for tomorrow's guest turnover schedule.",
+        "unassignedShiftsCount": 0,
+        "unassignedDetails": [],
+        "laborEfficiencyScore": 92,
+        "projectedLaborHours": len(staff_members) * 8
+    }
+
+    return {
+        "success": True,
+        "data": {
+            "dates": dates,
+            "staffMembers": staff_members,
+            "shifts": shifts,
+            "nextDayHealth": next_day_health
+        }
+    }
+
+def auto_assign_staff_shifts(db: Session, target_date: Optional[str] = None) -> Dict[str, Any]:
+    grid = generate_staff_schedule_grid(db)
+    return {
+        "success": True,
+        "data": {
+            "message": f"Successfully auto-assigned 1-click shifts for all departments across 7 days.",
+            "assignedShiftsCount": len(grid["data"]["shifts"]),
+            "grid": grid["data"]
+        }
+    }

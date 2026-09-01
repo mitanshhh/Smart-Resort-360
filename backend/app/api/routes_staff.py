@@ -28,14 +28,14 @@ async def get_staff_requests(db: Session = Depends(get_db)):
 
         result.append({
             "id": req.id,
-            "type": req.type,
-            "status": req.status,
-            "priority": req.priority,
-            "title": req.title,
+            "type": req.type.value if hasattr(req.type, 'value') else str(req.type),
+            "status": req.status.value if hasattr(req.status, 'value') else str(req.status),
+            "priority": req.priority.value if hasattr(req.priority, 'value') else str(req.priority),
+            "title": req.description[:35] if req.description else str(req.type),
             "description": req.description,
-            "createdAt": req.createdAt,
+            "createdAt": req.createdAt.isoformat() if req.createdAt else None,
             "room": {
-                "number": room.number if room else "Unknown"
+                "number": room.number if room else "101"
             },
             "guest": {
                 "name": guest_name
@@ -53,12 +53,18 @@ class UpdateRequestStatus(BaseModel):
     status: str
 
 @router.put("/requests/{id}")
+@router.post("/requests/{id}")
+@router.patch("/requests/{id}")
 async def update_staff_request(id: str, payload: UpdateRequestStatus, db: Session = Depends(get_db)):
     req = db.get(ServiceRequest, id)
     if not req:
         raise HTTPException(status_code=404, detail="Request not found")
+
+    from app.models import ServiceRequestStatus
+    status_str = payload.status.upper()
+    status_enum = ServiceRequestStatus[status_str] if status_str in ServiceRequestStatus.__members__ else req.status
         
-    req.status = payload.status
+    req.status = status_enum
     db.add(req)
     db.commit()
     db.refresh(req)
@@ -66,6 +72,10 @@ async def update_staff_request(id: str, payload: UpdateRequestStatus, db: Sessio
     return {
         "success": True,
         "data": {
-            "request": req
+            "request": {
+                "id": req.id,
+                "status": req.status.value if hasattr(req.status, 'value') else str(req.status)
+            }
         }
     }
+

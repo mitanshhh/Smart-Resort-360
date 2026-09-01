@@ -10,3 +10,6 @@ passlib[bcrypt]
 python-multipart
 httpx
 redis
+groq
+numpy
+python-dotenv

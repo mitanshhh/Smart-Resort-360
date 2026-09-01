@@ -10,12 +10,12 @@ from app.models import ChatConversation, ChatMessage, Stay, Guest
 from app.core.config import settings
 from app.api.routes_guest import get_current_guest_stay
 
+from app.ai.groq_service import process_groq_chat
+
 router = APIRouter()
 
 @router.get("/conversations")
 async def get_conversations(db: Session = Depends(get_db)):
-    # In a full app, this would filter by the logged in user's ID
-    # For now, just return all conversations
     statement = select(ChatConversation).order_by(ChatConversation.updatedAt.desc())
     conversations = db.exec(statement).all()
     
@@ -73,7 +73,6 @@ class ChatMessageRequest(BaseModel):
 async def send_chat_message(req: ChatMessageRequest, stay: Stay = Depends(get_current_guest_stay), db: Session = Depends(get_db)):
     conv_id = req.conversationId
     if not conv_id:
-        # Create a new conversation
         new_conv = ChatConversation(
             stayId=stay.id,
             title=req.message[:30] + "...",
@@ -91,46 +90,19 @@ async def send_chat_message(req: ChatMessageRequest, stay: Stay = Depends(get_cu
         content=req.message
     )
     db.add(user_msg)
+    db.commit()
     
-    # Process AI reply
-    ai_content = "I'm sorry, I am currently unable to process your request."
-    
-    if settings.GROQ_API_KEY:
-        try:
-            # Prepare messages context
-            statement = select(ChatMessage).where(ChatMessage.conversationId == conv_id).order_by(ChatMessage.createdAt.asc())
-            history = db.exec(statement).all()
-            
-            api_messages = [{"role": "system", "content": "You are a helpful resort assistant. Keep your answers concise and polite."}]
-            for msg in history:
-                api_messages.append({"role": msg.role, "content": msg.content})
-            api_messages.append({"role": "user", "content": req.message})
+    # Fetch previous history
+    statement = select(ChatMessage).where(
+        ChatMessage.conversationId == conv_id,
+        ChatMessage.id != user_msg.id
+    ).order_by(ChatMessage.createdAt.asc())
+    history = db.exec(statement).all()
 
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {settings.GROQ_API_KEY}",
-                        "Content-Type": "application/json"
-                    },
-                    json={
-                        "model": settings.GROQ_MODEL or "llama3-8b-8192",
-                        "messages": api_messages,
-                        "max_tokens": settings.AI_MAX_TOKENS or 1000
-                    },
-                    timeout=15.0
-                )
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    ai_content = data["choices"][0]["message"]["content"]
-                else:
-                    print(f"Groq API Error: {response.text}")
-                    ai_content = "I'm having trouble connecting to my brain right now. Please try again later!"
-        except Exception as e:
-            print(f"AI processing error: {e}")
-            ai_content = "Sorry, an error occurred while processing your request."
-    
+    # Process AI reply with Groq tool calling
+    groq_res = await process_groq_chat(db, stay, req.message, history)
+    ai_content = groq_res["content"]
+
     # Save AI response
     ai_msg = ChatMessage(
         conversationId=conv_id,
@@ -154,6 +126,8 @@ async def send_chat_message(req: ChatMessageRequest, stay: Stay = Depends(get_cu
             "message": {
                 "role": "assistant",
                 "content": ai_content
-            }
+            },
+            "toolCalls": groq_res.get("tool_calls", [])
         }
     }
+
