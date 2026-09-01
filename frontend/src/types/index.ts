@@ -1,0 +1,222 @@
+export type RoleName = 
+  | 'SUPER_ADMIN' 
+  | 'ADMIN' 
+  | 'FRONT_DESK' 
+  | 'HOUSEKEEPING' 
+  | 'RESTAURANT' 
+  | 'SPA' 
+  | 'MAINTENANCE' 
+  | 'GUEST';
+
+export type RoomType = 
+  | 'STANDARD' 
+  | 'DELUXE' 
+  | 'SUITE' 
+  | 'PRESIDENTIAL' 
+  | 'VILLA';
+
+export type RoomStatus = 
+  | 'AVAILABLE' 
+  | 'OCCUPIED' 
+  | 'CHECKOUT_PENDING' 
+  | 'CLEANING' 
+  | 'INSPECTION';
+
+export type BookingStatus = 
+  | 'RESERVED' 
+  | 'CHECKED_IN' 
+  | 'CHECKED_OUT' 
+  | 'CANCELLED' 
+  | 'NO_SHOW';
+
+export type StayStatus = 
+  | 'RESERVED' 
+  | 'CHECKED_IN' 
+  | 'ACTIVE' 
+  | 'CHECKED_OUT' 
+  | 'CLOSED';
+
+export type SessionStatus = 
+  | 'CREATED' 
+  | 'ACTIVE' 
+  | 'REVOKED' 
+  | 'EXPIRED';
+
+export type ServiceRequestType = 
+  | 'HOUSEKEEPING' 
+  | 'MAINTENANCE' 
+  | 'ROOM_SERVICE' 
+  | 'RECEPTION' 
+  | 'TRANSPORT' 
+  | 'OTHER';
+
+export type Priority = 
+  | 'LOW' 
+  | 'NORMAL' 
+  | 'HIGH' 
+  | 'URGENT';
+
+export type ServiceRequestStatus = 
+  | 'PENDING' 
+  | 'ACCEPTED' 
+  | 'IN_PROGRESS' 
+  | 'COMPLETED' 
+  | 'CANCELLED';
+
+export type MessageRole = 
+  | 'USER' 
+  | 'ASSISTANT' 
+  | 'TOOL' 
+  | 'SYSTEM';
+
+export type AuditAction = 
+  | 'LOGIN' 
+  | 'LOGOUT' 
+  | 'ROOM_CREATED' 
+  | 'ROOM_UPDATED' 
+  | 'ROOM_DELETED' 
+  | 'QR_GENERATED' 
+  | 'QR_REGENERATED' 
+  | 'GUEST_CREATED' 
+  | 'GUEST_UPDATED' 
+  | 'GUEST_VERIFIED' 
+  | 'BOOKING_CREATED' 
+  | 'BOOKING_UPDATED' 
+  | 'CHECK_IN' 
+  | 'CHECK_OUT' 
+  | 'SESSION_CREATED' 
+  | 'SESSION_REVOKED' 
+  | 'SESSION_EXPIRED' 
+  | 'SERVICE_REQUEST_CREATED' 
+  | 'SERVICE_REQUEST_UPDATED' 
+  | 'SERVICE_REQUEST_CANCELLED' 
+  | 'ADMIN_ACTION' 
+  | 'STAFF_ACTION' 
+  | 'AI_TOOL_CALL';
+
+export type AuditResult = 'SUCCESS' | 'FAILURE';
+
+export interface ApiResponse<T = unknown> {
+  success: boolean;
+  data?: T;
+  error?: {
+    code: string;
+    message: string;
+    details?: unknown;
+  };
+  meta?: Record<string, unknown>;
+}
+
+export interface GuestStayInfo {
+  stay: {
+    id: string;
+    status: StayStatus;
+    checkInAt: string | null;
+    checkOutAt: string | null;
+    adults: number;
+    children: number;
+    specialRequests?: string | null;
+  };
+  room: {
+    id: string;
+    number: string;
+    floor: number;
+    type: RoomType;
+    capacity: number;
+    amenities: string[];
+    basePrice: number;
+    qrIdentifier: string;
+    status: RoomStatus;
+    description?: string;
+  };
+  guest: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    nationality?: string | null;
+  };
+  booking?: {
+    id: string;
+    checkIn: string;
+    checkOut: string;
+    status: BookingStatus;
+    totalAmount: number;
+    currency: string;
+  };
+  resort: {
+    name: string;
+    address: string;
+    phone: string;
+    email: string;
+    wifiSsid: string;
+    wifiPassword: string;
+    checkInTime: string;
+    checkOutTime: string;
+  };
+}
+
+export interface ServiceRequestItem {
+  id: string;
+  stayId: string;
+  roomId: string;
+  guestId: string;
+  assignedStaffId?: string | null;
+  type: ServiceRequestType;
+  description: string;
+  priority: Priority;
+  status: ServiceRequestStatus;
+  notes?: string | null;
+  assignedStaffName?: string | null;
+  roomNumber?: string;
+  guestName?: string;
+  createdAt: string;
+  acceptedAt?: string | null;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  cancelledAt?: string | null;
+  cancelledReason?: string | null;
+}
+
+export interface ChatMessageItem {
+  id: string;
+  conversationId: string;
+  role: MessageRole;
+  content: string;
+  toolCalls?: any;
+  toolResults?: any;
+  createdAt: string;
+}
+
+export interface ChatConversationItem {
+  id: string;
+  sessionId: string;
+  stayId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages?: ChatMessageItem[];
+}
+
+export interface StaffUserSession {
+  id: string;
+  email: string;
+  name: string;
+  role: RoleName;
+  department: string;
+  phone?: string;
+}
+
+export interface DashboardStats {
+  totalRooms: number;
+  occupiedRooms: number;
+  availableRooms: number;
+  cleaningRooms: number;
+  occupancyRate: number;
+  activeStays: number;
+  activeSessions: number;
+  pendingRequests: number;
+  inProgressRequests: number;
+  completedRequestsToday: number;
+}
