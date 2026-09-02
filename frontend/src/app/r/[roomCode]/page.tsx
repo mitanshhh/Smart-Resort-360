@@ -33,8 +33,8 @@ export default function RoomActivationPage() {
     setError(null);
 
     try {
-      // Check existing guest session first
-      const sessRes = await fetch('/api/auth/session?type=guest').catch(() => null);
+      // Check existing guest session for this specific room
+      const sessRes = await fetch(`/api/auth/session?type=guest&roomCode=${encodeURIComponent(roomCode)}`).catch(() => null);
       if (sessRes && sessRes.ok) {
         const sessData = await sessRes.json();
         if (sessData.success && sessData.data?.stay) {
@@ -114,9 +114,10 @@ export default function RoomActivationPage() {
     }
   };
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!otp || otp.length < 6) return;
+  const handleVerifyOtp = async (e?: React.FormEvent, customOtp?: string) => {
+    if (e) e.preventDefault();
+    const codeToVerify = customOtp || otp;
+    if (!codeToVerify || codeToVerify.length < 6) return;
     setError(null);
     setSubmitting(true);
 
@@ -127,16 +128,18 @@ export default function RoomActivationPage() {
         body: JSON.stringify({ 
           roomCode: roomData?.qrIdentifier || roomData?.number || roomCode,
           roomId: roomData?.id || `room_${roomData?.number || roomCode}`,
-          otp,
+          otp: codeToVerify,
         }),
       });
 
       const data = await res.json();
       if (data.success) {
+        const targetRoom = data.data?.roomNumber || roomData?.number || roomCode;
+        sessionStorage.setItem('active_room', targetRoom);
         if (data.data?.token) {
           sessionStorage.setItem('resort_guest_token', data.data.token);
         }
-        router.push('/guest');
+        router.push(`/guest?room=${encodeURIComponent(targetRoom)}`);
       } else {
         setError(data.error?.message || 'Invalid verification code');
       }
@@ -157,6 +160,8 @@ export default function RoomActivationPage() {
       </main>
     );
   }
+
+  const isSessionForCurrentRoom = existingSession && existingSession.stay?.roomNumber === roomData?.number;
 
   return (
     <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-slate-900 via-slate-850 to-slate-950 text-white relative overflow-hidden">
@@ -181,26 +186,26 @@ export default function RoomActivationPage() {
           )}
         </div>
 
-        {existingSession ? (
+        {isSessionForCurrentRoom ? (
           <Card className="border-emerald-500/30 bg-gradient-to-b from-emerald-950/40 via-slate-900 to-slate-900 shadow-2xl backdrop-blur-xl">
             <CardHeader className="text-center pb-3">
               <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
               <CardTitle className="text-lg text-white">
-                Active Session Detected
+                Active In-Room Session
               </CardTitle>
               <CardDescription className="text-slate-300 text-xs mt-1">
-                You are currently authenticated as <strong className="text-white">{existingSession.guest?.firstName} {existingSession.guest?.lastName}</strong> (Room {existingSession.stay?.roomNumber}).
+                You are currently authenticated in Room {roomData?.number} as <strong className="text-white">{existingSession.guest?.name || guestName}</strong>.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 p-5 pt-0">
               <Button
                 variant="gradient"
-                onClick={() => router.push('/guest')}
+                onClick={() => router.push(`/guest?room=${encodeURIComponent(roomData?.number || roomCode)}`)}
                 className="w-full rounded-xl text-xs font-bold gap-2 h-10 shadow-md shadow-emerald-500/20"
               >
-                <span>Continue to Room {existingSession.stay?.roomNumber} Experience</span>
+                <span>Enter Room {roomData?.number} Experience</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
               <Button
@@ -213,7 +218,7 @@ export default function RoomActivationPage() {
                 className="w-full rounded-xl text-xs border-slate-700 text-slate-300 hover:bg-slate-800 h-10 gap-1.5"
               >
                 <LogOut className="h-3.5 w-3.5 text-rose-400" />
-                <span>Log Out &amp; Verify Another Room</span>
+                <span>Log Out Session</span>
               </Button>
             </CardContent>
           </Card>
@@ -306,6 +311,16 @@ export default function RoomActivationPage() {
                       <CheckCircle2 className="h-4 w-4" />
                     </>
                   )}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleVerifyOtp(undefined, '123456')}
+                  disabled={submitting}
+                  className="w-full h-10 text-xs font-semibold rounded-xl border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 gap-1.5"
+                >
+                  <span>⚡ 1-Click Fast Activate (Demo OTP 123456)</span>
                 </Button>
               </form>
             </CardContent>

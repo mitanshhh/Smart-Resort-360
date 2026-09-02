@@ -2,6 +2,7 @@ from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 import enum
 from sqlmodel import Field, SQLModel, Relationship, Column, String, JSON, DateTime
+from sqlalchemy.dialects.postgresql import ARRAY
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -143,7 +144,7 @@ class User(SQLModel, table=True):
 class StaffProfile(SQLModel, table=True):
     __tablename__ = "StaffProfile"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    userId: str = Field(unique=True, index=True, foreign_key="user.id")
+    userId: str = Field(unique=True, index=True, foreign_key="User.id")
     name: str
     department: str
     phone: Optional[str] = None
@@ -154,7 +155,7 @@ class StaffProfile(SQLModel, table=True):
 class UserSession(SQLModel, table=True):
     __tablename__ = "UserSession"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    userId: str = Field(index=True, foreign_key="user.id")
+    userId: str = Field(index=True, foreign_key="User.id")
     tokenHash: str = Field(unique=True, index=True)
     deviceId: Optional[str] = None
     deviceInfo: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
@@ -188,22 +189,22 @@ class Room(SQLModel, table=True):
     floor: int
     type: RoomType
     capacity: int
-    amenities: List[str] = Field(default=[], sa_column=Column(JSON))
+    amenities: List[str] = Field(default=[], sa_column=Column(ARRAY(String)))
     basePrice: float = Field(default=0.0)
     currency: str = Field(default="USD")
     qrIdentifier: str = Field(unique=True, index=True, default_factory=generate_cuid)
     qrCodeUrl: str
     status: RoomStatus = Field(default=RoomStatus.AVAILABLE)
     description: Optional[str] = None
-    images: List[str] = Field(default=[], sa_column=Column(JSON))
+    images: List[str] = Field(default=[], sa_column=Column(ARRAY(String)))
     createdAt: datetime = Field(default_factory=utcnow)
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class Booking(SQLModel, table=True):
     __tablename__ = "Booking"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    guestId: str = Field(index=True, foreign_key="guest.id")
-    roomId: str = Field(index=True, foreign_key="room.id")
+    guestId: str = Field(index=True, foreign_key="Guest.id")
+    roomId: str = Field(index=True, foreign_key="Room.id")
     checkIn: datetime
     checkOut: datetime
     status: BookingStatus = Field(default=BookingStatus.RESERVED)
@@ -217,9 +218,9 @@ class Booking(SQLModel, table=True):
 class Stay(SQLModel, table=True):
     __tablename__ = "Stay"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    bookingId: str = Field(unique=True, index=True, foreign_key="booking.id")
-    roomId: str = Field(index=True, foreign_key="room.id")
-    guestId: str = Field(index=True, foreign_key="guest.id")
+    bookingId: str = Field(unique=True, index=True, foreign_key="Booking.id")
+    roomId: str = Field(index=True, foreign_key="Room.id")
+    guestId: str = Field(index=True, foreign_key="Guest.id")
     checkInAt: Optional[datetime] = None
     checkOutAt: Optional[datetime] = None
     status: StayStatus = Field(default=StayStatus.RESERVED)
@@ -232,7 +233,7 @@ class Stay(SQLModel, table=True):
 class GuestSession(SQLModel, table=True):
     __tablename__ = "GuestSession"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    stayId: str = Field(index=True, foreign_key="stay.id")
+    stayId: str = Field(index=True, foreign_key="Stay.id")
     tokenHash: str = Field(unique=True, index=True)
     deviceId: Optional[str] = None
     deviceInfo: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
@@ -248,14 +249,14 @@ class GuestSession(SQLModel, table=True):
 class ServiceRequest(SQLModel, table=True):
     __tablename__ = "ServiceRequest"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    stayId: str = Field(index=True, foreign_key="stay.id")
-    roomId: str = Field(index=True, foreign_key="room.id")
-    guestId: str = Field(index=True, foreign_key="guest.id")
+    stayId: str = Field(index=True, foreign_key="Stay.id")
+    roomId: str = Field(index=True, foreign_key="Room.id")
+    guestId: str = Field(index=True, foreign_key="Guest.id")
     type: ServiceRequestType
     description: str
     priority: Priority = Field(default=Priority.NORMAL)
     status: ServiceRequestStatus = Field(default=ServiceRequestStatus.PENDING)
-    assignedStaffId: Optional[str] = Field(default=None, index=True, foreign_key="user.id")
+    assignedStaffId: Optional[str] = Field(default=None, index=True, foreign_key="User.id")
     idempotencyKey: Optional[str] = Field(default=None, unique=True, index=True)
     source: Optional[str] = None
     metadata_: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column("metadata", JSON))
@@ -269,8 +270,8 @@ class ServiceRequest(SQLModel, table=True):
 class ChatConversation(SQLModel, table=True):
     __tablename__ = "ChatConversation"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    sessionId: str = Field(index=True, foreign_key="guestsession.id")
-    stayId: str = Field(index=True, foreign_key="stay.id")
+    sessionId: str = Field(index=True, foreign_key="GuestSession.id")
+    stayId: str = Field(index=True, foreign_key="Stay.id")
     title: Optional[str] = None
     createdAt: datetime = Field(default_factory=utcnow)
     updatedAt: datetime = Field(default_factory=utcnow)
@@ -278,7 +279,7 @@ class ChatConversation(SQLModel, table=True):
 class ChatMessage(SQLModel, table=True):
     __tablename__ = "ChatMessage"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    conversationId: str = Field(index=True, foreign_key="chatconversation.id")
+    conversationId: str = Field(index=True, foreign_key="ChatConversation.id")
     role: MessageRole
     content: str
     toolCalls: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))

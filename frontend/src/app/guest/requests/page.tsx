@@ -20,16 +20,20 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { timeAgo } from '@/lib/utils/utils';
 import type { ServiceRequestItem } from '@/types';
+import { useRoomParam } from '@/lib/utils/room';
 
 export default function GuestRequestsPage() {
+  const roomParam = useRoomParam();
+
   const [requests, setRequests] = React.useState<ServiceRequestItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [filter, setFilter] = React.useState<'ALL' | 'ACTIVE' | 'COMPLETED'>('ALL');
 
-  const fetchRequests = async () => {
+  const fetchRequests = React.useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/guest/requests');
+      const q = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+      const res = await fetch(`/api/guest/requests${q}`);
       const data = await res.json();
       if (data.success && data.data?.requests) {
         setRequests(data.data.requests);
@@ -39,15 +43,16 @@ export default function GuestRequestsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [roomParam]);
 
   React.useEffect(() => {
     fetchRequests();
-  }, []);
+  }, [fetchRequests]);
 
   const handleCancel = async (id: string) => {
     try {
-      const res = await fetch(`/api/guest/requests/${id}`, {
+      const q = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+      const res = await fetch(`/api/guest/requests/${id}${q}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'CANCEL' }),

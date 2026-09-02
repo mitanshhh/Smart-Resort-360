@@ -131,42 +131,39 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
     <div className="space-y-6">
       {/* Role-Based Department Header & Refresh */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-        {isManagerOrAdmin ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {['ALL', 'HOUSEKEEPING', 'MAINTENANCE', 'ROOM_SERVICE', 'RECEPTION', 'TRANSPORT'].map((dept) => (
-              <button
-                key={dept}
-                onClick={() => setSelectedDept(dept)}
-                className={cn(
-                  'px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all',
-                  selectedDept === dept
-                    ? 'bg-slate-900 text-white dark:bg-emerald-600 dark:text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                )}
-              >
-                {dept.replace('_', ' ')}
-              </button>
-            ))}
-          </div>
-        ) : (
+        <div className="flex flex-col lg:flex-row lg:items-center gap-4">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               {getIcon(selectedDept)}
             </div>
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-white">
-                {currentUser?.department || selectedDept.replace('_', ' ')} Work Orders
+                {currentUser?.name ? `${currentUser.name} • ` : ''}{currentUser?.department || selectedDept.replace('_', ' ')}
               </p>
               <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5 mt-0.5">
                 <Clock className="h-3 w-3" />
-                <span>Morning Shift: 07:00 - 15:00 (On-Duty Roster)</span>
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Filtered strictly to your department role ({currentUser?.role || 'Staff'})
+                <span>On-Duty Roster • {currentUser?.role || 'Staff'}</span>
               </p>
             </div>
           </div>
-        )}
+
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-700/60">
+            {['ALL', 'HOUSEKEEPING', 'MAINTENANCE', 'ROOM_SERVICE', 'RECEPTION', 'TRANSPORT'].map((dept) => (
+              <button
+                key={dept}
+                onClick={() => setSelectedDept(dept)}
+                className={cn(
+                  'px-3 py-1.5 rounded-xl text-xs font-semibold transition-all',
+                  selectedDept === dept
+                    ? 'bg-slate-900 text-white dark:bg-emerald-600 dark:text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                )}
+              >
+                {dept === 'ALL' ? 'All Work Orders' : dept.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="flex items-center gap-2">
           {/* Only Executive Head Chef Sofia Garcia or Admins have procurement authorization */}

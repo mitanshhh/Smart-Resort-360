@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils/utils';
 import { FormattedMessage } from './FormattedMessage';
 import InRoomDiningModal from '@/components/dining/InRoomDiningModal';
 import TransportServicesModal from '@/components/transport/TransportServicesModal';
+import { useRoomParam } from '@/lib/utils/room';
 
 interface Message {
   id: string;
@@ -53,6 +54,8 @@ const QUICK_PROMPTS = [
 ];
 
 export function ChatInterface() {
+  const roomParam = useRoomParam();
+
   const [isDiningModalOpen, setIsDiningModalOpen] = React.useState(false);
   const [isTransportModalOpen, setIsTransportModalOpen] = React.useState(false);
 
@@ -116,10 +119,15 @@ export function ChatInterface() {
     let isMounted = true;
     const fetchPoll = async () => {
       try {
-        const query = activeConvId ? `?conversationId=${activeConvId}` : '';
+        const roomQ = roomParam ? `&roomCode=${encodeURIComponent(roomParam)}` : '';
+        const query = activeConvId 
+          ? `?conversationId=${activeConvId}${roomQ}` 
+          : (roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '');
+        const reqQ = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+
         const [chatRes, reqRes] = await Promise.all([
           fetch(`/api/chat${query}`),
-          fetch('/api/guest/requests').catch(() => null),
+          fetch(`/api/guest/requests${reqQ}`).catch(() => null),
         ]);
 
         const chatData = await chatRes.json();
@@ -153,7 +161,7 @@ export function ChatInterface() {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [activeConvId]);
+  }, [activeConvId, roomParam]);
 
   // Create a new ChatGPT-style chat thread
   const handleNewChat = async () => {
@@ -223,12 +231,14 @@ export function ChatInterface() {
     scrollToBottom(true);
 
     try {
-      const res = await fetch('/api/chat', {
+      const chatQ = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+      const res = await fetch(`/api/chat${chatQ}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: query,
           conversationId: activeConvId,
+          roomCode: roomParam,
           stream: false
         }),
       });

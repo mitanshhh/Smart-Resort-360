@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { 
   DoorOpen, 
   CalendarDays, 
@@ -14,11 +14,19 @@ import AdminRoomsPage from '@/app/admin/rooms/page';
 import AdminGuestsPage from '@/app/admin/guests/page';
 
 export default function GuestAndRoomOperationsHub() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const activeTab = searchParams.get('tab') || 'bookings';
+  const [activeTab, setActiveTab] = React.useState('bookings');
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      if (tab) setActiveTab(tab);
+    }
+  }, []);
 
   const setTab = (tabName: string) => {
+    setActiveTab(tabName);
     router.push(`/admin/operations?tab=${tabName}`);
   };
 

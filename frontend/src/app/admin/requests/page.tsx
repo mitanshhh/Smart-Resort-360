@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { 
   ClipboardList, 
   Sparkles, 
@@ -23,9 +23,16 @@ import { timeAgo } from '@/lib/utils/utils';
 import AdminInventoryPage from '@/app/admin/inventory/page';
 
 export default function ServiceAndFBHubPage() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const activeTab = searchParams.get('tab') || 'tickets';
+  const [activeTab, setActiveTab] = React.useState('tickets');
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      if (tab) setActiveTab(tab);
+    }
+  }, []);
 
   const [requests, setRequests] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -54,6 +61,7 @@ export default function ServiceAndFBHubPage() {
   }, [typeFilter, activeTab]);
 
   const setTab = (tabName: string) => {
+    setActiveTab(tabName);
     router.push(`/admin/requests?tab=${tabName}`);
   };
 

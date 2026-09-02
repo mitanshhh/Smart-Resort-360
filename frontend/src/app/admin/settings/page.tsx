@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { 
   Settings, 
   Save, 
@@ -22,9 +22,16 @@ import AdminSessionsPage from '@/app/admin/sessions/page';
 import AdminAuditLogsPage from '@/app/admin/audit-logs/page';
 
 export default function SystemAndSecurityHubPage() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const activeTab = searchParams.get('tab') || 'settings';
+  const [activeTab, setActiveTab] = React.useState('settings');
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      if (tab) setActiveTab(tab);
+    }
+  }, []);
 
   const [settings, setSettings] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(true);
@@ -46,6 +53,7 @@ export default function SystemAndSecurityHubPage() {
   }, [activeTab]);
 
   const setTab = (tabName: string) => {
+    setActiveTab(tabName);
     router.push(`/admin/settings?tab=${tabName}`);
   };
 

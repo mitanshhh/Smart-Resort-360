@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { useRoomParam } from '@/lib/utils/room';
 import { 
   Sparkles, 
   Wrench, 
@@ -66,10 +67,17 @@ const PRESETS: Record<string, string[]> = {
 
 function ServicesContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialCategory = searchParams.get('cat') || 'HOUSEKEEPING';
+  const roomParam = useRoomParam();
+  const [activeCategory, setActiveCategory] = React.useState<string>('HOUSEKEEPING');
 
-  const [activeCategory, setActiveCategory] = React.useState<string>(initialCategory);
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const cat = params.get('cat');
+      if (cat) setActiveCategory(cat);
+    }
+  }, []);
+
   const [description, setDescription] = React.useState('');
   const [priority, setPriority] = React.useState<'NORMAL' | 'HIGH' | 'URGENT'>('NORMAL');
   const [submitting, setSubmitting] = React.useState(false);
@@ -83,7 +91,8 @@ function ServicesContent() {
     setSuccessMsg(null);
 
     try {
-      const res = await fetch('/api/guest/requests', {
+      const q = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+      const res = await fetch(`/api/guest/requests${q}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -98,7 +107,7 @@ function ServicesContent() {
         setSuccessMsg(`Service request submitted successfully!`);
         setDescription('');
         setTimeout(() => {
-          router.push('/guest/requests');
+          router.push(roomParam ? `/guest/requests?room=${encodeURIComponent(roomParam)}` : '/guest/requests');
         }, 1200);
       }
     } catch (e) {

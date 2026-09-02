@@ -1,5 +1,7 @@
-from typing import Generator
 import os
+from typing import Generator
+from dotenv import load_dotenv
+load_dotenv()
 from sqlmodel import create_engine, Session
 
 # Get DATABASE_URL from env or use a default localhost sqlite

@@ -2,22 +2,29 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { 
   Building2, 
   Users, 
   DoorOpen, 
   Clock, 
-  ShieldCheck, 
-  CheckCircle2, 
   TrendingUp, 
+  AlertCircle, 
+  CheckCircle2, 
+  ShieldCheck, 
+  ArrowRight,
   ArrowUpRight,
   Sparkles,
-  RefreshCw,
-  LogOut,
-  LogIn,
+  Calendar,
+  UtensilsCrossed,
+  Wrench,
+  DollarSign,
+  BedDouble,
+  Activity,
+  ChevronRight,
   LayoutDashboard,
-  CalendarDays
+  RefreshCw,
+  LogIn
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -28,9 +35,16 @@ import AdminRevenuePage from '@/app/admin/revenue/page';
 import AdminStaffSchedulePage from '@/app/admin/staff-schedule/page';
 
 export default function ExecutiveCommandCenterPage() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const activeTab = searchParams.get('tab') || 'overview';
+  const [activeTab, setActiveTab] = React.useState('overview');
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      if (tab) setActiveTab(tab);
+    }
+  }, []);
 
   const [stats, setStats] = React.useState<DashboardStats | null>(null);
   const [recentRequests, setRecentRequests] = React.useState<any[]>([]);
@@ -59,6 +73,7 @@ export default function ExecutiveCommandCenterPage() {
   }, []);
 
   const setTab = (tabName: string) => {
+    setActiveTab(tabName);
     router.push(`/admin?tab=${tabName}`);
   };
 

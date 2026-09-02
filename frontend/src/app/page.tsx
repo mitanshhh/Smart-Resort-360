@@ -28,10 +28,11 @@ import { Badge } from '@/components/ui/badge';
 
 // Pre-seeded checked-in in-house guest stays for easy 1-click login testing
 const IN_HOUSE_GUEST_PRESETS = [
-  { room: '101', name: 'Rohan Verma', phone: '+91 98765 43210', type: 'Deluxe Ocean Suite' },
-  { room: '102', name: 'Ananya Sharma', phone: '+91 98123 45678', type: 'Heritage Beach Villa' },
-  { room: '201', name: 'Vikram Malhotra', phone: '+91 98234 56789', type: 'Sunset Pool Villa' },
-  { room: '301', name: 'Priya Patel', phone: '+91 98345 67890', type: 'Presidential Ocean Villa' },
+  { room: '101', name: 'John Doe', phone: '+91 98765 43210', type: 'Deluxe Suite' },
+  { room: '102', name: 'Jane Smith', phone: '+91 98765 43211', type: 'Heritage Beach Villa' },
+  { room: '201', name: 'Marie Dubois', phone: '+91 98765 43212', type: 'Sunset Pool Villa' },
+  { room: '301', name: 'Carlos Rodriguez', phone: '+91 98765 43213', type: 'Presidential Ocean Villa' },
+  { room: '302', name: 'Priya Patel', phone: '+91 98345 67890', type: 'Royal Horizon Penthouse' },
 ];
 
 const STAFF_DEMO_PRESETS = [
@@ -210,7 +211,11 @@ export default function RootHomePage() {
             <CardContent className="p-5 flex flex-col sm:flex-row items-center gap-3">
               <Button
                 variant="gradient"
-                onClick={() => router.push('/guest')}
+                onClick={() => {
+                  const r = existingGuestSession.stay?.roomNumber || '101';
+                  sessionStorage.setItem('active_room', r);
+                  router.push(`/guest?room=${encodeURIComponent(r)}`);
+                }}
                 className="w-full sm:flex-1 rounded-xl text-xs font-bold gap-2 h-10 shadow-md shadow-emerald-500/20"
               >
                 <span>Continue to Guest Dashboard</span>

@@ -4,9 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Bot, Sparkles, ClipboardList, Info } from 'lucide-react';
 import { cn } from '@/lib/utils/utils';
+import { useRoomParam } from '@/lib/utils/room';
 
 export function GuestBottomNav() {
   const pathname = usePathname();
+  const roomParam = useRoomParam();
+
+  const getHref = (baseHref: string) => {
+    return roomParam ? `${baseHref}?room=${encodeURIComponent(roomParam)}` : baseHref;
+  };
 
   const navItems = [
     { label: 'Home', href: '/guest', icon: Home },
@@ -26,7 +32,7 @@ export function GuestBottomNav() {
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={getHref(item.href)}
               className="flex flex-col items-center py-1 px-3 rounded-xl transition-all group"
             >
               <div

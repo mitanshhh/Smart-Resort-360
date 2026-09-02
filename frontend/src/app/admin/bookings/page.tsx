@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent } from '@/components/ui/dialog';
 import { formatDate } from '@/lib/utils/utils';
+import QRCode from 'qrcode';
 
 export default function AdminBookingsPage(_props?: any) {
   const hideHeader = false;
@@ -55,6 +56,26 @@ export default function AdminBookingsPage(_props?: any) {
     qrIdentifier: string;
     maskedUrl: string;
   } | null>(null);
+
+  const [bookingQrDataUrl, setBookingQrDataUrl] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (qrPassModal?.maskedUrl) {
+      QRCode.toDataURL(qrPassModal.maskedUrl, {
+        width: 320,
+        margin: 2,
+        color: { dark: '#000000', light: '#ffffff' },
+        errorCorrectionLevel: 'M',
+      })
+        .then((url) => setBookingQrDataUrl(url))
+        .catch((err) => {
+          console.error('Client QR generation failed:', err);
+          setBookingQrDataUrl(null);
+        });
+    } else {
+      setBookingQrDataUrl(null);
+    }
+  }, [qrPassModal?.maskedUrl]);
 
   const [copied, setCopied] = React.useState(false);
   const [resendingOtp, setResendingOtp] = React.useState(false);
@@ -567,10 +588,10 @@ export default function AdminBookingsPage(_props?: any) {
             )}
 
             {/* QR Code Image Preview */}
-            <div className="p-4 rounded-2xl bg-white w-fit mx-auto shadow-xl">
+            <div className="p-4 rounded-2xl bg-white w-fit mx-auto shadow-xl flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`/api/admin/rooms/${qrPassModal.roomId || `room_${qrPassModal.roomNumber}`}/qr`}
+                src={bookingQrDataUrl || `/api/admin/rooms/${qrPassModal.roomId || `room_${qrPassModal.roomNumber}`}/qr`}
                 alt={`Room ${qrPassModal.roomNumber} QR Pass`}
                 className="w-48 h-48 mx-auto"
               />
@@ -603,7 +624,7 @@ export default function AdminBookingsPage(_props?: any) {
               </Button>
 
               <a
-                href={`/api/admin/rooms/${qrPassModal.roomId || `room_${qrPassModal.roomNumber}`}/qr`}
+                href={bookingQrDataUrl || `/api/admin/rooms/${qrPassModal.roomId || `room_${qrPassModal.roomNumber}`}/qr?download=true`}
                 download={`room_${qrPassModal.roomNumber}_qr_pass.png`}
                 className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-colors"
               >

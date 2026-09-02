@@ -16,13 +16,17 @@ import {
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { GuestStayInfo } from '@/types';
+import { useRoomParam } from '@/lib/utils/room';
 
 export default function GuestRoomPage() {
+  const roomParam = useRoomParam();
+
   const [stayInfo, setStayInfo] = React.useState<GuestStayInfo | null>(null);
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
-    fetch('/api/guest/stay')
+    const q = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+    fetch(`/api/guest/stay${q}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data) {
@@ -30,7 +34,7 @@ export default function GuestRoomPage() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [roomParam]);
 
   const copyWifi = () => {
     if (stayInfo?.resort.wifiPassword) {

@@ -20,10 +20,15 @@ export default function QrScannerPage() {
     setScanResult(decodedText);
     stopScanner();
 
-    // Extract roomCode from URL (e.g. https://.../r/101 or plain 101)
+    // Extract roomCode from URL (e.g. https://.../r/101 or plain 101 or ?room=101)
     let room = decodedText.trim();
     if (room.includes('/r/')) {
       room = room.split('/r/')[1].split(/[?#/]/)[0];
+    } else if (room.includes('room=')) {
+      const match = room.match(/room=([^&#]+)/);
+      if (match) room = match[1];
+    } else if (room.startsWith('room_')) {
+      room = room.replace(/^room_/, '');
     }
 
     if (room) {

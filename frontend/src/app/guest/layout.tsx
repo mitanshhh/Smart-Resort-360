@@ -6,10 +6,13 @@ import { GuestBottomNav } from '@/components/guest/GuestBottomNav';
 import { GuestNotificationToast } from '@/components/guest/GuestNotificationToast';
 import { LogOut, Bell, Shield, Sparkles, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils/utils';
+import { useRoomParam } from '@/lib/utils/room';
 
 export default function GuestLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const roomParam = useRoomParam();
+
   const [loading, setLoading] = React.useState(true);
   const [sessionData, setSessionData] = React.useState<any>(null);
 
@@ -26,7 +29,8 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
       }
     }, 1500);
 
-    fetch('/api/auth/session?type=guest')
+    const q = roomParam ? `&roomCode=${encodeURIComponent(roomParam)}` : '';
+    fetch(`/api/auth/session?type=guest${q}`)
       .then((res) => res.json())
       .then((data) => {
         if (!isSubscribed) return;
@@ -48,7 +52,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
       isSubscribed = false;
       clearTimeout(safetyTimeout);
     };
-  }, [router, pathname]);
+  }, [router, pathname, roomParam]);
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });

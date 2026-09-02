@@ -27,9 +27,12 @@ import type { GuestStayInfo, ServiceRequestItem } from '@/types';
 import InRoomDiningModal from '@/components/dining/InRoomDiningModal';
 import TransportServicesModal from '@/components/transport/TransportServicesModal';
 import GuestScheduleCard from '@/components/guest/GuestScheduleCard';
+import { useRoomParam } from '@/lib/utils/room';
 
 export default function GuestHomePage() {
   const router = useRouter();
+  const roomParam = useRoomParam();
+
   const [stayInfo, setStayInfo] = React.useState<GuestStayInfo | null>(null);
   const [requests, setRequests] = React.useState<ServiceRequestItem[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -38,9 +41,16 @@ export default function GuestHomePage() {
   const [isDiningModalOpen, setIsDiningModalOpen] = React.useState(false);
   const [isTransportModalOpen, setIsTransportModalOpen] = React.useState(false);
 
-  const loadData = async () => {
+  React.useEffect(() => {
+    if (roomParam) {
+      sessionStorage.setItem('active_room', roomParam);
+    }
+  }, [roomParam]);
+
+  const loadData = React.useCallback(async () => {
     try {
-      const stayRes = await fetch('/api/guest/stay');
+      const q = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+      const stayRes = await fetch(`/api/guest/stay${q}`);
       if (stayRes.status === 401) {
         router.push('/guest/stay-ended');
         return;
@@ -50,7 +60,7 @@ export default function GuestHomePage() {
         setStayInfo(stayData.data);
       }
 
-      const reqRes = await fetch('/api/guest/requests');
+      const reqRes = await fetch(`/api/guest/requests${q}`);
       if (reqRes.ok) {
         const reqData = await reqRes.json();
         if (reqData.success && reqData.data?.requests) {
@@ -62,15 +72,16 @@ export default function GuestHomePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [roomParam, router]);
 
   React.useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const handleQuickRequest = async (type: string, desc: string) => {
     try {
-      const res = await fetch('/api/guest/requests', {
+      const q = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+      const res = await fetch(`/api/guest/requests${q}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -140,12 +151,12 @@ export default function GuestHomePage() {
 
       {/* Hero Card */}
       <StayHeader
-        roomNumber={stayInfo?.room.number || '101'}
-        roomType={stayInfo?.room.type || 'STANDARD'}
-        guestName={stayInfo?.guest.firstName || 'Valued Guest'}
-        checkOutDate={stayInfo?.stay.checkOutAt}
-        wifiSsid={stayInfo?.resort.wifiSsid}
-        wifiPassword={stayInfo?.resort.wifiPassword}
+        roomNumber={stayInfo?.room?.number || '101'}
+        roomType={stayInfo?.room?.type || 'STANDARD'}
+        guestName={stayInfo?.guest?.firstName || 'Valued Guest'}
+        checkOutDate={stayInfo?.stay?.checkOutAt}
+        wifiSsid={stayInfo?.resort?.wifiSsid}
+        wifiPassword={stayInfo?.resort?.wifiPassword}
       />
 
       {/* AI Concierge Banner */}

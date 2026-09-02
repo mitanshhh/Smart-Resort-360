@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogHeader, DialogTitle, DialogContent, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import QRCode from 'qrcode';
 
 export default function AdminRoomsPage(_props?: any) {
   const hideHeader = false;
@@ -31,8 +32,29 @@ export default function AdminRoomsPage(_props?: any) {
   // Modals state
   const [qrModalOpen, setQrModalOpen] = React.useState(false);
   const [selectedRoom, setSelectedRoom] = React.useState<any | null>(null);
+  const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = React.useState(false);
   const [regenerating, setRegenerating] = React.useState(false);
+
+  React.useEffect(() => {
+    if (selectedRoom?.qrIdentifier) {
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+      const targetUrl = `${origin}/r/${selectedRoom.qrIdentifier}`;
+      QRCode.toDataURL(targetUrl, {
+        width: 320,
+        margin: 2,
+        color: { dark: '#000000', light: '#ffffff' },
+        errorCorrectionLevel: 'M',
+      })
+        .then((url) => setQrDataUrl(url))
+        .catch((err) => {
+          console.error('Client QR generation failed:', err);
+          setQrDataUrl(null);
+        });
+    } else {
+      setQrDataUrl(null);
+    }
+  }, [selectedRoom?.id, selectedRoom?.qrIdentifier]);
 
   // Create form state
   const [newNumber, setNewNumber] = React.useState('');
@@ -256,9 +278,9 @@ export default function AdminRoomsPage(_props?: any) {
             </div>
 
             {/* QR Code Display Container */}
-            <div className="p-6 rounded-2xl bg-white w-fit mx-auto shadow-xl">
+            <div className="p-6 rounded-2xl bg-white w-fit mx-auto shadow-xl flex items-center justify-center">
               <img
-                src={`/api/admin/rooms/${selectedRoom.id}/qr?format=png&t=${selectedRoom.qrIdentifier}`}
+                src={qrDataUrl || `/api/admin/rooms/${selectedRoom.id}/qr?format=png&t=${selectedRoom.qrIdentifier}`}
                 alt={`Room ${selectedRoom.number} QR Code`}
                 className="w-52 h-52 object-contain"
               />
@@ -273,7 +295,7 @@ export default function AdminRoomsPage(_props?: any) {
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <a
-                href={`/api/admin/rooms/${selectedRoom.id}/qr?format=png`}
+                href={qrDataUrl || `/api/admin/rooms/${selectedRoom.id}/qr?format=png&download=true`}
                 download={`room-${selectedRoom.number}-secure-qr.png`}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors shadow-md shadow-emerald-600/20"
               >
