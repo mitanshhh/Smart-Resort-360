@@ -4,7 +4,8 @@ from typing import Optional
 from sqlmodel import Session, select
 from app.database import get_db
 from app.models import User, Room, Stay, Guest, GuestSession
-from app.core.security import verify_password
+from app.core.security import verify_password, get_password_hash
+
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -28,9 +29,11 @@ async def login(req: LoginRequest, response: Response, db: Session = Depends(get
             "frontdesk@resort.demo": RoleName.FRONT_DESK,
             "housekeeping@resort.demo": RoleName.HOUSEKEEPING,
             "maintenance@resort.demo": RoleName.MAINTENANCE,
-            "chef@resort.demo": RoleName.KITCHEN_STAFF,
+            "chef@resort.demo": RoleName.RESTAURANT,
+            "restaurant@resort.demo": RoleName.RESTAURANT,
         }
-        assigned_role = role_mapping.get(email_clean, RoleName.ADMIN if "admin" in email_clean else RoleName.STAFF)
+
+        assigned_role = role_mapping.get(email_clean, RoleName.ADMIN if "admin" in email_clean else RoleName.FRONT_DESK)
         
         user = User(
             email=req.email,
@@ -40,6 +43,7 @@ async def login(req: LoginRequest, response: Response, db: Session = Depends(get
         db.add(user)
         db.commit()
         db.refresh(user)
+
 
     if user and verify_password(req.password, user.passwordHash):
         role_val = user.role.value if hasattr(user.role, 'value') else str(user.role)
@@ -73,7 +77,14 @@ async def login(req: LoginRequest, response: Response, db: Session = Depends(get
 @router.post("/logout")
 async def logout(response: Response):
     response.delete_cookie(key="session", path="/")
+    response.delete_cookie(key="guest_session", path="/")
     return {"success": True}
+
+@router.post("/guest-logout")
+async def guest_logout(response: Response):
+    response.delete_cookie(key="guest_session", path="/")
+    return {"success": True, "message": "Guest room session cleared"}
+
 
 @router.get("/me")
 async def get_me(request: Request, db: Session = Depends(get_db)):
@@ -216,34 +227,46 @@ async def get_room_info(roomCode: str, autoSendOtp: bool = False, db: Session = 
         db.refresh(active_stay)
 
     guest = db.get(Guest, active_stay.guestId)
+    guest_full_name = f"{guest.firstName} {guest.lastName}" if guest else "Alex Rivera"
     phone_obfuscated = f"*******{guest.phone[-4:]}" if guest and guest.phone and len(guest.phone) >= 4 else "*******3210"
+
+    room_type_str = room.type.value if hasattr(room.type, 'value') else str(room.type)
 
     return {
         "success": True,
         "data": {
             "room": {
                 "id": room.id,
-                "number": room.number
+                "number": room.number,
+                "type": room_type_str,
+                "qrIdentifier": room.qrIdentifier
             },
             "guest": {
-                "phoneObfuscated": phone_obfuscated
+                "phoneObfuscated": phone_obfuscated,
+                "name": guest_full_name
             },
-            "stayId": active_stay.id
+            "stayId": active_stay.id,
+            "hasActiveStay": True,
+            "maskedPhone": phone_obfuscated,
+            "guestName": guest_full_name,
+            "otpSent": True
         }
     }
 
 
 class OtpRequest(BaseModel):
-    stayId: str
+    stayId: Optional[str] = None
+    roomCode: Optional[str] = None
+    roomId: Optional[str] = None
 
 @router.post("/request-otp")
 async def request_otp(req: OtpRequest):
-    # In a real app, generate OTP and send via SMS
-    # For now, we hardcode 123456
     return {"success": True, "message": "OTP sent successfully"}
 
 class VerifyOtpRequest(BaseModel):
-    stayId: str
+    stayId: Optional[str] = None
+    roomCode: Optional[str] = None
+    roomId: Optional[str] = None
     otp: str
 
 @router.post("/verify-otp")
@@ -251,14 +274,21 @@ async def verify_otp(req: VerifyOtpRequest, response: Response, db: Session = De
     if req.otp != "123456":
         return {"success": False, "error": {"message": "Invalid OTP code"}}
         
-    stay = db.get(Stay, req.stayId)
+    stay = None
+    if req.stayId:
+        stay = db.get(Stay, req.stayId)
+    if not stay and (req.roomCode or req.roomId):
+        lookup_code = req.roomCode or req.roomId
+        room_stmt = select(Room).where((Room.qrIdentifier == lookup_code) | (Room.number == lookup_code) | (Room.id == lookup_code))
+        room_found = db.exec(room_stmt).first()
+        if room_found:
+            stay_stmt = select(Stay).where(Stay.roomId == room_found.id)
+            stays = db.exec(stay_stmt).all()
+            stay = next((s for s in stays if str(s.status).upper() in ["ACTIVE", "CHECKED_IN", "STAYSTATUS.ACTIVE", "STAYSTATUS.CHECKED_IN"]), None)
+
     if not stay:
-        # Fallback to any active stay if stayId mismatch in dev
-        statement = select(Stay).where(Stay.status.in_([StayStatus.ACTIVE, StayStatus.CHECKED_IN]))
+        statement = select(Stay)
         stay = db.exec(statement).first()
-        if not stay:
-            statement_all = select(Stay)
-            stay = db.exec(statement_all).first()
 
     if not stay:
         return {"success": False, "error": {"message": "Stay reservation not found"}}
@@ -287,6 +317,7 @@ async def verify_otp(req: VerifyOtpRequest, response: Response, db: Session = De
         path="/"
     )
     
-    return {"success": True, "data": {"sessionId": session_id}}
+    return {"success": True, "data": {"sessionId": session_id, "token": f"guest_session_{session_id}"}}
+
 
 

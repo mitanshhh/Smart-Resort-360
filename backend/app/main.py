@@ -29,6 +29,17 @@ app.include_router(admin_router, prefix="/api/admin", tags=["admin"])
 app.include_router(chat_router, prefix="/api/chat", tags=["chat"])
 app.include_router(health_router, prefix="/api/health", tags=["health"])
 
+from seed import seed_database
+
+@app.on_event("startup")
+def on_startup():
+    try:
+        seed_database()
+    except Exception as err:
+        print(f"Notice during startup seeding: {err}")
+
 @app.get("/")
 async def root():
-    return {"message": "Smart Resort 360 API is running."}
+    return {"message": "Smart Resort 360 API is running with seeded database."}
+
+

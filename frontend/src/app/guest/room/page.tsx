@@ -77,15 +77,16 @@ export default function GuestRoomPage() {
               Included In-Room Amenities
             </h3>
             <div className="flex flex-wrap gap-2">
-              {stayInfo?.room.amenities.map((a, i) => (
+              {(stayInfo?.room?.amenities || ['wifi', 'tv', 'ac', 'minibar', 'safe']).map((a, i) => (
                 <span
                   key={i}
                   className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium capitalize"
                 >
-                  {a.replace('_', ' ')}
+                  {typeof a === 'string' ? a.replace('_', ' ') : String(a)}
                 </span>
               ))}
             </div>
+
           </div>
         </CardContent>
       </Card>

@@ -14,8 +14,10 @@ export function formatCurrency(amount: number, currency = "INR", locale = "en-IN
   }).format(amount);
 }
 
-export function formatDate(date: Date | string, options?: Intl.DateTimeFormatOptions): string {
+export function formatDate(date?: Date | string | null, options?: Intl.DateTimeFormatOptions): string {
+  if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
+  if (!d || isNaN(d.getTime())) return "N/A";
   return d.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -24,8 +26,10 @@ export function formatDate(date: Date | string, options?: Intl.DateTimeFormatOpt
   });
 }
 
-export function formatTime(date: Date | string): string {
+export function formatTime(date?: Date | string | null): string {
+  if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
+  if (!d || isNaN(d.getTime())) return "N/A";
   return d.toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
@@ -33,13 +37,17 @@ export function formatTime(date: Date | string): string {
   });
 }
 
-export function formatDateTime(date: Date | string): string {
+export function formatDateTime(date?: Date | string | null): string {
+  if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
+  if (!d || isNaN(d.getTime())) return "N/A";
   return `${formatDate(d)} at ${formatTime(d)}`;
 }
 
-export function timeAgo(date: Date | string): string {
+export function timeAgo(date?: Date | string | null): string {
+  if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
+  if (!d || isNaN(d.getTime())) return "N/A";
   const seconds = Math.floor((Date.now() - d.getTime()) / 1000);
   
   if (seconds < 60) return "just now";
@@ -48,6 +56,7 @@ export function timeAgo(date: Date | string): string {
   if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
   return formatDate(d);
 }
+
 
 export function generateIdempotencyKey(): string {
   return `idem_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;

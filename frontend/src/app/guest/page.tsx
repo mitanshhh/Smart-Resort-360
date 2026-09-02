@@ -140,13 +140,15 @@ export default function GuestHomePage() {
 
       {/* Hero Card */}
       <StayHeader
-        roomNumber={stayInfo?.room.number || '101'}
-        roomType={stayInfo?.room.type || 'STANDARD'}
-        guestName={stayInfo?.guest.firstName || 'Valued Guest'}
-        checkOutDate={stayInfo?.stay.checkOutAt}
-        wifiSsid={stayInfo?.resort.wifiSsid}
-        wifiPassword={stayInfo?.resort.wifiPassword}
+        roomNumber={stayInfo?.room?.number || '101'}
+        roomType={stayInfo?.room?.type || 'STANDARD'}
+        guestName={stayInfo?.guest?.firstName || 'Valued Guest'}
+        checkOutDate={stayInfo?.stay?.checkOutAt || undefined}
+        wifiSsid={stayInfo?.resort?.wifiSsid}
+        wifiPassword={stayInfo?.resort?.wifiPassword}
       />
+
+
 
       {/* AI Concierge Banner */}
       <Link href="/guest/chat" className="block group">

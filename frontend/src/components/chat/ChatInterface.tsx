@@ -373,8 +373,9 @@ export function ChatInterface() {
           className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 relative"
         >
           {messages.map((msg) => {
-            const isUser = msg.role === 'USER';
+            const isUser = String(msg.role || '').toUpperCase() === 'USER';
             return (
+
               <div
                 key={msg.id}
                 className={cn('flex gap-3 max-w-[85%] sm:max-w-[80%]', isUser ? 'ml-auto flex-row-reverse' : 'mr-auto')}

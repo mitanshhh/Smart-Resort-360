@@ -82,22 +82,22 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
   }, [fetchRequests]);
 
   const updateStatus = async (id: string, newStatus: string) => {
+    // 0ms Instant Optimistic UI update
+    setRequests((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status: newStatus as any } : r))
+    );
+
     try {
-      const res = await fetch(`/api/staff/requests/${id}`, {
+      await fetch(`/api/staff/requests/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
       });
-      const data = await res.json();
-      if (data.success) {
-        setRequests((prev) =>
-          prev.map((r) => (r.id === id ? { ...r, status: newStatus as any } : r))
-        );
-      }
     } catch (e) {
-      console.error(e);
+      console.error('Task status update error', e);
     }
   };
+
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -169,8 +169,9 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
         )}
 
         <div className="flex items-center gap-2">
-          {/* Only Executive Head Chef Sofia Garcia or Admins have procurement authorization */}
-          {(isManagerOrAdmin || (currentUser?.role === 'RESTAURANT' && (currentUser?.name?.includes('Sofia') || currentUser?.email?.includes('restaurant')))) && (
+          {/* Only Restaurant/Kitchen staff and Admins have procurement authorization */}
+          {['RESTAURANT', 'KITCHEN_STAFF', 'ADMIN', 'SUPER_ADMIN'].includes(String(currentUser?.role || '').toUpperCase()) && (
+
             <Button
               variant="outline"
               size="sm"

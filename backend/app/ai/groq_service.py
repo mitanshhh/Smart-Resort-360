@@ -203,9 +203,10 @@ RESORT INFORMATION & POLICIES:
 CONCIERGE INSTRUCTIONS:
 1. Greet the guest warmly and concisely.
 2. TOOL CALLING RULE: If the guest asks for housekeeping, room service/dining, maintenance/repairs, spa bookings, transport, or front desk help, YOU MUST CALL THE CORRESPONDING TOOL.
-3. For dining requests, call get_dining_menu or create_room_service_request.
-4. For urgent issues (fire, medical, security), call contact_reception with urgent: true.
-5. If off-topic, politely direct back to resort services.
+3. MULTIPLE REQUEST RULE: If the guest prompt contains multiple requests (e.g. "need towels AND AC repair"), YOU MUST EMIT SEPARATE TOOL CALLS FOR EACH REQUEST in the same turn.
+4. For dining requests, call get_dining_menu or create_room_service_request.
+5. For urgent issues (fire, medical, security), call contact_reception with urgent: true.
+6. If off-topic, politely direct back to resort services.
 """
 
 def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], stay: Stay) -> str:
@@ -354,15 +355,82 @@ async def process_groq_chat(db: Session, stay: Stay, user_message: str, history:
 
     api_messages = [{"role": "system", "content": system_prompt}]
     for msg in history:
-        api_messages.append({"role": msg.role, "content": msg.content})
+        role_str = msg.role.value.lower() if hasattr(msg.role, 'value') else str(msg.role).lower()
+        if role_str not in ["user", "assistant", "system"]:
+            role_str = "user"
+        api_messages.append({"role": role_str, "content": msg.content})
     api_messages.append({"role": "user", "content": user_message})
 
     api_key = settings.GROQ_API_KEY or os.getenv("GROQ_API_KEY")
+
+    # Off-topic question classification
+    lower_msg = user_message.lower()
+    off_topic_triggers = ["who is", "who was", "president", "prime minister", "capital of", "weather in", "who won", "population of", "tell me a joke", "what is 2+", "how many states"]
+    is_off_topic = any(ot in lower_msg for ot in off_topic_triggers)
+
+    # Exhaustive Intent Keyword Dictionaries
+    hk_keywords = [
+        "towel", "towels", "clean", "cleaning", "housekeeping", "linen", "sheet", "sheets", "bedsheet",
+        "soap", "shampoo", "conditioner", "lotion", "pillow", "blanket", "bed", "duvet",
+        "fly", "flies", "mosquito", "mosquitoes", "bug", "bugs", "insect", "insects", "pest", "pests",
+        "dirty", "dust", "dusty", "smell", "stain", "spill", "trash", "bin", "waste", "toiletries", "mop"
+    ]
+
+    maint_keywords = [
+        "ac", "aircon", "cooling", "cool", "heating", "tv", "television", "remote", "wifi", "internet",
+        "light", "bulb", "switch", "power", "socket", "geyser", "shower", "drain", "clogged",
+        "tap", "faucet", "leak", "leaking", "repair", "maintenance", "broken", "work", "working",
+        "dripping", "door", "lock", "keycard", "flush", "water", "plumbing"
+    ]
+
+    dining_keywords = [
+        "food", "order", "dining", "menu", "dish", "dishes", "burger", "pizza", "paneer", "chicken",
+        "coffee", "tea", "drink", "beverage", "breakfast", "lunch", "dinner", "snack", "juice",
+        "water bottle", "ice", "cutlery", "plate", "fork", "spoon"
+    ]
+
+    transport_keywords = [
+        "cab", "shuttle", "airport", "buggy", "transport", "taxi", "pickup", "drop", "station", "car", "valet", "luggage", "bags"
+    ]
+
+    fallback_tool_results = []
+    fallback_parts = []
+
+    if is_off_topic and not any(k in lower_msg for k in ["ac", "shower", "towel", "food", "clean", "room"]):
+        fallback_content = f"I am your 5-Star AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, housekeeping, transport, and maintenance services. How may I assist with your stay today?"
+    else:
+        if any(k in lower_msg for k in hk_keywords):
+            res_text = execute_tool_call(db, "create_housekeeping_request", {"description": user_message, "items": [user_message]}, stay)
+            fallback_tool_results.append({"name": "create_housekeeping_request", "result": res_text})
+            fallback_parts.append("submitted a housekeeping request")
+
+        if any(k in lower_msg for k in maint_keywords):
+            res_text = execute_tool_call(db, "create_maintenance_request", {"description": user_message}, stay)
+            fallback_tool_results.append({"name": "create_maintenance_request", "result": res_text})
+            fallback_parts.append("logged an urgent maintenance ticket")
+
+        if any(k in lower_msg for k in dining_keywords):
+            res_text = execute_tool_call(db, "create_room_service_request", {"description": user_message}, stay)
+            fallback_tool_results.append({"name": "create_room_service_request", "result": res_text})
+            fallback_parts.append("placed your in-room dining order")
+
+        if any(k in lower_msg for k in transport_keywords):
+            res_text = execute_tool_call(db, "create_transport_request", {"type": "Buggy / Shuttle", "destination": user_message}, stay)
+            fallback_tool_results.append({"name": "create_transport_request", "result": res_text})
+            fallback_parts.append("booked your transport request")
+
+        if fallback_parts:
+            summary_str = " and ".join(fallback_parts)
+            fallback_content = f"Certainly! For Room {room.number if room else '101'}, I have {summary_str} for: '{user_message}'. Our resort staff will fulfill these promptly!"
+        elif is_off_topic:
+            fallback_content = f"I am your 5-Star AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, housekeeping, transport, and maintenance services. How may I assist with your stay today?"
+        else:
+            fallback_content = f"Hello! I am your AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, housekeeping, transport, and maintenance services."
+
     if not api_key:
-        # Fallback response when key is missing in local dev
         return {
-            "content": "Thank you for contacting resort concierge! Our Groq AI key is currently initializing. Front desk has been notified.",
-            "tool_calls": []
+            "content": fallback_content,
+            "tool_calls": fallback_tool_results
         }
 
     models_to_try = [
@@ -388,8 +456,10 @@ async def process_groq_chat(db: Session, stay: Stay, user_message: str, history:
                         "max_tokens": settings.AI_MAX_TOKENS or 1000,
                         "temperature": 0.3
                     },
-                    timeout=15.0
+                    timeout=12.0
                 )
+
+
 
                 if res.status_code == 200:
                     data = res.json()
@@ -424,6 +494,7 @@ async def process_groq_chat(db: Session, stay: Stay, user_message: str, history:
             print(f"Groq connection error for {model_candidate}: {err}")
 
     return {
-        "content": "I'm having trouble reaching the Groq AI service right now. Please try again shortly!",
-        "tool_calls": []
+        "content": fallback_content,
+        "tool_calls": fallback_tool_results
     }
+

@@ -9,9 +9,34 @@ from app.api.routes_auth import get_me
 router = APIRouter()
 
 @router.get("/requests")
-async def get_staff_requests(db: Session = Depends(get_db)):
-    # In a real app we'd verify staff session here, but doing it via UI is fine for demo
-    statement = select(ServiceRequest).order_by(ServiceRequest.createdAt.desc())
+async def get_staff_requests(request: Request, type: Optional[str] = None, db: Session = Depends(get_db)):
+    staff_user = None
+    cookie = request.cookies.get("session")
+    if cookie and cookie.startswith("dummy_session_token_"):
+        user_id = cookie.replace("dummy_session_token_", "")
+        from app.models import User
+        staff_user = db.get(User, user_id)
+
+    from app.models import ServiceRequestType, RoleName
+
+    statement = select(ServiceRequest)
+
+    if type and type.upper() != "ALL":
+        type_upper = type.upper()
+        if type_upper in ServiceRequestType.__members__:
+            statement = statement.where(ServiceRequest.type == ServiceRequestType[type_upper])
+    elif staff_user:
+        role_val = staff_user.role.value if hasattr(staff_user.role, 'value') else str(staff_user.role)
+        if role_val == RoleName.HOUSEKEEPING.value:
+            statement = statement.where(ServiceRequest.type == ServiceRequestType.HOUSEKEEPING)
+        elif role_val == RoleName.MAINTENANCE.value:
+            statement = statement.where(ServiceRequest.type == ServiceRequestType.MAINTENANCE)
+        elif role_val == RoleName.RESTAURANT.value:
+            statement = statement.where(ServiceRequest.type.in_([ServiceRequestType.ROOM_SERVICE, ServiceRequestType.DINING]))
+        elif role_val == RoleName.FRONT_DESK.value:
+            statement = statement.where(ServiceRequest.type == ServiceRequestType.RECEPTION)
+
+    statement = statement.order_by(ServiceRequest.createdAt.desc())
     requests = db.exec(statement).all()
     
     result = []
@@ -48,6 +73,7 @@ async def get_staff_requests(db: Session = Depends(get_db)):
             "requests": result
         }
     }
+
 
 class UpdateRequestStatus(BaseModel):
     status: str
