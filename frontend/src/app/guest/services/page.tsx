@@ -120,94 +120,107 @@ function ServicesContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white font-display">
+        <h1 className="text-2xl font-bold text-gray-900 font-display">
           Resort Services
         </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Select a category or submit a custom request for your room.
+        <p className="text-sm text-gray-500 mt-1 font-medium">
+          Anything you need, delivered.
         </p>
       </div>
 
       {successMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-600 text-white text-xs font-semibold flex items-center gap-2 shadow-lg shadow-emerald-600/20">
+        <div className="p-4 rounded-2xl bg-primary text-white text-xs font-semibold flex items-center gap-2 shadow-lg shadow-primary/20">
           <CheckCircle2 className="h-4 w-4" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {/* Categories Bar */}
-      <div className="grid grid-cols-5 gap-2">
-        {SERVICE_CATEGORIES.map((cat) => {
-          const Icon = cat.icon;
-          const isActive = activeCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              onClick={() => setActiveCategory(cat.id)}
-              className={`p-3 rounded-2xl border flex flex-col items-center gap-1.5 transition-all text-center ${
-                isActive
-                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-md shadow-emerald-600/20 font-bold'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span className="text-[10px] leading-tight line-clamp-1">{cat.label}</span>
-            </button>
-          );
-        })}
+      <div className="hide-scrollbar overflow-x-auto -mx-6 px-6 pb-2">
+        <div className="flex space-x-4">
+          {SERVICE_CATEGORIES.map((cat) => {
+            const Icon = cat.icon;
+            const isActive = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => setActiveCategory(cat.id)}
+                className="flex flex-col items-center space-y-2 min-w-[72px] group"
+              >
+                <div className={`w-[72px] h-[72px] rounded-2xl flex items-center justify-center shadow-sm transition-colors ${
+                  isActive ? 'bg-[#1C1C1E]' : 'bg-[#EBE7DF] hover:bg-[#EBE7DF]/80'
+                }`}>
+                  <Icon className={`w-8 h-8 ${isActive ? 'text-primary' : 'text-[#1C1C1E]'}`} strokeWidth={1.5} />
+                </div>
+                <span className={`text-xs ${isActive ? 'font-bold text-gray-900' : 'font-medium text-gray-500'}`}>
+                  {cat.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Presets List */}
-      <div className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold text-gray-900 font-display">
           Popular {activeCategory.replace('_', ' ')} Requests
         </h2>
 
-        <div className="space-y-2">
-          {PRESETS[activeCategory]?.map((preset, idx) => (
-            <button
-              key={idx}
-              onClick={() => handleSubmit(preset)}
-              disabled={submitting}
-              className="w-full p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 text-left transition-all flex items-center justify-between group shadow-sm active:scale-[0.99]"
-            >
-              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
-                {preset}
-              </span>
-              <Plus className="h-4 w-4 text-slate-400 group-hover:text-emerald-500 shrink-0" />
-            </button>
-          ))}
+        <div className="space-y-3">
+          {PRESETS[activeCategory]?.map((preset, idx) => {
+            const ActiveIcon = SERVICE_CATEGORIES.find(c => c.id === activeCategory)?.icon || Sparkles;
+            return (
+              <button
+                key={idx}
+                onClick={() => handleSubmit(preset)}
+                disabled={submitting}
+                className="w-full bg-white rounded-3xl p-4 flex items-center justify-between shadow-soft hover:shadow-md hover:scale-[1.01] transition-all group active:scale-[0.99] border border-transparent"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 bg-[#F2EFE9] rounded-2xl flex items-center justify-center text-primary group-hover:scale-105 transition-transform shadow-inner">
+                    <ActiveIcon className="w-6 h-6 text-gray-700 group-hover:text-primary transition-colors" strokeWidth={1.5} />
+                  </div>
+                  <div className="text-left">
+                    <h3 className="font-semibold text-[15px] text-gray-900 leading-snug">{preset}</h3>
+                    <p className="text-[12px] text-gray-500 mt-0.5 font-medium">1-click order</p>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center group-hover:border-primary/40 transition-colors shrink-0">
+                  <Plus className="h-5 w-5 text-gray-400 group-hover:text-primary transition-colors" strokeWidth={2} />
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Custom Request Card */}
-      <Card className="border-slate-200/80 dark:border-slate-800 shadow-md">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-bold text-slate-900 dark:text-white">
-            Custom Service Request
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <div className="bg-white rounded-3xl p-5 shadow-soft mt-8 border border-transparent">
+        <h3 className="text-[15px] font-semibold text-gray-900 mb-3">
+          Custom Service Request
+        </h3>
+        <div className="space-y-4">
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
             placeholder={`Describe anything specific you need for ${activeCategory.toLowerCase()}...`}
-            className="w-full rounded-xl p-3 text-xs border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+            className="w-full rounded-2xl p-4 text-sm border-none bg-[#F2EFE9] text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none font-medium"
           />
 
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] text-slate-400 mr-1">Priority:</span>
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] text-gray-400 mr-1 font-bold uppercase tracking-wider">Priority</span>
               {(['NORMAL', 'HIGH', 'URGENT'] as const).map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => setPriority(p)}
-                  className={`text-[10px] px-2 py-1 rounded-lg font-semibold transition-all ${
+                  className={`text-[10px] px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors ${
                     priority === p
-                      ? 'bg-slate-900 text-white dark:bg-emerald-600 dark:text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                      ? 'bg-primary text-white'
+                      : 'bg-[#F2EFE9] text-gray-500 hover:bg-gray-200'
                   }`}
                 >
                   {p}
@@ -215,19 +228,17 @@ function ServicesContent() {
               ))}
             </div>
 
-            <Button
+            <button
               onClick={() => handleSubmit()}
-              variant="gradient"
-              size="sm"
               disabled={!description.trim() || submitting}
-              className="rounded-xl gap-1.5 text-xs shadow-md shadow-emerald-600/20"
+              className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-full shadow-[0_4px_14px_rgba(212,175,55,0.3)] hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
             >
-              <Send className="h-3.5 w-3.5" />
+              <Send className="h-4 w-4" strokeWidth={2.5} />
               Submit
-            </Button>
+            </button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

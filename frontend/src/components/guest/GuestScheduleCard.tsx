@@ -54,41 +54,40 @@ export default function GuestScheduleCard({
   };
 
   return (
-    <div className="space-y-3 font-sans">
+    <div className="space-y-4 font-sans">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-cyan-500" />
-          My Scheduled Bookings &amp; Itinerary
-        </h2>
-        <span className="text-xs text-slate-400 font-medium">
-          {scheduledBookings.length} Scheduled
+        <h3 className="text-xs font-bold tracking-widest uppercase text-gray-800">
+          Scheduled Bookings & Itinerary
+        </h3>
+        <span className="text-xs font-semibold text-primary">
+          {scheduledBookings.length} TOTAL
         </span>
       </div>
 
       {scheduledBookings.length === 0 ? (
-        <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 text-white flex items-center gap-3.5 shadow-sm">
-          <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0 border border-cyan-500/30">
-            <Compass className="h-5 w-5" />
+        <div className="p-6 rounded-[24px] bg-surface border border-border/40 text-foreground flex items-center gap-4 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-surface-container flex items-center justify-center shrink-0 border border-border/30 text-secondary">
+            <Compass className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs sm:text-sm font-bold text-white">No Upcoming Bookings Scheduled</p>
-            <p className="text-[11px] sm:text-xs text-slate-400">
+            <p className="text-sm font-bold text-foreground">No Upcoming Bookings</p>
+            <p className="text-xs text-muted-foreground mt-1">
               Your confirmed dining, transport, and spa reservations will appear here.
             </p>
           </div>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {scheduledBookings.map((booking) => {
             const isTransport = booking.type === 'TRANSPORT' || /transport|transfer|suv|sedan|scooter/i.test(booking.description);
             const isDining = /dining|dinner|reservation|table/i.test(booking.description);
 
             const icon = isTransport ? (
-              <Car className="h-5 w-5 text-cyan-400" />
+              <Car className="h-6 w-6 text-primary" strokeWidth={1.5} />
             ) : isDining ? (
-              <UtensilsCrossed className="h-5 w-5 text-emerald-400" />
+              <UtensilsCrossed className="h-6 w-6 text-primary" strokeWidth={1.5} />
             ) : (
-              <Sparkles className="h-5 w-5 text-amber-400" />
+              <Sparkles className="h-6 w-6 text-primary" strokeWidth={1.5} />
             );
 
             const categoryLabel = isTransport
@@ -99,59 +98,52 @@ export default function GuestScheduleCard({
 
             const statusBadge =
               booking.status === 'COMPLETED' ? (
-                <Badge variant="success" className="text-[10px] uppercase font-bold">
-                  Confirmed / Served
-                </Badge>
+                <span className="px-1.5 py-0.5 bg-primary/20 text-primary text-[8px] font-bold uppercase rounded">Confirmed</span>
               ) : booking.status === 'ACCEPTED' || booking.status === 'IN_PROGRESS' ? (
-                <Badge variant="info" className="text-[10px] uppercase font-bold">
-                  Confirmed &amp; On Way
-                </Badge>
+                <span className="px-1.5 py-0.5 bg-[#D1FAE5] text-[#059669] text-[8px] font-bold uppercase rounded">On Way</span>
               ) : (
-                <Badge variant="warning" className="text-[10px] uppercase font-bold">
-                  Pending Dispatch
-                </Badge>
+                <span className="px-1.5 py-0.5 bg-[#F2EFE9] text-gray-600 text-[8px] font-bold uppercase rounded">Pending</span>
               );
 
             return (
               <div
                 key={booking.id}
-                className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-all"
+                className="bg-white rounded-3xl p-4 shadow-soft flex gap-4 transition-transform hover:scale-[1.01]"
               >
-                <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                    {icon}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      {categoryLabel}
-                    </span>
-                    <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {booking.description}
-                    </p>
-                  </div>
+                <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+                  {icon}
                 </div>
-
-                <div className="flex flex-col items-end gap-1.5 shrink-0">
-                  <div className="flex items-center gap-2">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">
+                      Room 101 • {booking.type}
+                    </p>
                     {statusBadge}
-                    {onCancelBooking && booking.status === 'PENDING' && (
+                  </div>
+                  <h4 className="text-base font-bold text-gray-900 leading-tight">
+                    {categoryLabel}
+                  </h4>
+                  <p className="text-sm text-gray-600 mt-1 leading-snug">
+                    {booking.description}
+                  </p>
+                  
+                  <div className="flex justify-between items-end mt-2">
+                    {onCancelBooking && booking.status === 'PENDING' ? (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           handleCancel(booking.id);
                         }}
                         disabled={cancellingId === booking.id}
-                        className="text-[10px] text-rose-500 hover:text-rose-400 font-semibold px-2 py-0.5 rounded-lg border border-rose-500/30 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
-                        title="Cancel this booking"
+                        className="text-[10px] text-red-500 hover:text-red-700 font-bold uppercase tracking-wider"
                       >
-                        {cancellingId === booking.id ? 'Cancelling...' : 'Cancel'}
+                        {cancellingId === booking.id ? 'Wait...' : 'Cancel'}
                       </button>
-                    )}
+                    ) : <div/>}
+                    <span className="text-[10px] text-gray-400 uppercase font-medium">
+                      ID: {booking.id.slice(0, 8)}
+                    </span>
                   </div>
-                  <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    Room 101
-                  </span>
                 </div>
               </div>
             );

@@ -163,108 +163,102 @@ export default function RootHomePage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-slate-950 text-white relative overflow-hidden font-sans">
-      {/* Background luxury ambient glow */}
-      <div className="absolute top-10 -left-20 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 -right-20 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full max-w-lg relative z-10 space-y-6">
+    <main className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-[#F2EFE9] text-gray-900 relative overflow-hidden font-sans">
+      <div className="w-full max-w-lg relative z-10 space-y-8">
         
         {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white shadow-2xl shadow-emerald-500/20 mb-2 ring-8 ring-slate-900/60">
-            <Building2 className="h-8 w-8" />
+        <div className="text-center space-y-3">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#111111] to-[#2a241c] text-primary shadow-lg mb-2">
+            <Building2 className="h-8 w-8" strokeWidth={1.5} />
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight font-display text-white">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight font-display text-gray-900">
             Grand Paradise Resort
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto">
+          <p className="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto font-medium">
             Smart Resort 360 &bull; Luxury In-Room Guest Concierge &amp; Enterprise Operations OS
           </p>
         </div>
 
         {/* Notice if an active session is detected in cookies */}
         {checkingSession ? (
-          <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-center gap-2.5 text-xs text-slate-400">
-            <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+          <div className="p-4 rounded-2xl bg-white border border-gray-100 flex items-center justify-center gap-2.5 text-xs text-gray-500 shadow-sm font-medium">
+            <Loader2 className="h-4 w-4 animate-spin text-primary" />
             <span>Checking existing active session...</span>
           </div>
         ) : existingGuestSession ? (
-          <Card className="border-emerald-500/30 bg-gradient-to-b from-emerald-950/40 via-slate-900 to-slate-900 shadow-2xl backdrop-blur-xl">
-            <CardHeader className="p-5 border-b border-slate-800 pb-3">
+          <Card className="border-transparent bg-white shadow-soft rounded-3xl overflow-hidden">
+            <CardHeader className="p-6 border-b border-gray-100 pb-4">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-primary flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4" strokeWidth={2.5} />
                   Active Guest Stay Detected
                 </span>
-                <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px]">
+                <Badge className="bg-[#F2EFE9] text-gray-900 border-none font-bold text-[10px] px-3 py-1">
                   Room {existingGuestSession.stay?.roomNumber || '101'}
                 </Badge>
               </div>
-              <CardTitle className="text-base font-bold text-white mt-1">
+              <CardTitle className="text-lg font-bold text-gray-900 mt-2 font-display">
                 Welcome back, {existingGuestSession.guest?.firstName} {existingGuestSession.guest?.lastName}!
               </CardTitle>
-              <CardDescription className="text-xs text-slate-400">
+              <CardDescription className="text-sm text-gray-500 font-medium mt-1">
                 You are currently signed into Room {existingGuestSession.stay?.roomNumber}. Would you like to continue or log in as a different guest?
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-5 flex flex-col sm:flex-row items-center gap-3">
+            <CardContent className="p-6 flex flex-col sm:flex-row items-center gap-3 bg-gray-50/50">
               <Button
-                variant="gradient"
                 onClick={() => {
                   const r = existingGuestSession.stay?.roomNumber || '101';
                   sessionStorage.setItem('active_room', r);
                   router.push(`/guest?room=${encodeURIComponent(r)}`);
                 }}
-                className="w-full sm:flex-1 rounded-xl text-xs font-bold gap-2 h-10 shadow-md shadow-emerald-500/20"
+                className="w-full sm:flex-1 rounded-full bg-primary hover:bg-primary/90 text-white text-xs font-bold gap-2 h-11 shadow-[0_4px_14px_rgba(212,175,55,0.3)] transition-transform active:scale-95"
               >
-                <span>Continue to Guest Dashboard</span>
-                <ArrowRight className="h-4 w-4" />
+                <span>Continue to Dashboard</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
               </Button>
               <Button
                 variant="outline"
                 onClick={handleLogout}
-                className="w-full sm:w-auto rounded-xl text-xs border-slate-700 text-slate-300 hover:bg-slate-800 h-10 gap-1.5"
+                className="w-full sm:w-auto rounded-full text-xs border-gray-200 text-gray-600 hover:bg-gray-100 h-11 gap-2 font-bold"
               >
-                <LogOut className="h-3.5 w-3.5 text-rose-400" />
-                <span>Sign Out &amp; Switch</span>
+                <LogOut className="h-4 w-4 text-red-500" strokeWidth={2.5} />
+                <span>Sign Out</span>
               </Button>
             </CardContent>
           </Card>
         ) : existingStaffSession ? (
-          <Card className="border-cyan-500/30 bg-gradient-to-b from-cyan-950/40 via-slate-900 to-slate-900 shadow-2xl backdrop-blur-xl">
-            <CardHeader className="p-5 border-b border-slate-800 pb-3">
+          <Card className="border-transparent bg-white shadow-soft rounded-3xl overflow-hidden">
+            <CardHeader className="p-6 border-b border-gray-100 pb-4">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-                  <Shield className="h-3.5 w-3.5" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-primary flex items-center gap-1.5">
+                  <Shield className="h-4 w-4" strokeWidth={2.5} />
                   Active Staff Session Detected
                 </span>
-                <Badge className="bg-cyan-500/20 text-cyan-300 border-cyan-500/30 text-[10px]">
+                <Badge className="bg-gray-900 text-white border-none font-bold text-[10px] px-3 py-1">
                   {existingStaffSession.role}
                 </Badge>
               </div>
-              <CardTitle className="text-base font-bold text-white mt-1">
+              <CardTitle className="text-lg font-bold text-gray-900 mt-2 font-display">
                 Welcome back, {existingStaffSession.name}!
               </CardTitle>
-              <CardDescription className="text-xs text-slate-400">
+              <CardDescription className="text-sm text-gray-500 font-medium mt-1">
                 Logged in as {existingStaffSession.email} ({existingStaffSession.role}).
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-5 flex flex-col sm:flex-row items-center gap-3">
+            <CardContent className="p-6 flex flex-col sm:flex-row items-center gap-3 bg-gray-50/50">
               <Button
-                variant="gradient"
                 onClick={() => router.push(existingStaffSession.role === 'ADMIN' || existingStaffSession.role === 'SUPER_ADMIN' ? '/admin' : '/staff')}
-                className="w-full sm:flex-1 rounded-xl text-xs font-bold gap-2 h-10 shadow-md shadow-cyan-500/20"
+                className="w-full sm:flex-1 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold gap-2 h-11 shadow-sm transition-transform active:scale-95"
               >
-                <span>Enter Work Console</span>
-                <ArrowRight className="h-4 w-4" />
+                <span>Enter Workspace</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
               </Button>
               <Button
                 variant="outline"
                 onClick={handleLogout}
-                className="w-full sm:w-auto rounded-xl text-xs border-slate-700 text-slate-300 hover:bg-slate-800 h-10 gap-1.5"
+                className="w-full sm:w-auto rounded-full text-xs border-gray-200 text-gray-600 hover:bg-gray-100 h-11 gap-2 font-bold"
               >
-                <LogOut className="h-3.5 w-3.5 text-rose-400" />
+                <LogOut className="h-4 w-4 text-red-500" strokeWidth={2.5} />
                 <span>Sign Out</span>
               </Button>
             </CardContent>
@@ -272,63 +266,62 @@ export default function RootHomePage() {
         ) : null}
 
         {/* Main Authentication Card with Role Selector */}
-        <Card className="border-slate-800 bg-slate-900/90 shadow-2xl backdrop-blur-xl overflow-hidden">
+        <Card className="border-none bg-white shadow-soft rounded-3xl overflow-hidden">
           
           {/* Portal Switcher Tabs */}
-          <div className="grid grid-cols-2 p-1.5 bg-slate-950 border-b border-slate-800">
+          <div className="flex p-2 gap-2 bg-gray-50 border-b border-gray-100">
             <button
               type="button"
               onClick={() => setActivePortalTab('GUEST')}
-              className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
+              className={`flex-1 py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                 activePortalTab === 'GUEST'
-                  ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900/60'
+                  ? 'bg-white text-gray-900 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-900 hover:bg-gray-200/50'
               }`}
             >
-              <BedDouble className="h-4 w-4" />
-              <span>Guest In-Room Access</span>
+              <BedDouble className="h-4 w-4" strokeWidth={2} />
+              <span>Guest Login</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActivePortalTab('STAFF')}
-              className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
+              className={`flex-1 py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                 activePortalTab === 'STAFF'
-                  ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900/60'
+                  ? 'bg-white text-gray-900 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-900 hover:bg-gray-200/50'
               }`}
             >
-              <Shield className="h-4 w-4" />
-              <span>Staff &amp; Operations</span>
+              <Shield className="h-4 w-4" strokeWidth={2} />
+              <span>Staff Login</span>
             </button>
           </div>
 
           {/* TAB 1: GUEST IN-ROOM LOGIN */}
           {activePortalTab === 'GUEST' && (
-            <div className="p-5 sm:p-6 space-y-5 animate-in fade-in duration-300">
-              <div className="space-y-1">
-                <h2 className="text-base font-bold text-white font-display flex items-center gap-2">
-                  <Key className="h-4 w-4 text-emerald-400" />
-                  <span>In-Room Guest Sign-In</span>
+            <div className="p-6 sm:p-8 space-y-6 animate-in fade-in duration-300">
+              <div className="space-y-1.5 text-center">
+                <h2 className="text-xl font-bold text-gray-900 font-display">
+                  In-Room Guest Access
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-sm text-gray-500 font-medium">
                   Enter your assigned room number to access AI dining concierge, spa bookings, and room controls.
                 </p>
               </div>
 
               {guestError && (
-                <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                <div className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 text-sm font-medium flex items-center gap-2">
+                  <AlertCircle className="h-5 w-5 shrink-0" strokeWidth={2} />
                   <span>{guestError}</span>
                 </div>
               )}
 
               {/* In-House Demo Stay Quick Selectors */}
-              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+              <div className="p-4 rounded-3xl bg-[#F2EFE9]/50 border border-[#F2EFE9] space-y-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500 block px-1">
                   Active Checked-In Stays (1-Click Fill)
                 </span>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 gap-2">
                   {IN_HOUSE_GUEST_PRESETS.map((p) => (
                     <button
                       key={p.room}
@@ -337,73 +330,72 @@ export default function RootHomePage() {
                         setRoomNumber(p.room);
                         setGuestPhone(p.phone);
                       }}
-                      className={`p-2 rounded-xl text-left text-xs transition-all border ${
+                      className={`p-3 rounded-2xl text-left text-xs transition-all border ${
                         roomNumber === p.room
-                          ? 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300 font-bold'
-                          : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700'
+                          ? 'bg-primary/10 border-primary/20 text-gray-900 shadow-sm'
+                          : 'bg-white border-transparent text-gray-600 hover:border-gray-200'
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold">Room {p.room}</span>
-                        <span className="text-[9px] text-slate-500 font-mono">{p.phone.slice(-4)}</span>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-bold text-gray-900">Room {p.room}</span>
+                        <span className="text-[10px] text-gray-400 font-mono font-medium">{p.phone.slice(-4)}</span>
                       </div>
-                      <p className="text-[10px] text-slate-400 truncate">{p.name}</p>
+                      <p className="text-[11px] text-gray-500 font-medium truncate">{p.name}</p>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <form onSubmit={handleGuestLogin} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">Room Number</label>
+              <form onSubmit={handleGuestLogin} className="space-y-5 pt-2">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-gray-900 uppercase tracking-widest pl-1">Room Number</label>
                   <div className="relative">
-                    <BedDouble className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <BedDouble className="h-5 w-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" strokeWidth={1.5} />
                     <Input
                       type="text"
                       placeholder="e.g. 101, 102, 201"
                       value={roomNumber}
                       onChange={(e) => setRoomNumber(e.target.value)}
-                      className="pl-9 bg-slate-950 border-slate-800 text-white rounded-xl text-xs h-10 font-bold"
+                      className="pl-12 bg-[#F2EFE9] border-none text-gray-900 rounded-2xl h-14 font-bold text-sm focus-visible:ring-primary/50"
                       required
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">Registered Phone Number</label>
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-gray-900 uppercase tracking-widest pl-1">Registered Phone Number</label>
                   <div className="relative">
-                    <Phone className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <Phone className="h-5 w-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" strokeWidth={1.5} />
                     <Input
                       type="text"
                       placeholder="+91 98765 43210"
                       value={guestPhone}
                       onChange={(e) => setGuestPhone(e.target.value)}
-                      className="pl-9 bg-slate-950 border-slate-800 text-white rounded-xl text-xs h-10 font-mono"
+                      className="pl-12 bg-[#F2EFE9] border-none text-gray-900 rounded-2xl h-14 font-mono font-semibold text-sm focus-visible:ring-primary/50"
                     />
                   </div>
                 </div>
 
                 <Button
                   type="submit"
-                  variant="gradient"
                   disabled={guestSubmitting}
-                  className="w-full rounded-xl text-xs font-bold gap-2 h-11 shadow-lg shadow-emerald-500/20"
+                  className="w-full rounded-full bg-primary hover:bg-primary/90 text-white text-sm font-bold gap-2 h-14 shadow-[0_4px_14px_rgba(212,175,55,0.3)] transition-transform active:scale-95"
                 >
                   {guestSubmitting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
                     <>
-                      <span>Proceed to In-Room Verification</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <span>Proceed to Verification</span>
+                      <ArrowRight className="h-5 w-5" strokeWidth={2} />
                     </>
                   )}
                 </Button>
               </form>
 
-              <div className="pt-2 border-t border-slate-800 text-center">
-                <Link href="/r/scan" className="inline-flex items-center gap-2 text-xs text-emerald-400 hover:text-emerald-300 font-semibold transition-colors">
-                  <QrCode className="h-4 w-4" />
-                  <span>Scan Physical Room QR Code Placard</span>
+              <div className="pt-2 text-center">
+                <Link href="/r/scan" className="inline-flex items-center gap-2 text-xs text-primary hover:text-primary/80 font-bold transition-colors border-b border-primary/30 pb-0.5">
+                  <QrCode className="h-4 w-4" strokeWidth={2} />
+                  <span>Scan Physical Room QR Code</span>
                 </Link>
               </div>
             </div>
@@ -411,30 +403,29 @@ export default function RootHomePage() {
 
           {/* TAB 2: STAFF & ADMIN LOGIN */}
           {activePortalTab === 'STAFF' && (
-            <div className="p-5 sm:p-6 space-y-5 animate-in fade-in duration-300">
-              <div className="space-y-1">
-                <h2 className="text-base font-bold text-white font-display flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-emerald-400" />
-                  <span>Staff &amp; Operations Sign-In</span>
+            <div className="p-6 sm:p-8 space-y-6 animate-in fade-in duration-300">
+              <div className="space-y-1.5 text-center">
+                <h2 className="text-xl font-bold text-gray-900 font-display">
+                  Staff Sign-In
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Access Department Work Orders (Kanban) or Executive Command Center.
+                <p className="text-sm text-gray-500 font-medium">
+                  Access Department Work Orders or Executive Command Center.
                 </p>
               </div>
 
               {staffError && (
-                <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                <div className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 text-sm font-medium flex items-center gap-2">
+                  <AlertCircle className="h-5 w-5 shrink-0" strokeWidth={2} />
                   <span>{staffError}</span>
                 </div>
               )}
 
               {/* Demo Staff Accounts */}
-              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+              <div className="p-4 rounded-3xl bg-[#F2EFE9]/50 border border-[#F2EFE9] space-y-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500 block px-1">
                   1-Click Demo Staff Logins
                 </span>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 gap-2">
                   {STAFF_DEMO_PRESETS.map((p, idx) => (
                     <button
                       key={idx}
@@ -443,45 +434,45 @@ export default function RootHomePage() {
                         setStaffEmail(p.email);
                         setStaffPassword(p.pass);
                       }}
-                      className={`p-2 rounded-xl text-left text-xs transition-all border ${
+                      className={`p-3 rounded-2xl text-left text-xs transition-all border ${
                         staffEmail === p.email
-                          ? 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300 font-bold'
-                          : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700'
+                          ? 'bg-gray-900 border-gray-900 text-white shadow-sm'
+                          : 'bg-white border-transparent text-gray-600 hover:border-gray-200'
                       }`}
                     >
-                      <p className="font-semibold truncate">{p.label}</p>
-                      <p className="text-[9px] text-slate-400 truncate">{p.role}</p>
+                      <p className={`font-bold truncate ${staffEmail === p.email ? 'text-white' : 'text-gray-900'}`}>{p.label}</p>
+                      <p className={`text-[10px] truncate mt-0.5 font-medium ${staffEmail === p.email ? 'text-gray-400' : 'text-gray-500'}`}>{p.role}</p>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <form onSubmit={handleStaffLogin} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">Staff Email Address</label>
+              <form onSubmit={handleStaffLogin} className="space-y-5 pt-2">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-gray-900 uppercase tracking-widest pl-1">Staff Email Address</label>
                   <div className="relative">
-                    <User className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <User className="h-5 w-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" strokeWidth={1.5} />
                     <Input
                       type="email"
                       value={staffEmail}
                       onChange={(e) => setStaffEmail(e.target.value)}
                       placeholder="e.g. admin@resort.demo"
-                      className="pl-9 bg-slate-950 border-slate-800 text-white rounded-xl text-xs h-10"
+                      className="pl-12 bg-[#F2EFE9] border-none text-gray-900 rounded-2xl h-14 font-medium text-sm focus-visible:ring-gray-300"
                       required
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">Password</label>
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-gray-900 uppercase tracking-widest pl-1">Password</label>
                   <div className="relative">
-                    <Lock className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <Lock className="h-5 w-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" strokeWidth={1.5} />
                     <Input
                       type="password"
                       value={staffPassword}
                       onChange={(e) => setStaffPassword(e.target.value)}
                       placeholder="demo123"
-                      className="pl-9 bg-slate-950 border-slate-800 text-white rounded-xl text-xs h-10"
+                      className="pl-12 bg-[#F2EFE9] border-none text-gray-900 rounded-2xl h-14 font-medium text-sm focus-visible:ring-gray-300"
                       required
                     />
                   </div>
@@ -489,26 +480,22 @@ export default function RootHomePage() {
 
                 <Button
                   type="submit"
-                  variant="gradient"
                   disabled={staffLoading}
-                  className="w-full rounded-xl text-xs font-bold gap-2 h-11 shadow-lg shadow-emerald-500/20"
+                  className="w-full rounded-full bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold gap-2 h-14 shadow-md transition-transform active:scale-95"
                 >
                   {staffLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
                     <>
                       <span>Sign In to Staff Workspace</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="h-5 w-5" strokeWidth={2} />
                     </>
                   )}
                 </Button>
               </form>
 
-              <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
-                <span>Default Demo Password: <code className="text-slate-300 font-mono">demo123</code></span>
-                <Link href="/admin/login" className="text-emerald-400 hover:text-emerald-300">
-                  Direct Admin &rarr;
-                </Link>
+              <div className="pt-4 flex flex-col items-center justify-center text-xs text-gray-500 font-medium">
+                <span>Default Demo Password: <code className="text-gray-900 bg-gray-100 px-1.5 py-0.5 rounded-md font-mono font-bold">demo123</code></span>
               </div>
             </div>
           )}
@@ -516,7 +503,7 @@ export default function RootHomePage() {
         </Card>
 
         {/* Footer */}
-        <p className="text-center text-[11px] text-slate-500">
+        <p className="text-center text-[11px] text-gray-400 font-medium uppercase tracking-widest mt-6">
           Grand Paradise Resort &bull; Powered by Smart Resort 360 AI Operating System
         </p>
 

@@ -152,10 +152,10 @@ export default function RoomActivationPage() {
 
   if (loadingInfo) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-4 bg-slate-950 text-white">
+      <main className="min-h-screen flex items-center justify-center p-4 bg-[#F2EFE9] text-gray-900">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
-          <p className="text-sm font-medium text-slate-400">Verifying in-room credentials...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm font-medium text-gray-500">Verifying in-room credentials...</p>
         </div>
       </main>
     );
@@ -164,49 +164,46 @@ export default function RoomActivationPage() {
   const isSessionForCurrentRoom = existingSession && existingSession.stay?.roomNumber === roomData?.number;
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-slate-900 via-slate-850 to-slate-950 text-white relative overflow-hidden">
-      {/* Background Ambience */}
-      <div className="absolute top-1/4 -left-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full max-w-md relative z-10">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white shadow-xl shadow-emerald-500/20 mb-4 ring-8 ring-slate-800/60">
-            <Building2 className="h-8 w-8" />
+    <main className="min-h-screen flex items-center justify-center p-4 bg-[#F2EFE9] text-gray-900 relative overflow-hidden font-sans">
+      <div className="w-full max-w-md relative z-10 space-y-8">
+        
+        {/* Brand Header */}
+        <div className="text-center space-y-3">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#111111] to-[#2a241c] text-primary shadow-lg mb-2">
+            <Building2 className="h-8 w-8" strokeWidth={1.5} />
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight font-display">
+          <h1 className="text-3xl font-bold tracking-tight font-display text-gray-900">
             Grand Paradise Resort
           </h1>
           {roomData && (
             <div className="flex items-center justify-center gap-2 mt-2">
-              <Badge variant="outline" className="text-xs px-3 py-1 bg-slate-800/80 border-slate-700 text-emerald-400 font-mono font-semibold">
-                <Key className="h-3 w-3 mr-1.5 inline" /> Room {roomData.number} &bull; {roomData.type}
+              <Badge variant="outline" className="text-xs px-3 py-1 bg-white border-transparent shadow-sm text-primary font-bold tracking-widest">
+                <Key className="h-3 w-3 mr-1.5 inline" strokeWidth={2.5} /> ROOM {roomData.number} &bull; {roomData.type}
               </Badge>
             </div>
           )}
         </div>
 
         {isSessionForCurrentRoom ? (
-          <Card className="border-emerald-500/30 bg-gradient-to-b from-emerald-950/40 via-slate-900 to-slate-900 shadow-2xl backdrop-blur-xl">
-            <CardHeader className="text-center pb-3">
-              <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2">
-                <CheckCircle2 className="h-6 w-6" />
+          <Card className="border-transparent bg-white shadow-soft rounded-3xl overflow-hidden">
+            <CardHeader className="text-center pb-4 border-b border-gray-100">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-[#F2EFE9] text-primary flex items-center justify-center mb-3">
+                <CheckCircle2 className="h-6 w-6" strokeWidth={2.5} />
               </div>
-              <CardTitle className="text-lg text-white">
+              <CardTitle className="text-xl text-gray-900 font-display font-bold">
                 Active In-Room Session
               </CardTitle>
-              <CardDescription className="text-slate-300 text-xs mt-1">
-                You are currently authenticated in Room {roomData?.number} as <strong className="text-white">{existingSession.guest?.name || guestName}</strong>.
+              <CardDescription className="text-gray-500 font-medium text-sm mt-2">
+                You are currently authenticated in Room {roomData?.number} as <strong className="text-gray-900 font-bold">{existingSession.guest?.name || guestName}</strong>.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 p-5 pt-0">
+            <CardContent className="space-y-3 p-6 pt-5 bg-gray-50/50">
               <Button
-                variant="gradient"
                 onClick={() => router.push(`/guest?room=${encodeURIComponent(roomData?.number || roomCode)}`)}
-                className="w-full rounded-xl text-xs font-bold gap-2 h-10 shadow-md shadow-emerald-500/20"
+                className="w-full rounded-full bg-primary hover:bg-primary/90 text-white text-xs font-bold gap-2 h-12 shadow-[0_4px_14px_rgba(212,175,55,0.3)] transition-transform active:scale-95"
               >
                 <span>Enter Room {roomData?.number} Experience</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
               </Button>
               <Button
                 variant="outline"
@@ -215,45 +212,45 @@ export default function RoomActivationPage() {
                   setExistingSession(null);
                   await loadRoomInfo();
                 }}
-                className="w-full rounded-xl text-xs border-slate-700 text-slate-300 hover:bg-slate-800 h-10 gap-1.5"
+                className="w-full rounded-full text-xs border-gray-200 text-gray-600 hover:bg-gray-100 h-12 gap-2 font-bold"
               >
-                <LogOut className="h-3.5 w-3.5 text-rose-400" />
+                <LogOut className="h-4 w-4 text-red-500" strokeWidth={2.5} />
                 <span>Log Out Session</span>
               </Button>
             </CardContent>
           </Card>
         ) : hasActiveStay ? (
-          <Card className="border-slate-800 bg-slate-900/90 shadow-2xl backdrop-blur-xl">
-            <CardHeader className="text-center pb-3">
-              <CardTitle className="text-lg text-white">
-                In-Room Concierge Activation
+          <Card className="border-none bg-white shadow-soft rounded-3xl overflow-hidden">
+            <CardHeader className="text-center pb-4 border-b border-gray-100 bg-gray-50/50">
+              <CardTitle className="text-xl text-gray-900 font-display font-bold">
+                In-Room Activation
               </CardTitle>
-              <CardDescription className="text-slate-300 text-xs mt-1">
-                Welcome, <strong className="text-white font-semibold">{guestName}</strong>! We sent a 6-digit verification code to your registered mobile number:
+              <CardDescription className="text-gray-500 text-sm font-medium mt-2">
+                Welcome, <strong className="text-gray-900 font-bold">{guestName}</strong>! We sent a 6-digit verification code to your registered mobile number:
               </CardDescription>
-              <div className="mt-2 py-1.5 px-3 rounded-xl bg-slate-800/80 border border-slate-700 inline-block mx-auto font-mono text-emerald-400 text-sm font-semibold tracking-wider">
+              <div className="mt-3 py-2 px-4 rounded-full bg-[#F2EFE9] inline-block mx-auto font-mono text-gray-900 text-sm font-bold tracking-widest shadow-inner">
                 {maskedPhone}
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-5 p-6 pt-5">
               {error && (
-                <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs leading-relaxed flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                <div className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 text-sm font-medium flex items-center gap-2">
+                  <AlertCircle className="h-5 w-5 shrink-0" strokeWidth={2} />
                   <span>{error}</span>
                 </div>
               )}
 
               {resendMsg && (
-                <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-300 text-xs leading-relaxed flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <div className="p-4 rounded-2xl bg-green-50 border border-green-100 text-green-700 text-sm font-medium flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 shrink-0" strokeWidth={2} />
                   <span>{resendMsg}</span>
                 </div>
               )}
 
-              <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <form onSubmit={handleVerifyOtp} className="space-y-5">
+                <div className="space-y-3">
+                  <label className="text-xs font-bold uppercase tracking-widest text-gray-900 pl-1">
                     6-Digit Verification Code
                   </label>
                   <Input
@@ -264,51 +261,50 @@ export default function RoomActivationPage() {
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                     placeholder="••••••"
-                    className="text-center font-mono text-2xl tracking-[0.3em] rounded-xl bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-600 focus-visible:ring-emerald-500 h-14"
+                    className="text-center font-mono text-3xl tracking-[0.4em] rounded-2xl bg-[#F2EFE9] border-none text-gray-900 placeholder:text-gray-400 focus-visible:ring-primary/50 h-16 shadow-inner"
                     required
                     autoFocus
                   />
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                    <span>Enter SMS code received on your phone</span>
+                  <div className="flex items-center justify-between text-[11px] text-gray-500 font-medium pt-1 px-1">
+                    <span>Enter SMS code received</span>
                     <button
                       type="button"
                       onClick={handleResendOtp}
                       disabled={resendCooldown > 0}
-                      className={`text-xs ${
+                      className={`font-bold transition-colors ${
                         resendCooldown > 0
-                          ? 'text-slate-500 cursor-not-allowed'
-                          : 'text-emerald-400 hover:underline font-semibold'
+                          ? 'text-gray-400 cursor-not-allowed'
+                          : 'text-primary hover:text-primary/80'
                       }`}
                     >
                       {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend Code'}
                     </button>
                   </div>
-                  <div className="text-center pt-1">
+                  <div className="text-center pt-2">
                     <button
                       type="button"
                       onClick={() => setOtp('123456')}
-                      className="text-[10px] text-slate-500 hover:text-emerald-400 transition-colors"
+                      className="text-[10px] font-medium text-gray-500 hover:text-primary transition-colors"
                     >
-                      Testing locally without Twilio SMS? <span className="underline font-semibold text-emerald-400/90">Auto-fill Demo Code (123456)</span>
+                      Testing locally without Twilio SMS? <span className="underline font-bold text-primary">Auto-fill Demo Code (123456)</span>
                     </button>
                   </div>
                 </div>
 
                 <Button
                   type="submit"
-                  variant="gradient"
                   disabled={submitting || otp.length < 6}
-                  className="w-full h-12 text-sm font-semibold rounded-xl gap-2 shadow-lg shadow-emerald-500/20"
+                  className="w-full h-14 text-sm font-bold rounded-full bg-primary hover:bg-primary/90 text-white gap-2 shadow-[0_4px_14px_rgba(212,175,55,0.3)] transition-transform active:scale-95"
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Verifying &amp; Unlocking Room...
+                      <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2.5} />
+                      Verifying &amp; Unlocking...
                     </>
                   ) : (
                     <>
                       Unlock Room Concierge
-                      <CheckCircle2 className="h-4 w-4" />
+                      <CheckCircle2 className="h-5 w-5" strokeWidth={2.5} />
                     </>
                   )}
                 </Button>
@@ -318,36 +314,36 @@ export default function RoomActivationPage() {
                   variant="outline"
                   onClick={() => handleVerifyOtp(undefined, '123456')}
                   disabled={submitting}
-                  className="w-full h-10 text-xs font-semibold rounded-xl border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 gap-1.5"
+                  className="w-full h-12 text-xs font-bold rounded-full border-gray-200 text-gray-700 hover:bg-gray-50 gap-2 transition-transform active:scale-95"
                 >
-                  <span>⚡ 1-Click Fast Activate (Demo OTP 123456)</span>
+                  <span>⚡ 1-Click Fast Activate (Demo OTP)</span>
                 </Button>
               </form>
             </CardContent>
           </Card>
         ) : (
-          <Card className="border-slate-800 bg-slate-900/90 shadow-2xl backdrop-blur-xl text-center p-6 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-950/60 border border-amber-800/60 text-amber-400 flex items-center justify-center mx-auto">
-              <AlertCircle className="h-6 w-6" />
+          <Card className="border-none bg-white shadow-soft rounded-3xl overflow-hidden text-center p-8 space-y-5">
+            <div className="w-16 h-16 rounded-3xl bg-[#FFE8CC] border-none text-[#D97706] flex items-center justify-center mx-auto shadow-inner">
+              <AlertCircle className="h-8 w-8" strokeWidth={2.5} />
             </div>
-            <CardTitle className="text-lg text-white">Room Awaiting Check-In</CardTitle>
-            <CardDescription className="text-slate-400 text-xs leading-relaxed">
+            <CardTitle className="text-xl text-gray-900 font-display font-bold">Room Awaiting Check-In</CardTitle>
+            <CardDescription className="text-gray-500 text-sm font-medium leading-relaxed max-w-xs mx-auto">
               No active guest reservation is currently registered for Room {roomData?.number || roomCode}. If you have just arrived, please complete your check-in at the Front Desk reception to activate your in-room key.
             </CardDescription>
 
-            <div className="pt-4 flex flex-col gap-2">
+            <div className="pt-4 flex flex-col gap-3">
               <Button
                 variant="outline"
                 onClick={loadRoomInfo}
-                className="w-full border-slate-700 text-slate-200 rounded-xl text-xs gap-2"
+                className="w-full border-gray-200 text-gray-700 hover:bg-gray-50 rounded-full h-12 text-sm font-bold gap-2"
               >
-                <RefreshCw className="h-4 w-4" /> Refresh Check-In Status
+                <RefreshCw className="h-4 w-4" strokeWidth={2.5} /> Refresh Check-In Status
               </Button>
               <a
                 href="tel:+18007272347"
-                className="inline-flex items-center justify-center gap-2 text-xs text-slate-400 hover:text-emerald-400 py-2 transition-colors"
+                className="inline-flex items-center justify-center gap-2 text-xs font-bold text-primary hover:text-primary/80 py-2 transition-colors border-b border-primary/30 pb-0.5 mx-auto w-max"
               >
-                <PhoneCall className="h-3.5 w-3.5" /> Call Front Desk Reception
+                <PhoneCall className="h-4 w-4" strokeWidth={2.5} /> Call Front Desk
               </a>
             </div>
           </Card>

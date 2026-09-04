@@ -1,16 +1,17 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Playfair_Display } from 'next/font/google';
+import { Libre_Caslon_Text, Hanken_Grotesk } from 'next/font/google';
 import './globals.css';
 
-const inter = Inter({
+const caslon = Libre_Caslon_Text({
+  weight: ['400', '700'],
   subsets: ['latin'],
-  variable: '--font-inter',
+  variable: '--font-caslon',
   display: 'swap',
 });
 
-const playfair = Playfair_Display({
+const hanken = Hanken_Grotesk({
   subsets: ['latin'],
-  variable: '--font-display',
+  variable: '--font-hanken',
   display: 'swap',
 });
 
@@ -54,8 +55,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#166534' },
-    { media: '(prefers-color-scheme: dark)', color: '#166534' },
+    { media: '(prefers-color-scheme: light)', color: '#FAF8F5' },
+    { media: '(prefers-color-scheme: dark)', color: '#FAF8F5' },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -73,7 +74,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
-      <body className={`${inter.variable} ${playfair.variable} font-sans antialiased`}>
+      <body className={`${hanken.variable} ${caslon.variable} font-sans antialiased bg-background text-foreground selection:bg-primary/20 selection:text-primary`}>
         {children}
       </body>
     </html>

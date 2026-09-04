@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Bot, Sparkles, ClipboardList, Info } from 'lucide-react';
+import { Home, User, LayoutGrid, CheckCircle, Info } from 'lucide-react';
 import { cn } from '@/lib/utils/utils';
 import { useRoomParam } from '@/lib/utils/room';
 
@@ -16,15 +16,15 @@ export function GuestBottomNav() {
 
   const navItems = [
     { label: 'Home', href: '/guest', icon: Home },
-    { label: 'Concierge', href: '/guest/chat', icon: Bot },
-    { label: 'Services', href: '/guest/services', icon: Sparkles },
-    { label: 'Requests', href: '/guest/requests', icon: ClipboardList },
+    { label: 'Concierge', href: '/guest/chat', icon: User },
+    { label: 'Services', href: '/guest/services', icon: LayoutGrid },
+    { label: 'Requests', href: '/guest/requests', icon: CheckCircle },
     { label: 'Room', href: '/guest/room', icon: Info },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800 px-3 py-2 sm:px-6 shadow-lg shadow-slate-900/5">
-      <div className="max-w-md mx-auto flex items-center justify-around">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#FBFBF9] border-t border-gray-200 px-6 py-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.03)] rounded-t-2xl font-sans">
+      <div className="max-w-md mx-auto flex items-center justify-between">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
@@ -33,28 +33,27 @@ export function GuestBottomNav() {
             <Link
               key={item.href}
               href={getHref(item.href)}
-              className="flex flex-col items-center py-1 px-3 rounded-xl transition-all group"
+              className={cn(
+                "flex flex-col items-center gap-1.5 transition-colors relative pt-2 pb-1 w-[20%]",
+                isActive ? "text-primary" : "text-gray-400 hover:text-gray-500"
+              )}
             >
-              <div
-                className={cn(
-                  'p-2 rounded-2xl transition-all',
-                  isActive
-                    ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-500/25 scale-105'
-                    : 'text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                )}
-              >
-                <Icon className="h-5 w-5" />
-              </div>
-              <span
-                className={cn(
-                  'text-[10px] font-semibold mt-1 transition-colors',
-                  isActive
-                    ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                    : 'text-slate-500 dark:text-slate-400'
-                )}
-              >
+              <Icon 
+                className={cn("w-5 h-5")} 
+                strokeWidth={1.5}
+              />
+              
+              <span className={cn(
+                "text-[10px] capitalize tracking-wide", 
+                isActive ? "font-bold" : "font-medium"
+              )}>
                 {item.label}
               </span>
+
+              {/* Active Underline */}
+              {isActive && (
+                <div className="absolute -bottom-1 w-5 h-0.5 bg-primary rounded-full" />
+              )}
             </Link>
           );
         })}

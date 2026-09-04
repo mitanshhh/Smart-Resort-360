@@ -65,29 +65,29 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
-          <p className="text-sm font-medium text-slate-400">Loading your stay experience...</p>
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm font-medium tracking-wide text-secondary">Loading your stay experience...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-24 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-background pb-24 text-foreground flex flex-col">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-30 bg-surface/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-border/20 px-4 py-3 sm:px-6">
         <div className="max-w-md mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
-              <Sparkles className="h-4 w-4" />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-[12px] bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-sm">
+              <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-900 dark:text-white leading-none">
-                {sessionData?.resort?.name || 'Grand Paradise Resort'}
+              <p className="text-sm font-bold text-foreground leading-none">
+                Grand Paradise Resort
               </p>
-              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+              <p className="text-[11px] text-muted-foreground font-semibold uppercase tracking-widest mt-1">
                 Room {sessionData?.stay?.roomNumber || '101'}
               </p>
             </div>
@@ -96,7 +96,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
           <button
             onClick={handleLogout}
             title="Sign out of room"
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-2.5 rounded-[12px] text-secondary hover:text-foreground dark:hover:text-white hover:bg-surface-container dark:hover:bg-slate-800 transition-colors"
           >
             <LogOut className="h-4 w-4" />
           </button>

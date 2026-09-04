@@ -1,0 +1,369 @@
+<!DOCTYPE html><html lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Guest Home - Grand Paradise</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style data-purpose="typography">
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8F6F0; /* Warm off-white background */
+      color: #1A1A1A;
+    }
+    
+    h1, h2, h3, h4, h5, h6, .font-serif {
+      font-family: 'Cinzel', serif;
+    }
+  </style>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'gp-gold': '#D4AF37',
+            'gp-gold-light': '#F3E5AB',
+            'gp-dark': '#111111',
+            'gp-surface': '#FFFFFF',
+            'gp-surface-dark': '#1E1E1E',
+            'gp-bg': '#F8F6F0',
+            'status-progress': '#FFE8CC',
+            'status-progress-text': '#D97706',
+            'status-dispatched': '#D1FAE5',
+            'status-dispatched-text': '#059669',
+          },
+          borderRadius: {
+            'xl': '1rem',
+            '2xl': '1.5rem',
+            '3xl': '2rem',
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+            'dark': '0 10px 40px -10px rgba(0, 0, 0, 0.5)',
+          }
+        }
+      }
+    }
+  </script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&amp;family=Inter:wght@300;400;500;600;700&amp;display=swap" data-snapdom="injected-import"></head>
+<body class="antialiased pb-24">
+<!-- BEGIN: Hero Section -->
+<header class="relative w-full rounded-b-[2.5rem] overflow-hidden shadow-dark z-0 h-[600px]" data-purpose="hero-section">
+<!-- Background Image with Overlay -->
+<div class="absolute inset-0">
+<img alt="Luxury Resort Sunset" class="w-full h-full object-cover object-top" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB86mx-iHbmKDoiTOjHBLxkJ4FYWQG52Y8jc7kxh-Dy8v7T0tNxvaLD8zyi6PsxE6RiPthNnaEIt5Q2UNa6GYU3gv8d3VG3iGmpHBX8oXfTvOPRjyoro-e8T5voG95OIsie4KakdzbvYpX8jaEa5MkvkmQOtb5htFr9Xgdcs4lQnz8QQ2fpdbzt-ygx1funBIuyl0xezjGoTTA7MG4ssAzYK5vQVWeJ87_6HjfPZ8XyrawUcTKAXPrh_Q">
+<div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-gp-dark/95"></div>
+</div>
+<!-- Top Bar -->
+<div class="relative pt-12 px-6 flex justify-between items-start">
+<div class="flex items-center gap-3 text-white">
+<span class="font-serif text-3xl italic font-semibold text-gp-gold">GP</span>
+<div class="flex flex-col">
+<span class="text-xs tracking-[0.2em] uppercase font-semibold text-white/90">Grand Paradise</span>
+<span class="text-[10px] tracking-wider uppercase text-gp-gold">Room 101</span>
+</div>
+</div>
+<button aria-label="Notifications" class="relative p-2 text-white/90 hover:text-white">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="absolute top-2 right-2 w-2 h-2 bg-gp-gold rounded-full border border-gp-dark"></span>
+</button>
+</div>
+<!-- Greeting -->
+<div class="relative mt-8 px-6 text-white">
+<h1 class="text-2xl font-light text-white/90">Good Morning,</h1>
+<h2 class="font-serif text-6xl text-gp-gold mt-1 mb-2">John</h2>
+<p class="text-sm font-medium text-white/80">We're delighted to have you.</p>
+</div>
+<!-- Room Status Cards Container -->
+<div class="relative px-4 flex flex-col gap-3 mt-4 mb-8">
+<!-- Main Room Card -->
+<div class="bg-gp-surface-dark/60 backdrop-blur-md rounded-3xl p-5 flex justify-between items-center border border-white/10">
+<div>
+<h3 class="text-xl font-semibold text-white">Room 101</h3>
+<p class="text-sm text-white/60">Standard Room</p>
+</div>
+<div class="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full border border-white/5">
+<div class="w-2 h-2 bg-green-500 rounded-full"></div>
+<span class="text-xs font-medium text-white/90">Occupied</span>
+</div>
+</div>
+<!-- Secondary Info Cards -->
+<div class="grid grid-cols-2 gap-3">
+<!-- Check Out -->
+<div class="bg-gp-surface-dark/60 backdrop-blur-md rounded-2xl p-4 border border-white/10">
+<div class="flex justify-between items-start mb-2">
+<span class="text-[10px] tracking-wider uppercase text-gp-gold font-semibold">Check Out</span>
+<svg class="w-5 h-5 opacity-80" fill="none" stroke="#D4AF37" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<p class="text-lg font-semibold text-white">02 Aug 2026</p>
+<p class="text-xs text-white/60 mt-0.5">11:00 AM</p>
+</div>
+<!-- Guest WiFi -->
+<div class="bg-gp-surface-dark/60 backdrop-blur-md rounded-2xl p-4 border border-white/10">
+<div class="flex justify-between items-start mb-2">
+<span class="text-[10px] tracking-wider uppercase text-gp-gold font-semibold">Guest Wifi</span>
+<svg class="w-5 h-5 opacity-80" fill="none" stroke="#D4AF37" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<p class="text-base font-semibold text-white truncate">Paradise_Guest</p>
+<div class="flex items-center gap-1.5 mt-1">
+<svg class="w-3 h-3" fill="#22c55e" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+<path clip-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" fill-rule="evenodd"></path>
+</svg>
+<span class="text-xs text-white/60">Strong</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- END: Hero Section -->
+<!-- BEGIN: Main Content Area -->
+<main class="px-4 pt-6 pb-8 space-y-8 relative z-0"><div class="bg-gradient-to-r from-gp-dark to-[#2a241c] rounded-2xl p-4 flex items-center justify-between shadow-dark border border-gp-gold/20 relative z-50 shadow-xl mt-4"><div class="flex items-center gap-4"><div class="w-12 h-12 rounded-xl bg-gp-gold/20 flex items-center justify-center border border-gp-gold/30"><svg class="w-6 h-6" fill="none" stroke="#D4AF37" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" stroke-linecap="round" stroke-linejoin="round"></path></svg></div><div><h4 class="font-serif text-lg text-gp-gold font-medium">AI Digital Concierge</h4><p class="text-xs text-white/70">Your personal assistant 24/7</p></div></div><svg class="w-5 h-5 opacity-70" fill="none" stroke="#D4AF37" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+<!-- AI Concierge Prompt -->
+
+<!-- Active Service Orders -->
+<section>
+<div class="flex justify-between items-center mb-4 px-2">
+<h3 class="text-xs font-bold tracking-widest uppercase text-gray-800">Active Service Orders (4)</h3>
+<a class="text-xs font-semibold text-gp-gold flex items-center gap-1" href="#">
+          View All
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</a>
+</div>
+<div class="bg-white rounded-3xl p-2 shadow-soft flex flex-col gap-1">
+<!-- Order Item 1 -->
+<div class="flex items-center gap-4 p-3 rounded-2xl bg-gray-50/50">
+<img alt="Towels" class="w-14 h-14 rounded-xl object-cover border border-gray-100" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-SFpC6-gnlH0XWue1H1WrjhDINuvPlIi6dcZb5ZKSeBYyhDVkRy5IBXJm9OOohZM6baZt3R7DoyCg7CYhf0GRKak5VYRjpFTF8d1pu8AmrdbehvA3pesaT0EftEJlrhvby__2s_nPaJiXpd_M0_u4DBAJ_kl7-D3ZHL8GegYGQvjtCuNPulXsV5aXGJXjo7GzXWswXwoIEcF-xKDqqHG60Sqd0DChywo7RX8tWs3Y64hKammAB4TyhA">
+<div class="flex-1">
+<h4 class="text-sm font-bold text-gray-900">Extra Towels</h4>
+<p class="text-xs text-gray-500 font-medium">#SR-2508</p>
+</div>
+<div class="flex flex-col items-end gap-1">
+<span class="px-2 py-1 bg-status-progress text-status-progress-text text-[10px] font-bold rounded-md">In Progress</span>
+<span class="text-[10px] text-gray-400 font-medium">10:30 AM</span>
+</div>
+</div>
+<!-- Order Item 2 -->
+<div class="flex items-center gap-4 p-3 rounded-2xl bg-gray-50/50">
+<img alt="Room Service" class="w-14 h-14 rounded-xl object-cover border border-gray-100" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCecJyekFlBPucx9-0hc2BEqnLvqPhiyCjMxNWRLXUgl_18gljl3B7q-jVGUXlRJBBgAyQjt5jromcgBlGcWiv9_JxVHxRTLTYq-gFzJqUFTLlP-Lmk-sP1IYmTSc8hTHtyitab2gV1IDNxaCzgoB91wG-u2AI2Qj79uW6X8dhZQLSrcqJBjOBA3fg1wXcoRyX56pGiewqPwtcSaaYoF9F9vPvqltOUnLvPH_ABNG_3SbZZ978yyxYjIQ">
+<div class="flex-1">
+<h4 class="text-sm font-bold text-gray-900">Room Service</h4>
+<p class="text-xs text-gray-500 font-medium">#SR-2507</p>
+</div>
+<div class="flex flex-col items-end gap-1">
+<span class="px-2 py-1 bg-status-dispatched text-status-dispatched-text text-[10px] font-bold rounded-md">Dispatched</span>
+<span class="text-[10px] text-gray-400 font-medium">09:15 AM</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Scheduled Bookings -->
+<section>
+<div class="flex justify-between items-center mb-4 px-2">
+<h3 class="text-xs font-bold tracking-widest uppercase text-gray-800">Scheduled Bookings &amp; Itinerary</h3>
+<span class="text-xs font-semibold text-gp-gold">1 TOTAL</span>
+</div>
+<div class="bg-white rounded-3xl p-4 shadow-soft flex gap-4">
+<div class="w-14 h-14 rounded-2xl bg-[#F8F4E6] flex items-center justify-center shrink-0">
+<svg class="w-6 h-6" fill="none" stroke="#92723A" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-1">
+<p class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Today • 03 Aug 2026 • 02:00 PM</p>
+<span class="px-1.5 py-0.5 bg-[#F3E5AB] text-[#92723A] text-[8px] font-bold uppercase rounded">Airport Pickup</span>
+</div>
+<h4 class="text-base font-bold text-gray-900 leading-tight">Transfer</h4>
+<p class="text-sm text-gray-600 mt-1 leading-snug">Need a transfer rental for tomorrow morning</p>
+<div class="text-right mt-2">
+<span class="text-[10px] text-gray-400 uppercase font-medium">Book ID: BK-3214</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Quick Room Requests -->
+<section>
+<h3 class="text-xs font-bold tracking-widest uppercase text-gray-800 mb-4 px-2">Quick Room Requests</h3>
+<div class="grid grid-cols-2 gap-3">
+<!-- Request 1 -->
+<button class="bg-white rounded-2xl p-4 flex items-center justify-between shadow-soft border border-transparent hover:border-gp-gold/30 text-left transition-colors">
+<div class="flex items-center gap-3">
+<svg class="w-6 h-6" fill="none" stroke="#92723A" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M16.5 4.20l-4.5 4.5m0 0l-4.5-4.5m4.5 4.5V1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<div>
+<h4 class="text-sm font-bold text-gray-900">Extra Towels</h4>
+<p class="text-[10px] text-gray-500">Amenities</p>
+</div>
+</div>
+<svg class="w-4 h-4" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Request 2 -->
+<button class="bg-white rounded-2xl p-4 flex items-center justify-between shadow-soft border border-transparent hover:border-gp-gold/30 text-left transition-colors">
+<div class="flex items-center gap-3">
+<svg class="w-6 h-6" fill="none" stroke="#92723A" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<div>
+<h4 class="text-sm font-bold text-gray-900">Clean Room</h4>
+<p class="text-[10px] text-gray-500">Housekeeping</p>
+</div>
+</div>
+<svg class="w-4 h-4" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Request 3 -->
+<button class="bg-white rounded-2xl p-4 flex items-center justify-between shadow-soft border border-transparent hover:border-gp-gold/30 text-left transition-colors">
+<div class="flex items-center gap-3">
+<svg class="w-6 h-6" fill="none" stroke="#92723A" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<div>
+<h4 class="text-sm font-bold text-gray-900">Room Service</h4>
+<p class="text-[10px] text-gray-500">Food &amp; Beverages</p>
+</div>
+</div>
+<svg class="w-4 h-4" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Request 4 -->
+<button class="bg-white rounded-2xl p-4 flex items-center justify-between shadow-soft border border-transparent hover:border-gp-gold/30 text-left transition-colors">
+<div class="flex items-center gap-3">
+<svg class="w-6 h-6" fill="none" stroke="#92723A" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<div>
+<h4 class="text-sm font-bold text-gray-900">Maintenance</h4>
+<p class="text-[10px] text-gray-500">Fix or repair</p>
+</div>
+</div>
+<svg class="w-4 h-4" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+</section>
+<!-- Experiences & Dining -->
+<section>
+<h3 class="text-xs font-bold tracking-widest uppercase text-gray-800 mb-4 px-2">Experiences &amp; Dining</h3>
+<div class="bg-white rounded-3xl p-2 shadow-soft flex flex-col gap-1">
+<!-- Experience Item 1 -->
+<a class="flex items-center gap-4 p-2 rounded-2xl hover:bg-gray-50 transition-colors" href="#">
+<img alt="In-Room Dining" class="w-16 h-12 rounded-xl object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDWyZhmonno9sn3luJpI79fD3NLRfe_qoOumH6HEQEsBWMp1Sm_t4-u-bodv_l2g3xTjRuNagOo0n_sN38GH_ebqIDa9e_ZKjWDFo4whlWBI_BukiOtbEYee_taMbhfG9uv52YfTNHdVT7tva1RlGIGkQvAQmmDn84_Mo1C-KcCKk7DPwczVBATc2xWBg0FoekL61K_vrE_kBAozW9HThp0pPNhOCOyoop95XYORihyLP8GCjGLcHsr-Q">
+<div class="flex-1">
+<h4 class="text-sm font-bold text-gray-900">Gourmet In-Room Dining</h4>
+<p class="text-[10px] text-gray-500 mt-0.5">Curated dining, delivered to you</p>
+</div>
+<svg class="w-4 h-4 mr-2" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</a>
+<!-- Experience Item 2 -->
+<a class="flex items-center gap-4 p-2 rounded-2xl hover:bg-gray-50 transition-colors" href="#">
+<img alt="Travel Desk" class="w-16 h-12 rounded-xl object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDLwDUEu29eVrQWPw0tOmtbHaDT96RXQZIhrKODu6HA3DLYhFCbs6Gg01y0-SzHcd3FhtISCcxuzrj5OUBV2GJGRsRkYfFGFuDFxdxsPuAxQkHG9-6KfsFVA6ZFsxTyinUxuDfAnZE4mikfy9VmxpxaieXPSDTzHXtYYdHzAFz-d4NrSc4lGUJigYBROVCK9-xRmAhRcAidss5nZvpRLbY_brJ6b5_Myj_x45t5phDb6Mb1ZKWqMZhHPw">
+<div class="flex-1">
+<h4 class="text-sm font-bold text-gray-900">Travel Desk &amp; Transport</h4>
+<p class="text-[10px] text-gray-500 mt-0.5">Airport transfers, city tours &amp; more</p>
+</div>
+<svg class="w-4 h-4 mr-2" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</a>
+<!-- Experience Item 3 -->
+<a class="flex items-center gap-4 p-2 rounded-2xl hover:bg-gray-50 transition-colors" href="#">
+<img alt="Pool" class="w-16 h-12 rounded-xl object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDH7wspwR7j0BgI0e8LmGcXE_hPh4B_h3ff-bQegl6wzW09nDioimSVTs8S69Oa0Zm-Kn11BzvF-gOANUQx5_qLeSzTwdC9hkZtGoC9DeGUrJlGi2oIG83cwjcprowWNOTm_6gi3RHzRXuKqapkurc44u7xHm-OgtkGkYSB3skopvct24imFlqfLQOj0cBrnhWCz0OZ53sLj56cnnQNVfUpLyfhUbbcR9OHbjqUiJkVvwYVwXhX4NcncQ">
+<div class="flex-1">
+<h4 class="text-sm font-bold text-gray-900">Infinity Pool &amp; Cabana</h4>
+<p class="text-[10px] text-gray-500 mt-0.5">Open daily • 6:00 AM – 7:00 PM</p>
+</div>
+<span class="text-[10px] font-bold text-green-600 uppercase">Open Now</span>
+<svg class="w-4 h-4 mr-2" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</a>
+<!-- Experience Item 4 -->
+<a class="flex items-center gap-4 p-2 rounded-2xl hover:bg-gray-50 transition-colors" href="#">
+<img alt="Cafe" class="w-16 h-12 rounded-xl object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBaaEH9ky1Wh76WeSNFk1Fq1y_vKLATBLnCPzXFW3GiIT2RsVzPSVK3kd5SeT3_tzB_RiWVZu4vK2xUAQ-tBmXbNyuTOzKweI6rq7WaLp62q73l-gxXVxHPMuKA3ZF3EgJRiNhh3trgKAKKuOqg-rOZuiOq0xQIB6WVwH6ZjQ_27dnH_DVY8-wQJLCmTs-gE6TGiSQ-1Gqi4Pz4S9DD44Iog0LVFpnRMJLXbWjzan-ZuzEACCMPbRpb6g">
+<div class="flex-1">
+<h4 class="text-sm font-bold text-gray-900">Sunrise Café &amp; Bakery</h4>
+<p class="text-[10px] text-gray-500 mt-0.5">Breakfast open • 7:00 AM – 10:30 AM</p>
+</div>
+<span class="text-[10px] font-bold text-gp-gold uppercase">View Menu</span>
+<svg class="w-4 h-4 mr-2" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</a>
+</div>
+</section>
+</main>
+<!-- END: Main Content Area -->
+<!-- BEGIN: Bottom Navigation -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-3 pb-8 z-50 rounded-t-3xl shadow-[0_-4px_20px_rgba(0,0,0,0.05)]" data-purpose="bottom-navigation">
+<ul class="flex justify-between items-center">
+<!-- Home (Active) -->
+<li class="">
+<a class="flex flex-col items-center gap-1 text-gp-gold" href="#">
+<div class="w-12 h-12 bg-gp-gold-light/30 rounded-full flex items-center justify-center">
+<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M11.47 3.841a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.061l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 1 0 1.061 1.06l8.69-8.689Z"></path>
+<path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"></path>
+</svg>
+</div>
+<span class="text-[10px] font-bold">Home</span>
+<div class="w-4 h-0.5 bg-gp-gold rounded-full mt-0.5"></div>
+</a>
+</li>
+<!-- Concierge -->
+<li class="">
+<a class="flex flex-col items-center gap-1 text-gray-400 hover:text-gray-600" href="#">
+<svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10px] font-semibold">Concierge</span>
+</a>
+</li>
+<!-- Services -->
+<li class="">
+<a class="flex flex-col items-center gap-1 text-gray-400 hover:text-gray-600" href="#">
+<svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10px] font-semibold">Services</span>
+</a>
+</li>
+<!-- Requests -->
+<li class="">
+<a class="flex flex-col items-center gap-1 text-gray-400 hover:text-gray-600" href="#">
+<svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0 1 18 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375m-8.25-3 1.5 1.5 3-3.75" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10px] font-semibold">Requests</span>
+</a>
+</li>
+<!-- Room -->
+<li class="">
+<a class="flex flex-col items-center gap-1 text-gray-400 hover:text-gray-600" href="#">
+<svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.25 21v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21m0 0h4.5V3.545M12.75 21h7.5V10.75M2.25 21h1.5m18 0h-18M2.25 9l4.5-1.636M18.75 3l-1.5.545m0 6.205 3 1m1.5.5-1.5-.5M6.75 7.364V3h-3v18m3-13.636 10.5-3.819" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10px] font-semibold">Room</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- END: Bottom Navigation -->
+
+
+</body></html>

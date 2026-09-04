@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { timeAgo } from '@/lib/utils/utils';
+import { cn } from '@/lib/utils/utils';
 import type { ServiceRequestItem } from '@/types';
 import { useRoomParam } from '@/lib/utils/room';
 
@@ -88,32 +89,32 @@ export default function GuestRequestsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white font-display">
+          <h1 className="text-2xl font-bold text-gray-900 font-display">
             My Service Requests
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Track and manage your room requests in real time.
+          <p className="text-sm text-gray-500 mt-1 font-medium">
+            Track and manage your room requests.
           </p>
         </div>
 
         <Link href="/guest/services">
-          <Button variant="gradient" size="sm" className="rounded-xl gap-1 text-xs shadow-md shadow-emerald-600/20">
-            <Plus className="h-3.5 w-3.5" />
+          <button className="flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-bold rounded-full shadow-[0_4px_14px_rgba(212,175,55,0.3)] hover:scale-[1.02] active:scale-95 transition-all">
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
             New
-          </Button>
+          </button>
         </Link>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 w-fit">
+      <div className="flex items-center gap-2 p-1 rounded-2xl bg-[#EBE7DF]/50 w-fit">
         {(['ALL', 'ACTIVE', 'COMPLETED'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setFilter(tab)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${
               filter === tab
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-500 hover:text-gray-900'
             }`}
           >
             {tab}
@@ -122,49 +123,49 @@ export default function GuestRequestsPage() {
       </div>
 
       {/* Requests List */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         {filteredRequests.map((req) => (
           <div
             key={req.id}
-            className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3"
+            className="bg-white rounded-3xl p-4 shadow-soft flex flex-col gap-3 transition-transform hover:scale-[1.01]"
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#F2EFE9] flex items-center justify-center text-primary shadow-inner">
                   {getIcon(req.type)}
                 </div>
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                <span className="text-xs font-bold text-gray-900 uppercase tracking-widest">
                   {req.type.replace('_', ' ')}
                 </span>
               </div>
 
-              <Badge
-                variant={
+              <span
+                className={cn(
+                  "px-2 py-1 text-[10px] font-bold rounded-md uppercase tracking-wider",
                   req.status === 'COMPLETED'
-                    ? 'success'
+                    ? "bg-primary/20 text-primary"
                     : req.status === 'PENDING'
-                    ? 'warning'
+                    ? "bg-[#F2EFE9] text-gray-600"
                     : req.status === 'CANCELLED'
-                    ? 'destructive'
-                    : 'info'
-                }
-                className="text-[10px] uppercase font-bold"
+                    ? "bg-red-100 text-red-600"
+                    : "bg-[#FFE8CC] text-[#D97706]"
+                )}
               >
                 {req.status.replace('_', ' ')}
-              </Badge>
+              </span>
             </div>
 
-            <p className="text-xs text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
+            <p className="text-sm text-gray-600 font-medium leading-relaxed px-1">
               {req.description}
             </p>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <span>{timeAgo(req.createdAt)}</span>
+            <div className="flex items-center justify-between text-[11px] text-gray-400 pt-3 border-t border-gray-100 px-1">
+              <span className="font-medium">{timeAgo(req.createdAt)}</span>
 
               {req.status === 'PENDING' && (
                 <button
                   onClick={() => handleCancel(req.id)}
-                  className="text-rose-500 hover:text-rose-600 font-medium text-[11px] hover:underline"
+                  className="text-red-500 hover:text-red-700 font-bold uppercase tracking-wider transition-colors"
                 >
                   Cancel Request
                 </button>
@@ -174,14 +175,14 @@ export default function GuestRequestsPage() {
         ))}
 
         {filteredRequests.length === 0 && !loading && (
-          <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
-            <ClipboardList className="h-10 w-10 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">No requests found</p>
-            <p className="text-xs text-slate-400 mt-1 mb-4">You haven't made any requests in this category yet.</p>
+          <div className="text-center py-16 bg-white rounded-3xl border border-gray-100 shadow-soft p-6">
+            <ClipboardList className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-[15px] font-bold text-gray-900">No requests found</p>
+            <p className="text-xs text-gray-500 mt-1 mb-6 font-medium">You haven't made any requests in this category yet.</p>
             <Link href="/guest/services">
-              <Button variant="gradient" size="sm" className="rounded-xl">
+              <button className="px-6 py-2.5 bg-[#F2EFE9] text-gray-800 text-xs font-bold rounded-full hover:bg-primary hover:text-white transition-colors">
                 Browse Services
-              </Button>
+              </button>
             </Link>
           </div>
         )}
