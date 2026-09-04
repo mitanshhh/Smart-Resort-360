@@ -27,78 +27,26 @@ def parse_datetime(dt_str: Any) -> datetime:
         return datetime.now()
 
 def migrate_and_cleanup_legacy_pascal_tables(db: Session):
-    table_mappings = [
-        ('"User"', 'user'),
-        ('"StaffProfile"', 'staffprofile'),
-        ('"Guest"', 'guest'),
-        ('"Room"', 'room'),
-        ('"Booking"', 'booking'),
-        ('"Stay"', 'stay'),
-        ('"GuestSession"', 'guestsession'),
-        ('"ServiceRequest"', 'servicerequest'),
-        ('"ChatConversation"', 'chatconversation'),
-        ('"ChatMessage"', 'chatmessage'),
-        ('"AuditLog"', 'auditlog'),
-        ('"ResortSettings"', 'resortsettings'),
-        ('"InventoryItem"', 'inventoryitem'),
-        ('"ModelTrainingLog"', 'modeltraininglog'),
-        ('"RevenueRateSnapshot"', 'revenueratesnapshot'),
-        ('"StaffShiftSchedule"', 'staffshiftschedule'),
-        ('"UserSession"', 'usersession'),
-        ('"users"', 'user'),
-        ('"conversations"', 'chatconversation'),
-        ('"messages"', 'chatmessage'),
-    ]
-
-
-    for pascal_tbl, lower_tbl in table_mappings:
-        try:
-            check_res = db.exec(text(f"SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = '{pascal_tbl.replace('\"', '')}');")).first()
-            exists = check_res[0] if check_res else False
-            if exists:
-                print(f"Migrating data from legacy table {pascal_tbl} to {lower_tbl}...")
-                try:
-                    db.exec(text(f"INSERT INTO {lower_tbl} SELECT * FROM {pascal_tbl} ON CONFLICT DO NOTHING;"))
-                    db.commit()
-                except Exception as e:
-                    print(f"Data copy note for {pascal_tbl} -> {lower_tbl}: {e}")
-                    db.rollback()
-                
-                print(f"Dropping legacy redundant table {pascal_tbl}...")
-                try:
-                    db.exec(text(f"DROP TABLE IF EXISTS {pascal_tbl} CASCADE;"))
-                    db.commit()
-                except Exception as e:
-                    print(f"Drop note for {pascal_tbl}: {e}")
-                    db.rollback()
-        except Exception as ex:
-            db.rollback()
+    pass
 
 def seed_database():
     print("Creating SQLModel database tables...")
     SQLModel.metadata.create_all(engine)
     print("Tables initialized.")
 
-    with Session(engine) as db:
-        migrate_and_cleanup_legacy_pascal_tables(db)
-
-    # Locate resort_db.json
-    db_json_path = os.path.join(os.path.dirname(__file__), "..", "data", "resort_db.json")
-    if not os.path.exists(db_json_path):
-        db_json_path = os.path.join(os.path.dirname(__file__), "data", "resort_db.json")
-
-    data: Dict[str, Any] = {}
-    if os.path.exists(db_json_path):
-        with open(db_json_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            print(f"Loaded seed dataset from {db_json_path}")
-    else:
-        print("Notice: resort_db.json not found, using programmatic defaults.")
-
     hashed_password = get_password_hash("demo123")
 
     with Session(engine) as db:
-        # 1. Seed Users / Demo Staff
+        # 1. Safe Child Deletion for Clean Reseeding
+        child_tables = ["chatmessage", "chatconversation", "servicerequest", "guestsession", "stay", "booking", "guest"]
+        for tbl in child_tables:
+            try:
+                db.exec(text(f"DELETE FROM {tbl}"))
+                db.commit()
+            except Exception as e:
+                db.rollback()
+
+        # 2. Seed Users / Demo Staff
         existing_users = db.exec(select(User)).all()
         if not existing_users:
             print("Seeding Users...")
@@ -113,7 +61,7 @@ def seed_database():
                 db.add(u)
             db.commit()
 
-        # 2. Seed Resort Settings
+        # 3. Seed Resort Settings
         existing_settings = db.exec(select(ResortSettings)).first()
         if not existing_settings:
             print("Seeding ResortSettings...")
@@ -130,41 +78,35 @@ def seed_database():
             db.add(settings)
             db.commit()
 
-        # 3. Seed Rooms
-        existing_rooms = db.exec(select(Room)).all()
-        if not existing_rooms and data.get("rooms"):
-            print("Seeding Rooms...")
-            for r in data["rooms"]:
-                r_type_str = r.get("type", "STANDARD").upper()
-                r_type_enum = RoomType[r_type_str] if r_type_str in RoomType.__members__ else RoomType.STANDARD
-                r_status_str = r.get("status", "AVAILABLE").upper()
-                r_status_enum = RoomStatus[r_status_str] if r_status_str in RoomStatus.__members__ else RoomStatus.AVAILABLE
+        # 4. Seed Rooms
+        default_rooms = [
+            {"id": "room_101", "number": "101", "floor": 1, "type": RoomType.STANDARD, "basePrice": 9800.0, "status": RoomStatus.OCCUPIED},
+            {"id": "room_102", "number": "102", "floor": 1, "type": RoomType.STANDARD, "basePrice": 9800.0, "status": RoomStatus.AVAILABLE},
+            {"id": "room_103", "number": "103", "floor": 1, "type": RoomType.DELUXE, "basePrice": 17400.0, "status": RoomStatus.OCCUPIED},
+            {"id": "room_104", "number": "104", "floor": 1, "type": RoomType.DELUXE, "basePrice": 17400.0, "status": RoomStatus.OCCUPIED},
+            {"id": "room_105", "number": "105", "floor": 1, "type": RoomType.DELUXE, "basePrice": 17400.0, "status": RoomStatus.OCCUPIED},
+            {"id": "room_201", "number": "201", "floor": 2, "type": RoomType.SUITE, "basePrice": 31400.0, "status": RoomStatus.AVAILABLE},
+            {"id": "room_202", "number": "202", "floor": 2, "type": RoomType.PRESIDENTIAL, "basePrice": 63000.0, "status": RoomStatus.OCCUPIED},
+            {"id": "room_301", "number": "301", "floor": 3, "type": RoomType.VILLA, "basePrice": 101600.0, "status": RoomStatus.OCCUPIED},
+        ]
 
-                room_obj = Room(
-                    id=r["id"],
-                    number=r["number"],
-                    floor=r.get("floor", 1),
-                    type=r_type_enum,
-                    capacity=r.get("capacity", 2),
-                    amenities=r.get("amenities", ["wifi", "tv", "ac"]),
-                    basePrice=r.get("basePrice", 9800.0),
-                    currency=r.get("currency", "INR"),
-                    qrIdentifier=r.get("qrIdentifier", f"qr_{r['number']}"),
-                    qrCodeUrl=r.get("qrCodeUrl", f"/r/{r['number']}"),
-                    status=r_status_enum,
-                    description=r.get("description", "Luxury Ocean View Room")
-                )
-                db.add(room_obj)
-            db.commit()
-
-        # 4. Safe Child Cascade Deletion for Clean Reseeding
-        child_tables = ["chatmessage", "chatconversation", "servicerequest", "guestsession", "stay", "booking", "guest"]
-        for tbl in child_tables:
-            try:
-                db.exec(text(f"DELETE FROM {tbl}"))
-                db.commit()
-            except Exception as e:
-                db.rollback()
+        for dr in default_rooms:
+            r_obj = Room(
+                id=dr["id"],
+                number=dr["number"],
+                floor=dr["floor"],
+                type=dr["type"],
+                capacity=2,
+                amenities=["wifi", "tv", "ac", "ocean_view"],
+                basePrice=dr["basePrice"],
+                currency="INR",
+                qrIdentifier=f"qr_{dr['number']}",
+                qrCodeUrl=f"/r/{dr['number']}",
+                status=dr["status"],
+                description="Luxury Ocean View Villa & Suite"
+            )
+            db.merge(r_obj)
+        db.commit()
 
 
         full_guests = [
@@ -299,30 +241,27 @@ def seed_database():
 
 
         # 7. Seed Service Requests
-        existing_requests = db.exec(select(ServiceRequest)).all()
-        if not existing_requests and data.get("requests"):
-            print("Seeding Service Requests...")
-            for req in data["requests"]:
-                req_type_str = req.get("type", "HOUSEKEEPING").upper()
-                req_type_enum = ServiceRequestType[req_type_str] if req_type_str in ServiceRequestType.__members__ else ServiceRequestType.HOUSEKEEPING
-                priority_str = req.get("priority", "NORMAL").upper()
-                priority_enum = Priority[priority_str] if priority_str in Priority.__members__ else Priority.NORMAL
-                status_str = req.get("status", "PENDING").upper()
-                status_enum = ServiceRequestStatus[status_str] if status_str in ServiceRequestStatus.__members__ else ServiceRequestStatus.PENDING
-
-                sr_obj = ServiceRequest(
-                    id=req["id"],
-                    stayId=req.get("stayId", "sty_101"),
-                    roomId=req.get("roomId", "room_101"),
-                    guestId=req.get("guestId", "gst_101"),
-                    type=req_type_enum,
-                    description=req.get("description", req.get("title", "Service Request")),
-                    priority=priority_enum,
-                    status=status_enum,
-                    createdAt=parse_datetime(req.get("createdAt"))
-                )
-                db.add(sr_obj)
-            db.commit()
+        demo_requests = [
+            {"id": "req_101", "stayId": "sty_101", "roomId": "room_101", "guestId": "gst_106", "type": ServiceRequestType.HOUSEKEEPING, "description": "Extra plush bath towels and pillow toppers", "priority": Priority.HIGH, "status": ServiceRequestStatus.PENDING},
+            {"id": "req_102", "stayId": "sty_103", "roomId": "room_103", "guestId": "gst_101", "type": ServiceRequestType.ROOM_SERVICE, "description": "In-room breakfast: Sparkling Mimosas & Avocado Toast for 2", "priority": Priority.NORMAL, "status": ServiceRequestStatus.IN_PROGRESS},
+            {"id": "req_103", "stayId": "sty_104", "roomId": "room_104", "guestId": "gst_102", "type": ServiceRequestType.MAINTENANCE, "description": "Adjust balcony slider door lock", "priority": Priority.LOW, "status": ServiceRequestStatus.PENDING},
+            {"id": "req_104", "stayId": "sty_105", "roomId": "room_105", "guestId": "gst_105", "type": ServiceRequestType.RECEPTION, "description": "Sunset catamaran cruise booking for 2 guests", "priority": Priority.HIGH, "status": ServiceRequestStatus.COMPLETED},
+            {"id": "req_105", "stayId": "sty_202", "roomId": "room_202", "guestId": "gst_201", "type": ServiceRequestType.HOUSEKEEPING, "description": "Turn-down service with lavender aromatherapy oils", "priority": Priority.NORMAL, "status": ServiceRequestStatus.IN_PROGRESS},
+        ]
+        for req in demo_requests:
+            sr_obj = ServiceRequest(
+                id=req["id"],
+                stayId=req["stayId"],
+                roomId=req["roomId"],
+                guestId=req["guestId"],
+                type=req["type"],
+                description=req["description"],
+                priority=req["priority"],
+                status=req["status"],
+                createdAt=now - timedelta(minutes=15 * int(req["id"][-1]))
+            )
+            db.merge(sr_obj)
+        db.commit()
 
         # 8. Seed Revenue Historical Rate Snapshots
         existing_rates = db.exec(select(RevenueRateSnapshot)).all()

@@ -22,8 +22,8 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogHeader, DialogTitle, DialogContent, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import QRCode from 'qrcode';
 
-export default function AdminRoomsPage(_props?: any) {
-  const hideHeader = false;
+export default function AdminRoomsPage(props?: { hideHeader?: boolean }) {
+  const hideHeader = props?.hideHeader ?? false;
   const [rooms, setRooms] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [statusFilter, setStatusFilter] = React.useState('ALL');

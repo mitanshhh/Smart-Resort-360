@@ -299,7 +299,7 @@ export function ChatInterface() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-140px)] max-w-6xl mx-auto rounded-3xl bg-white shadow-soft overflow-hidden font-sans border border-transparent">
+    <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-170px)] max-w-6xl mx-auto rounded-3xl bg-white shadow-soft overflow-hidden font-sans border border-transparent">
       {/* ChatGPT-Style Sidebar */}
       <div
         className={cn(

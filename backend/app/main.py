@@ -10,8 +10,10 @@ from app.api.routes_admin import router as admin_router
 from app.api.routes_chat import router as chat_router
 from app.api.routes_health import router as health_router
 from app.api.routes_guest_journey import router as guest_journey_router
+from app.api.routes_revenue import router as revenue_router
+from app.api.routes_staff_schedule import router as staff_schedule_router
 
-app = FastAPI(title="Smart Resort 360 Backend", version="1.0.0")
+app = FastAPI(title="Smart Resort 360 Backend", version="2.0.1")
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
@@ -30,7 +32,8 @@ app.include_router(admin_router, prefix="/api/admin", tags=["admin"])
 app.include_router(chat_router, prefix="/api/chat", tags=["chat"])
 app.include_router(health_router, prefix="/api/health", tags=["health"])
 app.include_router(guest_journey_router, prefix="/api/v1/guest-journey", tags=["guest-journey"])
-
+app.include_router(revenue_router, prefix="/api/revenue", tags=["revenue"])
+app.include_router(staff_schedule_router, prefix="/api/staff-schedule", tags=["staff-schedule"])
 
 from seed import seed_database
 
@@ -43,6 +46,4 @@ def on_startup():
 
 @app.get("/")
 async def root():
-    return {"message": "Smart Resort 360 API is running with seeded database."}
-
-
+    return {"message": "Smart Resort 360 API v2 is running with seeded database."}

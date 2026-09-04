@@ -16,8 +16,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { timeAgo, formatDate } from '@/lib/utils/utils';
 
-export default function AdminSessionsPage(_props?: any) {
-  const hideHeader = false;
+export default function AdminSessionsPage(props?: { hideHeader?: boolean }) {
+  const hideHeader = props?.hideHeader ?? false;
   const [sessions, setSessions] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [notice, setNotice] = React.useState<string | null>(null);

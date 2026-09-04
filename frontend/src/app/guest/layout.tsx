@@ -105,7 +105,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
 
       {/* Main Page Content */}
       <GuestNotificationToast />
-      <main className={cn("flex-1 w-full mx-auto p-2 sm:p-4", pathname === '/guest/chat' ? 'max-w-6xl' : 'max-w-md')}>
+      <main className={cn("flex-1 w-full mx-auto p-2 sm:p-4", pathname === '/guest/chat' ? 'max-w-6xl pt-1 sm:pt-2' : 'max-w-md')}>
         {children}
       </main>
 

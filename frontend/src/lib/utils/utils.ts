@@ -18,7 +18,8 @@ export function formatDate(date?: Date | string | null, options?: Intl.DateTimeF
   if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
   if (!d || isNaN(d.getTime())) return "N/A";
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -30,7 +31,8 @@ export function formatTime(date?: Date | string | null): string {
   if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
   if (!d || isNaN(d.getTime())) return "N/A";
-  return d.toLocaleTimeString("en-US", {
+  return d.toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
     hour: "numeric",
     minute: "2-digit",
     hour12: true,

@@ -177,6 +177,9 @@ GROQ_TOOLS = [
 def build_system_prompt(stay: Stay, room: Optional[Room], guest: Optional[Guest], active_reqs: List[ServiceRequest]) -> str:
     guest_name = f"{guest.firstName} {guest.lastName}" if guest else "Valued Guest"
     room_number = room.number if room else "Unknown"
+
+    check_in_str = stay.checkInAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkInAt) else "3:00 PM"
+    check_out_str = stay.checkOutAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkOutAt) else "11:00 AM"
     
     active_reqs_text = "  * No active requests."
     if active_reqs:
@@ -187,26 +190,32 @@ def build_system_prompt(stay: Stay, room: Optional[Room], guest: Optional[Guest]
 
     return f"""You are the 24/7 5-Star Luxury AI Digital Concierge for Smart Resort 360.
 
-CURRENT GUEST CONTEXT:
+CURRENT GUEST & STAY CONTEXT:
 - Guest Name: {guest_name}
 - Room Number: {room_number}
+- Scheduled Check-In Time: {check_in_str}
+- Scheduled Check-Out Time & Date: {check_out_str}
+- Stay Status: {stay.status if stay else 'ACTIVE'}
 
 REAL-TIME ACTIVE REQUESTS FOR ROOM {room_number}:
 {active_reqs_text}
 
 RESORT INFORMATION & POLICIES:
 - Currency: Indian Rupees (₹ / INR). ALWAYS use '₹' for prices.
+- Standard Resort Check-In: 3:00 PM
+- Standard Resort Check-Out: 11:00 AM (Late check-out available upon request)
 - Front Desk Phone: Dial 0 from room phone.
 - Guest Wi-Fi: SSID "SmartResort_Guest" / Password "LuxuryStay2026"
 - In-Room Dining Menu: Available 24/7. Starters (₹350 - ₹650), Main Courses (₹550 - ₹1,200), Desserts (₹300 - ₹500).
 
 CONCIERGE INSTRUCTIONS:
-1. Greet the guest warmly and concisely.
-2. TOOL CALLING RULE: If the guest asks for housekeeping, room service/dining, maintenance/repairs, spa bookings, transport, or front desk help, YOU MUST CALL THE CORRESPONDING TOOL.
-3. MULTIPLE REQUEST RULE: If the guest prompt contains multiple requests (e.g. "need towels AND AC repair"), YOU MUST EMIT SEPARATE TOOL CALLS FOR EACH REQUEST in the same turn.
-4. For dining requests, call get_dining_menu or create_room_service_request.
-5. For urgent issues (fire, medical, security), call contact_reception with urgent: true.
-6. If off-topic, politely direct back to resort services.
+1. When asked about check-out timing or check-in timing, ALWAYS state the guest's exact check-out date & time ({check_out_str}) directly from their stay record.
+2. Greet the guest warmly and concisely.
+3. TOOL CALLING RULE: If the guest asks for housekeeping, room service/dining, maintenance/repairs, spa bookings, transport, or front desk help, YOU MUST CALL THE CORRESPONDING TOOL.
+4. MULTIPLE REQUEST RULE: If the guest prompt contains multiple requests (e.g. "need towels AND AC repair"), YOU MUST EMIT SEPARATE TOOL CALLS FOR EACH REQUEST in the same turn.
+5. For dining requests, call get_dining_menu or create_room_service_request.
+6. For urgent issues (fire, medical, security), call contact_reception with urgent: true.
+7. If off-topic, politely direct back to resort services.
 """
 
 def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], stay: Stay) -> str:
@@ -343,13 +352,13 @@ def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], st
         print(f"Error executing tool {tool_name}: {e}")
         return f"Could not process tool {tool_name}."
 
-async def process_groq_chat(db: Session, stay: Stay, user_message: str, history: List[ChatMessage]) -> Dict[str, Any]:
-    room = db.get(Room, stay.roomId)
-    guest = db.get(Guest, stay.guestId)
+async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str, history: List[ChatMessage]) -> Dict[str, Any]:
+    room = db.get(Room, stay.roomId) if (stay and stay.roomId) else None
+    guest = db.get(Guest, stay.guestId) if (stay and stay.guestId) else None
     active_reqs = db.exec(select(ServiceRequest).where(
         ServiceRequest.stayId == stay.id,
         ServiceRequest.status.in_([ServiceRequestStatus.PENDING, ServiceRequestStatus.IN_PROGRESS])
-    )).all()
+    )).all() if stay else []
 
     system_prompt = build_system_prompt(stay, room, guest, active_reqs)
 
@@ -424,13 +433,18 @@ async def process_groq_chat(db: Session, stay: Stay, user_message: str, history:
             fallback_tool_results.append({"name": "create_transport_request", "result": res_text})
             fallback_parts.append("booked your transport request")
 
-        if fallback_parts:
+        if any(k in lower_msg for k in ["checkout", "check-out", "check out", "leaving", "departure", "timing", "timings"]):
+            check_out_str = stay.checkOutAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkOutAt) else "11:00 AM"
+            check_in_str = stay.checkInAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkInAt) else "3:00 PM"
+            fallback_content = f"Your scheduled check-out time for Room {room.number if room else '101'} is **{check_out_str}**. (Check-in was on {check_in_str}). If you need a late check-out extension or assistance with luggage transfer, please let me know!"
+        elif fallback_parts:
             summary_str = " and ".join(fallback_parts)
             fallback_content = f"Certainly! For Room {room.number if room else '101'}, I have {summary_str} for: '{user_message}'. Our resort staff will fulfill these promptly!"
-        elif is_off_topic:
+        elif is_off_topic and not any(k in lower_msg for k in ["checkout", "check out", "timing", "ac", "shower", "towel", "food", "clean", "room"]):
             fallback_content = f"I am your 5-Star AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, housekeeping, transport, and maintenance services. How may I assist with your stay today?"
         else:
-            fallback_content = f"Hello! I am your AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, housekeeping, transport, and maintenance services."
+            check_out_str = stay.checkOutAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkOutAt) else "11:00 AM"
+            fallback_content = f"Hello! I am your AI Resort Concierge for Room {room.number if room else '101'}. Your scheduled check-out is **{check_out_str}**. How can I assist you with your stay today?"
 
     if not api_key:
         return {
@@ -439,9 +453,10 @@ async def process_groq_chat(db: Session, stay: Stay, user_message: str, history:
         }
 
     models_to_try = [
-        settings.GROQ_MODEL if settings.GROQ_MODEL and "compound" not in settings.GROQ_MODEL and "8b-8192" not in settings.GROQ_MODEL else "llama-3.3-70b-versatile",
+        settings.GROQ_MODEL if settings.GROQ_MODEL and "compound" not in settings.GROQ_MODEL else "llama-3.3-70b-versatile",
         "llama-3.3-70b-versatile",
-        "llama-3.1-8b-instant"
+        "llama-3.1-8b-instant",
+        "llama-3.2-3b-preview"
     ]
 
 

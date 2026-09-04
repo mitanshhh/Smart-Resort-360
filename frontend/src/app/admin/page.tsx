@@ -151,11 +151,13 @@ export default function ExecutiveCommandCenterPage() {
               </Button>
             )}
 
-            <Link href="/admin/operations?tab=bookings">
-              <Button size="sm" className="rounded-full bg-[#D4AF37] hover:bg-[#B8860B] text-white border-none gap-2 text-sm font-bold h-10 px-6 shadow-sm">
-                <LogIn className="h-4 w-4" strokeWidth={2} /> Check-in Guest
-              </Button>
-            </Link>
+            {activeTab !== 'revenue' && (
+              <Link href="/admin/operations?tab=bookings">
+                <Button size="sm" className="rounded-full bg-[#D4AF37] hover:bg-[#B8860B] text-white border-none gap-2 text-sm font-bold h-10 px-6 shadow-sm">
+                  <LogIn className="h-4 w-4" strokeWidth={2} /> Check-in Guest
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
       </div>

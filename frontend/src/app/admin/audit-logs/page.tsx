@@ -7,8 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { timeAgo, formatDateTime } from '@/lib/utils/utils';
 
-export default function AdminAuditLogsPage(_props?: any) {
-  const hideHeader = false;
+export default function AdminAuditLogsPage(props?: { hideHeader?: boolean }) {
+  const hideHeader = props?.hideHeader ?? false;
   const [logs, setLogs] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
 

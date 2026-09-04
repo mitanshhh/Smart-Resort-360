@@ -26,8 +26,8 @@ import { Button } from '@/components/ui/button';
 import type { RevenueMetrics, DailyRateProjection } from '@/types/intelligence';
 import type { RoomType } from '@/types/index';
 
-export default function AdminRevenuePage(_props?: any) {
-  const hideHeader = false;
+export default function AdminRevenuePage(props?: { hideHeader?: boolean }) {
+  const hideHeader = props?.hideHeader ?? false;
   const [metrics, setMetrics] = React.useState<RevenueMetrics | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [applying, setApplying] = React.useState(false);
@@ -400,104 +400,200 @@ export default function AdminRevenuePage(_props?: any) {
         </Card>
       </div>
 
-      {/* AI General Manager Executive Memo */}
-      <Card className="border border-[#E5E2DC] bg-[#FDFBF7] shadow-sm rounded-3xl relative overflow-hidden">
-        {/* Subtle background decoration */}
-        <div className="absolute top-0 right-0 w-64 h-full pointer-events-none opacity-[0.03]">
-          <svg viewBox="0 0 100 100" className="w-full h-full object-cover">
-            <path d="M50 0 C70 30, 90 20, 100 50 C90 80, 70 70, 50 100 C30 70, 10 80, 0 50 C10 20, 30 30, 50 0" fill="#D4AF37" />
-          </svg>
-        </div>
-        <CardContent className="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-full bg-[#FDF8E7] text-[#D4AF37] flex items-center justify-center shrink-0">
-              <ClipboardList className="h-5 w-5" strokeWidth={1.5} />
-            </div>
+
+
+      {/* 12-Month Visual Analytics Graph */}
+      {metrics?.monthlyProjections && metrics.monthlyProjections.length > 0 && (
+        <Card className="border border-[#E5E2DC] bg-white shadow-sm overflow-hidden rounded-3xl p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] mb-1">
-                AI Executive Memo for General Manager
-              </div>
-              <p className="text-sm text-[#1A1D20] font-medium leading-relaxed max-w-4xl">
-                {metrics?.executiveSummary || 'Analyzing current resort booking pace and demand curve elasticity...'}
+              <h2 className="text-lg font-bold text-[#1A1D20] font-display flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-[#D4AF37]" strokeWidth={2} />
+                <span>12-Month Revenue &amp; RevPAR Analytics Forecast</span>
+              </h2>
+              <p className="text-xs text-gray-500 font-medium mt-0.5">
+                Real-time 12-month monthly RevPAR lift and occupancy demand curve across room inventory.
               </p>
             </div>
+            <div className="flex items-center gap-4 text-xs font-bold">
+              <span className="flex items-center gap-1.5 text-emerald-600">
+                <span className="w-3 h-3 rounded bg-emerald-500 inline-block" /> RevPAR (₹)
+              </span>
+              <span className="flex items-center gap-1.5 text-blue-600">
+                <span className="w-3 h-3 rounded bg-blue-500 inline-block" /> ADR (₹)
+              </span>
+              <span className="flex items-center gap-1.5 text-[#D4AF37]">
+                <span className="w-3 h-3 rounded-full bg-[#D4AF37] inline-block" /> Occupancy %
+              </span>
+            </div>
           </div>
-          <Button
-            size="sm"
-            onClick={handleApplyRates}
-            disabled={loading || applying}
-            className="shrink-0 text-sm font-bold bg-[#B8860B] hover:bg-[#996515] text-white rounded-full shadow-sm gap-2 h-10 px-6"
-          >
-            Deploy Recommended Rates <ArrowRight className="h-4 w-4" strokeWidth={2} />
-          </Button>
-        </CardContent>
-      </Card>
 
-      {/* 7-Day Demand Curve & Pricing Grid */}
+          {/* SVG Multi-Bar & Line Graph */}
+          <div className="w-full h-56 pt-4 relative">
+            <svg viewBox="0 0 1000 220" className="w-full h-full preserve-3d">
+              {/* Grid Lines */}
+              <line x1="40" y1="20" x2="980" y2="20" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="4 4" />
+              <line x1="40" y1="70" x2="980" y2="70" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="4 4" />
+              <line x1="40" y1="120" x2="980" y2="120" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="4 4" />
+              <line x1="40" y1="170" x2="980" y2="170" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="4 4" />
+
+              {/* 12 Months Bars */}
+              {metrics.monthlyProjections.map((m: any, i: number) => {
+                const x = 55 + i * 77;
+                const revparHeight = Math.min(Math.max((m.avgRevPAR / 55000) * 140, 15), 140);
+                const adrHeight = Math.min(Math.max((m.avgADR / 120000) * 140, 10), 140);
+                const isSel = i === selectedDayIndex;
+
+                return (
+                  <g key={i} onClick={() => setSelectedDayIndex(i)} className="cursor-pointer group">
+                    {/* Background Selection Hover Pill */}
+                    <rect
+                      x={x - 22}
+                      y="10"
+                      width="54"
+                      height="180"
+                      rx="8"
+                      fill={isSel ? "#FDF8E7" : "transparent"}
+                      className="group-hover:fill-[#FBFBF9] transition-all"
+                    />
+
+                    {/* ADR Bar */}
+                    <rect
+                      x={x - 14}
+                      y={180 - adrHeight}
+                      width="12"
+                      height={adrHeight}
+                      rx="3"
+                      fill="#3b82f6"
+                      opacity={isSel ? 0.95 : 0.6}
+                    />
+
+                    {/* RevPAR Bar */}
+                    <rect
+                      x={x + 2}
+                      y={180 - revparHeight}
+                      width="12"
+                      height={revparHeight}
+                      rx="3"
+                      fill="#10b981"
+                      opacity={isSel ? 0.95 : 0.75}
+                    />
+
+                    {/* Month Label */}
+                    <text
+                      x={x}
+                      y="202"
+                      textAnchor="middle"
+                      fontSize="11"
+                      fontWeight={isSel ? "bold" : "500"}
+                      fill={isSel ? "#1A1D20" : "#64748b"}
+                    >
+                      {m.monthShort}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Occupancy Line Overlay */}
+              <path
+                d={metrics.monthlyProjections.map((m: any, i: number) => {
+                  const x = 55 + i * 77;
+                  const y = 180 - (m.occupancyRate / 100) * 130;
+                  return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
+                }).join(' ')}
+                fill="none"
+                stroke="#D4AF37"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Occupancy Dots */}
+              {metrics.monthlyProjections.map((m: any, i: number) => {
+                const x = 55 + i * 77;
+                const y = 180 - (m.occupancyRate / 100) * 130;
+                return (
+                  <circle
+                    key={i}
+                    cx={x}
+                    cy={y}
+                    r="4"
+                    fill="#ffffff"
+                    stroke="#D4AF37"
+                    strokeWidth="2.5"
+                  />
+                );
+              })}
+            </svg>
+          </div>
+        </Card>
+      )}
+
+      {/* 12-Month Demand Forecast & Room Pricing Matrix */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-[#1A1D20] font-display">
-              7-Day Demand Forecast & Room Pricing Matrix
+            <h2 className="text-xl font-bold text-[#1A1D20] font-display">
+              12-Month Dynamic Demand &amp; Room Pricing Matrix
             </h2>
-            <p className="text-[13px] text-gray-500 font-medium mt-1">
-              Select a date to view category-specific rate recommendations and pricing elasticity.
+            <p className="text-xs text-gray-500 font-medium mt-0.5">
+              Select a month to view category-specific dynamic pricing recommendations based on real seeded demand data.
             </p>
           </div>
-          <div className="text-[11px] text-gray-500 font-bold flex items-center gap-3 bg-white px-3 py-1.5 rounded-full border border-gray-200">
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Surge</span>
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> High</span>
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-gray-400" /> Normal</span>
+          <div className="text-[10px] text-gray-500 font-bold flex items-center gap-3 bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm">
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Surge</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-500" /> High</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-gray-400" /> Normal</span>
           </div>
         </div>
 
-        {/* Date Selector Pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
-          {metrics?.dailyProjections.map((p, idx) => {
+        {/* 12 Month Selector Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-12 gap-2.5">
+          {(metrics?.monthlyProjections || metrics?.dailyProjections || []).map((p: any, idx: number) => {
             const isSelected = idx === selectedDayIndex;
             return (
               <button
-                key={p.date}
+                key={p.month || p.date || idx}
                 onClick={() => setSelectedDayIndex(idx)}
-                className={`p-3.5 rounded-2xl border text-left transition-all duration-200 relative ${
+                className={`p-3 rounded-2xl border text-left transition-all duration-200 relative ${
                   isSelected
-                    ? 'bg-[#FDF8E7] border-[#D4AF37] shadow-sm'
+                    ? 'bg-[#FDF8E7] border-[#D4AF37] shadow-sm ring-1 ring-[#D4AF37]'
                     : 'bg-white border-gray-200 hover:border-gray-300'
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className={`text-[12px] font-bold ${isSelected ? 'text-[#1A1D20]' : 'text-gray-500'}`}>
-                    {p.dayOfWeek}
+                <div className="flex items-center justify-between mb-1">
+                  <span className={`text-[11px] font-bold ${isSelected ? 'text-[#1A1D20]' : 'text-gray-500'}`}>
+                    {p.monthShort || p.dayOfWeek || `M${idx+1}`}
                   </span>
-                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase ${
+                  <span className={`text-[8px] px-1 py-0.2 rounded-full font-bold uppercase ${
                     p.demandLevel === 'SURGE'
                       ? 'bg-red-50 text-red-600 border border-red-100'
                       : p.demandLevel === 'HIGH'
                       ? 'bg-blue-50 text-blue-600 border border-blue-100'
                       : 'bg-gray-100 text-gray-500'
                   }`}>
-                    {p.demandLevel}
+                    {p.demandLevel || 'NORM'}
                   </span>
                 </div>
-                <div className={`text-[14px] font-bold mb-2 ${isSelected ? 'text-[#1A1D20]' : 'text-[#1A1D20]'}`}>
-                  {p.date.slice(5)}
+                <div className="text-[12px] font-bold mb-1 text-[#1A1D20] truncate">
+                  {p.month || p.date?.slice(5)}
                 </div>
-                <div className="text-[11px] font-medium flex items-center justify-between">
+                <div className="text-[10px] font-medium flex items-center justify-between">
                   <span className="text-gray-500">Occ: {p.occupancyRate}%</span>
-                  <span className="text-emerald-600 font-bold">{Math.round(p.demandScore * 100)} score</span>
+                  <span className="text-emerald-600 font-bold">{Math.round((p.demandScore || 0.6) * 100)}</span>
                 </div>
               </button>
             );
           })}
         </div>
 
-        {/* Detailed Room Rates Table for Selected Day */}
+        {/* Detailed Room Rates Table for Selected Month */}
         {selectedDay && (
           <Card className="border border-[#E5E2DC] bg-white shadow-sm overflow-hidden rounded-3xl mt-6">
             <CardHeader className="p-5 sm:p-6 border-b border-gray-100 bg-[#FDFBF7] flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-[15px] font-bold text-[#1A1D20] flex items-center gap-3">
-                  <span>Dynamic Rate Breakdown for {selectedDay.dayOfWeek}, {selectedDay.date}</span>
+                  <span>Dynamic Rate Breakdown for {selectedDay.month || selectedDay.date}</span>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E6F4EA] text-[#137333] border border-[#A5D8A9]">
                     Demand Score: {selectedDay.demandScore}
                   </span>
@@ -515,7 +611,7 @@ export default function AdminRevenuePage(_props?: any) {
                 className="h-9 text-sm font-bold rounded-full gap-2 px-5 bg-white border-gray-200 hover:bg-gray-50 text-[#1A1D20]"
               >
                 <Sparkles className="h-4 w-4 text-[#D4AF37]" strokeWidth={2} />
-                {applying ? 'Applying...' : `Apply Rates for ${selectedDay.dayOfWeek}`}
+                {applying ? 'Applying...' : `Apply Rates for ${selectedDay.month || selectedDay.date}`}
               </Button>
             </CardHeader>
 
@@ -532,7 +628,7 @@ export default function AdminRevenuePage(_props?: any) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {selectedDay.roomRates.map(rate => (
+                  {selectedDay.roomRates.map((rate: any) => (
                     <tr key={rate.roomType} className="hover:bg-[#FDFBF7] transition-colors">
                       <td className="py-4 px-6">
                         <div className="font-bold text-[#1A1D20] flex items-center gap-2.5">
@@ -577,3 +673,4 @@ export default function AdminRevenuePage(_props?: any) {
     </div>
   );
 }
+

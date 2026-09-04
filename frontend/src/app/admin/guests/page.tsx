@@ -33,8 +33,8 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { format as dfFormat, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isToday, startOfWeek, endOfWeek } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight, Check, Calendar as CalendarIcon, BedDouble, Clock } from 'lucide-react';
 
-export default function AdminGuestsPage(_props?: any) {
-  const hideHeader = false;
+export default function AdminGuestsPage(props?: { hideHeader?: boolean }) {
+  const hideHeader = props?.hideHeader ?? false;
   const [guests, setGuests] = React.useState<any[]>([]);
   const [rooms, setRooms] = React.useState<any[]>([]);
   const [search, setSearch] = React.useState('');

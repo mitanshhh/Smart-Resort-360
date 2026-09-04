@@ -77,8 +77,8 @@ interface ScheduleDateItem {
   label: string;
 }
 
-export default function AdminStaffSchedulePage(_props?: any) {
-  const hideHeader = false;
+export default function AdminStaffSchedulePage(props?: { hideHeader?: boolean }) {
+  const hideHeader = props?.hideHeader ?? false;
   const [dates, setDates] = React.useState<ScheduleDateItem[]>([]);
   const [staffMembers, setStaffMembers] = React.useState<StaffMember[]>([]);
   const [shifts, setShifts] = React.useState<StaffShift[]>([]);
@@ -785,7 +785,7 @@ export default function AdminStaffSchedulePage(_props?: any) {
               <div className="grid grid-cols-2 gap-3 pt-2 text-[12px]">
                 <div className="p-3.5 rounded-2xl bg-[#FDFBF7] border border-gray-100 shadow-sm">
                   <span className="text-[11px] font-bold uppercase text-gray-400 block mb-1">Overtime Risk</span>
-                  <span className="font-bold text-[#137333] text-[13px]">Low (&lt; 2%)</span>
+                  <span className="font-bold text-[#137333] text-[13px]">{(nextDayHealth as any)?.overtimeRisk || 'Low (< 2%)'}</span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-[#FDFBF7] border border-gray-100 shadow-sm">
                   <span className="text-[11px] font-bold uppercase text-gray-400 block mb-1">Active Roster</span>

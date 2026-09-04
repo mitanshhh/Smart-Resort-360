@@ -31,8 +31,8 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { format as dfFormat, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isToday, startOfWeek, endOfWeek } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight, Check, Calendar as CalendarIcon, BedDouble } from 'lucide-react';
 
-export default function AdminBookingsPage(_props?: any) {
-  const hideHeader = false;
+export default function AdminBookingsPage(props?: { hideHeader?: boolean }) {
+  const hideHeader = props?.hideHeader ?? false;
   const [bookings, setBookings] = React.useState<any[]>([]);
   const [guests, setGuests] = React.useState<any[]>([]);
   const [rooms, setRooms] = React.useState<any[]>([]);
@@ -371,7 +371,7 @@ export default function AdminBookingsPage(_props?: any) {
 
                           <td className="px-6 py-4">
                             <div className="text-[#14213D] font-medium text-[13px]">
-                              {formatDate(b.checkIn)} &rarr; {formatDate(b.checkOut)}
+                              {formatDate(b.checkIn || b.checkInAt)} &rarr; {formatDate(b.checkOut || b.checkOutAt)}
                             </div>
                           </td>
 

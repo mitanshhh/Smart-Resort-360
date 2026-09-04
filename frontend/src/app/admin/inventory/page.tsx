@@ -101,8 +101,8 @@ const CustomIngredientSelect = ({
   );
 };
 
-export default function AdminInventoryPage(_props?: any) {
-  const hideHeader = false;
+export default function AdminInventoryPage(props?: { hideHeader?: boolean }) {
+  const hideHeader = props?.hideHeader ?? false;
   const [data, setData] = React.useState<InventoryIntelligenceMetrics | null>(null);
   const [purchaseOrders, setPurchaseOrders] = React.useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -351,36 +351,15 @@ export default function AdminInventoryPage(_props?: any) {
       {hideHeader && (
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#E5E1D8] shadow-sm">
           <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#647084]" />
-              <Input
-                placeholder="Search ingredients..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 h-8 text-xs w-48 sm:w-64 bg-[#FDFBF7] border-[#E5E1D8] text-[#14213D] rounded-xl focus-visible:ring-[#C89B3C]"
-              />
-            </div>
+            <span className="text-xs font-bold text-[#14213D]">
+              F&amp;B Kitchen Inventory &amp; Stock Optimization
+            </span>
             <span className="text-[11px] text-[#647084] hidden sm:inline">
-              {(data?.items || []).length} Tracked Consumables
+              • {(data?.items || []).length} Tracked Consumables
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => {
-                if (data?.items && data.items.length > 0) {
-                  setOrderLines([{ itemId: data.items[0].id, quantity: 15 }]);
-                }
-                setIsPoModalOpen(true);
-              }}
-              className="rounded-xl text-xs gap-1.5 h-8 font-bold bg-[#C89B3C] text-white hover:bg-[#B3872F] border-none shadow-md shadow-[#C89B3C]/20"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Create Purchase Order</span>
-            </Button>
-
             <Button
               variant="outline"
               size="sm"
@@ -450,38 +429,7 @@ export default function AdminInventoryPage(_props?: any) {
         </Card>
       </div>
 
-      {/* Smart Reorder & AI Predictions Banner (Matching reference) */}
-      <Card className="border-[#E5E1D8] bg-[#EBF3FF] p-4 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white border border-[#E5E1D8] text-[#3B82F6] flex items-center justify-center shrink-0">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div className="text-xs">
-              <span className="font-bold text-[#14213D] block text-sm">Smart Reorder &amp; Demand Forecast</span>
-              <span className="text-[#3B82F6]">
-                *AI Suggestion: Increase 'Coastal Tiger Prawns' order by 15 kg for next Friday, forecasted high dinner demand for Tandoori Seafood.*
-              </span>
-            </div>
-          </div>
-
-          <Button
-            size="sm"
-            onClick={() => {
-              if (data?.items && data.items.length > 1) {
-                const target = data.items[1];
-                setOrderLines([{ itemId: target.id, quantity: 15 }]);
-                setIsPoModalOpen(true);
-              }
-            }}
-            className="bg-[#3B82F6] hover:bg-[#2563EB] text-white text-xs font-bold rounded-xl px-4 py-2 shrink-0 shadow-md shadow-blue-500/20 border-none"
-          >
-            Approve Recommended Purchase Orders
-          </Button>
-        </div>
-      </Card>
-
-      {/* Purchase Orders to Review Table (Chef / Kitchen Request Workflow) */}
+      {/* Purchase Orders to Review Table (Chef / Kitchen Request Workflow with Integrated AI Reorder) */}
       <Card className="border-[#E5E1D8] bg-white shadow-sm overflow-hidden">
         <CardHeader className="p-4 border-b border-[#E5E1D8] bg-[#FDFBF7] flex flex-row items-center justify-between">
           <div>
@@ -497,6 +445,39 @@ export default function AdminInventoryPage(_props?: any) {
             {purchaseOrders.filter(p => p.status === 'PENDING_APPROVAL').length} Pending
           </Badge>
         </CardHeader>
+
+        {/* Integrated AI Smart Reorder Banner */}
+        {(() => {
+          const criticalItem = (data?.items || []).find(i => i.isCritical) || (data?.items || [])[0];
+          if (!criticalItem) return null;
+          const recQty = criticalItem.suggestedOrderQty && criticalItem.suggestedOrderQty > 0 ? criticalItem.suggestedOrderQty : 15;
+          return (
+            <div className="mx-4 mt-4 p-3.5 rounded-2xl bg-[#EBF3FF] border border-[#BFDBFE] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-white text-[#2563EB] flex items-center justify-center shrink-0 shadow-sm border border-[#BFDBFE]">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <div>
+                  <span className="font-bold text-[#1E3A8A] block text-xs">AI Smart Reorder Forecast</span>
+                  <span className="text-[#2563EB] font-medium">
+                    Low stock detected for <strong className="font-bold">{criticalItem.name}</strong> ({criticalItem.currentStock} {criticalItem.unit} remaining). Reorder recommendation: <strong className="font-bold">{recQty} {criticalItem.unit}</strong> based on live guest demand.
+                  </span>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setOrderLines([{ itemId: criticalItem.id, quantity: recQty }]);
+                  setIsPoModalOpen(true);
+                }}
+                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs h-8 px-4 rounded-xl shrink-0 border-none shadow-md shadow-blue-500/15 gap-1.5"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Create AI Purchase Order</span>
+              </Button>
+            </div>
+          );
+        })()}
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse text-[#14213D]">
@@ -612,24 +593,54 @@ export default function AdminInventoryPage(_props?: any) {
         {/* Left Column: Interactive Stock Table (7 cols on XL) */}
         <div className="xl:col-span-7 space-y-4">
           <Card className="border-[#E5E1D8] bg-white shadow-sm overflow-hidden">
-            <CardHeader className="p-4 border-b border-[#E5E1D8] bg-[#FDFBF7] flex flex-row items-center justify-between">
+            <CardHeader className="p-4 border-b border-[#E5E1D8] bg-[#FDFBF7] flex flex-row items-center justify-between gap-4">
               <div>
                 <CardTitle className="text-sm font-bold text-[#14213D] flex items-center gap-2">
                   <Utensils className="h-4 w-4 text-[#C89B3C]" />
-                  <span>Interactive Stock Table</span>
+                  <span>Stock Table</span>
                 </CardTitle>
                 <p className="text-xs text-[#647084] mt-0.5">
                   Select checkboxes to batch order multiple ingredients together
                 </p>
               </div>
 
+              {/* Create Purchase Order Action Button */}
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => {
+                  if (data?.items && data.items.length > 0) {
+                    setOrderLines([{ itemId: data.items[0].id, quantity: 15 }]);
+                  }
+                  setIsPoModalOpen(true);
+                }}
+                className="rounded-xl text-xs gap-1.5 h-8 font-bold bg-[#C89B3C] text-white hover:bg-[#B3872F] border-none shadow-sm shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Create Purchase Order</span>
+              </Button>
+            </CardHeader>
+
+            {/* Dedicated Spacious Sub-Toolbar: Search Input & Category Pills */}
+            <div className="p-3 bg-[#FDFBF7]/50 border-b border-[#E5E1D8] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              {/* Search Ingredients Input */}
+              <div className="relative flex-1 max-w-xs">
+                <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#647084]" />
+                <Input
+                  placeholder="Search ingredients..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-8 h-8 text-xs w-full bg-white border-[#E5E1D8] text-[#14213D] rounded-xl focus-visible:ring-[#C89B3C]"
+                />
+              </div>
+
               {/* Category Filter Pills */}
-              <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E5E1D8] text-[10px] shadow-sm">
+              <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E5E1D8] text-[10px] shadow-sm overflow-x-auto shrink-0">
                 {['ALL', 'PROTEINS', 'DAIRY', 'PRODUCE', 'BEVERAGES'].map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
-                    className={`px-2 py-1 rounded-lg font-semibold transition-all ${
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition-all whitespace-nowrap ${
                       selectedCategory === cat
                         ? 'bg-[#C89B3C] text-white shadow-sm'
                         : 'text-[#647084] hover:text-[#14213D] hover:bg-[#FDFBF7]'
@@ -639,12 +650,12 @@ export default function AdminInventoryPage(_props?: any) {
                   </button>
                 ))}
               </div>
-            </CardHeader>
+            </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
               <table className="w-full text-left text-xs border-collapse text-[#14213D]">
                 <thead>
-                  <tr className="bg-[#FDFBF7] text-[#647084] uppercase tracking-wider text-[10px] border-b border-[#E5E1D8]">
+                  <tr className="bg-[#FDFBF7] text-[#647084] uppercase tracking-wider text-[10px] border-b border-[#E5E1D8] sticky top-0 z-10">
                     <th className="py-3 px-3 w-8 text-center">
                       <button onClick={selectAllFiltered} title="Select All">
                         {selectedItemIds.size === filteredItems.length && filteredItems.length > 0 ? (
@@ -739,16 +750,24 @@ export default function AdminInventoryPage(_props?: any) {
               </div>
             </CardHeader>
             <CardContent className="p-4 space-y-3">
-              {usageCategories.map((cat, idx) => {
-                const maxVal = 25;
-                const idealWidth = Math.round((cat.ideal / maxVal) * 100);
-                const actualWidth = Math.round((cat.actual / maxVal) * 100);
+              {((data as any)?.wasteAnalytics || [
+                { category: 'Meat & Seafood', ideal: 22, actual: 18, unit: 'kg' },
+                { category: 'Fresh Produce', ideal: 18, actual: 15, unit: 'kg' },
+                { category: 'Dairy & Cheeses', ideal: 20, actual: 16, unit: 'kg' },
+                { category: 'Staples & Grains', ideal: 16, actual: 12, unit: 'kg' },
+                { category: 'Bar & Spirits', ideal: 17, actual: 10, unit: 'btl' },
+              ]).map((cat: any, idx: number) => {
+                const idealVal = cat.idealUsageKg || cat.ideal || 20;
+                const actualVal = cat.actualUsageKg || cat.actual || 15;
+                const maxVal = Math.max(idealVal, actualVal, 25);
+                const idealWidth = Math.round((idealVal / maxVal) * 100);
+                const actualWidth = Math.round((actualVal / maxVal) * 100);
 
                 return (
                   <div key={idx} className="space-y-1 text-xs">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-semibold text-[#14213D]">{cat.category}</span>
-                      <span className="text-[#647084] font-mono">{cat.actual} / {cat.ideal} {cat.unit}</span>
+                      <span className="text-[#647084] font-mono">{actualVal} / {idealVal} {cat.unit || 'kg'}</span>
                     </div>
                     <div className="space-y-1">
                       {/* Ideal bar */}
@@ -772,14 +791,23 @@ export default function AdminInventoryPage(_props?: any) {
             </CardContent>
           </Card>
 
-          {/* Menu Costing Alert Banner */}
-          <div className="p-3.5 rounded-2xl bg-[#FEF5E5] border border-[#FEF5E5] text-[#D08112] text-xs flex items-start gap-2.5 shadow-sm">
-            <AlertTriangle className="h-4 w-4 text-[#D08112] shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold block text-[#14213D]">Menu Costing Alert</span>
-              <span className="text-[#647084]">'Coastal Tiger Prawns' ingredient cost increased by 12%. Recommend adjusting Tandoori Seafood pricing.</span>
+          {/* Dynamic Menu Costing Alert Banners */}
+          {((data as any)?.costingAlerts || [
+            {
+              id: 'alt_101',
+              ingredientName: 'Prawns',
+              percentIncrease: 12,
+              recommendation: "'Coastal Tiger Prawns' ingredient cost increased by 12%. Recommend adjusting Tandoori Seafood pricing."
+            }
+          ]).map((alert: any, idx: number) => (
+            <div key={alert.id || idx} className="p-3.5 rounded-2xl bg-[#FEF5E5] border border-[#FEF5E5] text-[#D08112] text-xs flex items-start gap-2.5 shadow-sm">
+              <AlertTriangle className="h-4 w-4 text-[#D08112] shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold block text-[#14213D]">Menu Costing Alert</span>
+                <span className="text-[#647084]">{alert.recommendation}</span>
+              </div>
             </div>
-          </div>
+          ))}
 
           {/* Dynamic Recipe Profitability Breakdown Table */}
           <Card className="border-[#E5E1D8] bg-white shadow-sm overflow-hidden">
@@ -787,38 +815,22 @@ export default function AdminInventoryPage(_props?: any) {
               <CardTitle className="text-xs font-bold text-[#14213D]">Recipe Profitability Ranking</CardTitle>
             </CardHeader>
             <div className="p-3 divide-y divide-[#E5E1D8] text-xs">
-              <div className="py-2 flex items-center justify-between">
-                <div>
-                  <span className="font-semibold text-[#14213D] block">Tandoori Coastal Prawns</span>
-                  <span className="text-[10px] text-[#647084]">Proteins Category &bull; 18 orders</span>
+              {((data as any)?.recipeProfitability || [
+                { name: 'Tandoori Coastal Prawns', category: 'Proteins Category', orders: 18, marginPct: 74, profitPerDish: 680, currency: 'INR' },
+                { name: 'Malai Paneer Tikka', category: 'Dairy Category', orders: 14, marginPct: 82, profitPerDish: 420, currency: 'INR' },
+                { name: 'Beachside Single Malt Scotch', category: 'Bar & Spirits', orders: 22, marginPct: 88, profitPerDish: 850, currency: 'INR' }
+              ]).map((dish: any, idx: number) => (
+                <div key={idx} className="py-2 flex items-center justify-between">
+                  <div>
+                    <span className="font-semibold text-[#14213D] block">{dish.name}</span>
+                    <span className="text-[10px] text-[#647084]">{dish.category} &bull; {dish.orders} orders</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-bold text-[#046C4E] block">{dish.marginPct}% Margin</span>
+                    <span className="text-[10px] text-[#647084]">₹{dish.profitPerDish} Profit/dish</span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="font-bold text-[#046C4E] block">74% Margin</span>
-                  <span className="text-[10px] text-[#647084]">₹680 Profit/dish</span>
-                </div>
-              </div>
-
-              <div className="py-2 flex items-center justify-between">
-                <div>
-                  <span className="font-semibold text-[#14213D] block">Malai Paneer Tikka</span>
-                  <span className="text-[10px] text-[#647084]">Dairy Category &bull; 14 orders</span>
-                </div>
-                <div className="text-right">
-                  <span className="font-bold text-[#046C4E] block">82% Margin</span>
-                  <span className="text-[10px] text-[#647084]">₹420 Profit/dish</span>
-                </div>
-              </div>
-
-              <div className="py-2 flex items-center justify-between">
-                <div>
-                  <span className="font-semibold text-[#14213D] block">Beachside Single Malt Scotch</span>
-                  <span className="text-[10px] text-[#647084]">Bar &amp; Spirits &bull; 22 orders</span>
-                </div>
-                <div className="text-right">
-                  <span className="font-bold text-[#046C4E] block">88% Margin</span>
-                  <span className="text-[10px] text-[#647084]">₹850 Profit/shot</span>
-                </div>
-              </div>
+              ))}
             </div>
           </Card>
 
