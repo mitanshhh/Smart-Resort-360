@@ -16,8 +16,10 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
   const [loading, setLoading] = React.useState(true);
   const [sessionData, setSessionData] = React.useState<any>(null);
 
+  const isFullPageGuestRoute = pathname === '/guest/stay-ended' || pathname === '/guest/bill';
+
   React.useEffect(() => {
-    if (pathname === '/guest/stay-ended') {
+    if (isFullPageGuestRoute) {
       setLoading(false);
       return;
     }
@@ -35,9 +37,20 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
       .then((data) => {
         if (!isSubscribed) return;
         clearTimeout(safetyTimeout);
-        if (!data.success || !data.data?.stay) {
+        if (!data.success) {
+          if (data.error?.code === 'ROOM_MISMATCH' && data.error?.actualRoom) {
+            sessionStorage.setItem('active_room', data.error.actualRoom);
+            router.replace(`${pathname}?room=${encodeURIComponent(data.error.actualRoom)}`);
+            return;
+          }
+          router.replace('/');
+        } else if (!data.data?.stay) {
           router.replace('/');
         } else {
+          if (data.data.stay.status === 'COMPLETED' || data.data.stay.status === 'CHECKED_OUT') {
+            router.replace(`/guest/stay-ended?stayId=${data.data.stay.id}`);
+            return;
+          }
           setSessionData(data.data);
           setLoading(false);
         }
@@ -59,7 +72,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
     router.push('/');
   };
 
-  if (pathname === '/guest/stay-ended') {
+  if (isFullPageGuestRoute) {
     return <>{children}</>;
   }
 

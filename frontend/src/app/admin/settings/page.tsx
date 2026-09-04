@@ -12,7 +12,11 @@ import {
   Phone, 
   Mail, 
   ShieldCheck, 
-  History 
+  History,
+  Receipt,
+  Upload,
+  Trash2,
+  Image as ImageIcon
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -59,6 +63,23 @@ export default function SystemAndSecurityHubPage() {
 
   const handleChange = (key: string, value: string) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      alert('Logo file must be less than 3MB');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      if (base64) {
+        handleChange('bill_logo_url', base64);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -227,6 +248,119 @@ export default function SystemAndSecurityHubPage() {
                       value={settings.wifi_password || ''}
                       onChange={(e) => handleChange('wifi_password', e.target.value)}
                       className="mt-1 bg-slate-800 border-slate-700 text-white font-mono text-emerald-400"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Card: Bill & Invoicing Configuration */}
+            <Card className="border-slate-800 bg-slate-900/90 shadow-lg">
+              <CardHeader className="pb-3 border-b border-slate-800">
+                <CardTitle className="text-base text-white flex items-center gap-2">
+                  <Receipt className="h-4 w-4 text-amber-400" />
+                  Departure Bill, Folio &amp; Tax Configuration
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6 space-y-5 text-xs">
+                {/* Logo Upload */}
+                <div className="space-y-2">
+                  <label className="text-slate-400 font-semibold uppercase">Resort Logo on Bills &amp; Receipts</label>
+                  <p className="text-[11px] text-slate-500">
+                    Upload your official resort crest or logo. It automatically embeds into all printed departure folios, PDF invoices, and guest bills.
+                  </p>
+                  
+                  <div className="flex items-center gap-4 pt-1">
+                    {settings.bill_logo_url ? (
+                      <div className="relative group">
+                        <img
+                          src={settings.bill_logo_url}
+                          alt="Resort Logo"
+                          className="w-16 h-16 object-contain rounded-2xl bg-white/10 p-1 border border-white/20"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleChange('bill_logo_url', '')}
+                          className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-rose-600 text-white hover:bg-rose-500 shadow-md transition-transform hover:scale-110"
+                          title="Remove logo"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="w-16 h-16 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500">
+                        <ImageIcon className="h-6 w-6" />
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold transition-colors">
+                        <Upload className="h-3.5 w-3.5" />
+                        {settings.bill_logo_url ? 'Change Logo Image' : 'Upload Resort Logo'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleLogoUpload}
+                          className="hidden"
+                        />
+                      </label>
+                      <p className="text-[10px] text-slate-500 mt-1">PNG, JPG, SVG or WEBP up to 3MB</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                  <div>
+                    <label className="text-slate-400 font-semibold uppercase">Resort Tax Rate %</label>
+                    <Input
+                      type="number"
+                      value={settings.bill_tax_rate || '18'}
+                      onChange={(e) => handleChange('bill_tax_rate', e.target.value)}
+                      className="mt-1 bg-slate-800 border-slate-700 text-white font-mono"
+                      placeholder="18"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-slate-400 font-semibold uppercase">Tax Folio Label</label>
+                    <Input
+                      value={settings.bill_tax_label || 'GST (18%)'}
+                      onChange={(e) => handleChange('bill_tax_label', e.target.value)}
+                      className="mt-1 bg-slate-800 border-slate-700 text-white"
+                      placeholder="GST (18%) or VAT (20%)"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-slate-400 font-semibold uppercase">Service Charge Rate %</label>
+                    <Input
+                      type="number"
+                      value={settings.bill_service_charge_rate || '10'}
+                      onChange={(e) => handleChange('bill_service_charge_rate', e.target.value)}
+                      className="mt-1 bg-slate-800 border-slate-700 text-white font-mono"
+                      placeholder="10"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-slate-400 font-semibold uppercase">Billing Currency</label>
+                    <Input
+                      value={settings.bill_currency || 'INR'}
+                      onChange={(e) => handleChange('bill_currency', e.target.value)}
+                      className="mt-1 bg-slate-800 border-slate-700 text-white font-mono"
+                      placeholder="INR, USD, EUR, GBP"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-slate-400 font-semibold uppercase">Bill Footer Message</label>
+                    <Input
+                      value={settings.bill_footer_message || ''}
+                      onChange={(e) => handleChange('bill_footer_message', e.target.value)}
+                      className="mt-1 bg-slate-800 border-slate-700 text-white"
+                      placeholder="Thank you for vacationing with us..."
                     />
                   </div>
                 </div>

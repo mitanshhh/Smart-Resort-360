@@ -59,6 +59,7 @@ class ServiceRequestType(str, enum.Enum):
     RECEPTION = "RECEPTION"
     TRANSPORT = "TRANSPORT"
     OTHER = "OTHER"
+    SPA = "SPA"
 
 class Priority(str, enum.Enum):
     LOW = "LOW"
@@ -191,7 +192,7 @@ class Room(SQLModel, table=True):
     capacity: int
     amenities: List[str] = Field(default=[], sa_column=Column(ARRAY(String)))
     basePrice: float = Field(default=0.0)
-    currency: str = Field(default="USD")
+    currency: str = Field(default="INR")
     qrIdentifier: str = Field(unique=True, index=True, default_factory=generate_cuid)
     qrCodeUrl: str
     status: RoomStatus = Field(default=RoomStatus.AVAILABLE)
@@ -209,7 +210,7 @@ class Booking(SQLModel, table=True):
     checkOut: datetime
     status: BookingStatus = Field(default=BookingStatus.RESERVED)
     totalAmount: float = Field(default=0.0)
-    currency: str = Field(default="USD")
+    currency: str = Field(default="INR")
     source: Optional[str] = None
     notes: Optional[str] = None
     createdAt: datetime = Field(default_factory=utcnow)
@@ -363,3 +364,85 @@ class ModelTrainingLog(SQLModel, table=True):
     weightsJson: Dict[str, Any] = Field(sa_column=Column(JSON))
     trigger: str
     createdAt: datetime = Field(default_factory=utcnow)
+
+class GuestSurvey(SQLModel, table=True):
+    __tablename__ = "GuestSurvey"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    stayId: str = Field(index=True, foreign_key="Stay.id")
+    guestId: Optional[str] = Field(default=None, index=True, foreign_key="Guest.id")
+    roomId: Optional[str] = Field(default=None, index=True, foreign_key="Room.id")
+    # Ratings (1-5)
+    overallRating: int = Field(default=5)
+    roomCleanliness: int = Field(default=5)
+    staffHelpfulness: int = Field(default=5)
+    foodQuality: Optional[int] = Field(default=None)
+    valueForMoney: int = Field(default=5)
+    categoryRatings: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
+    itemFeedback: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
+    # Free text
+    highlights: Optional[str] = None
+    improvements: Optional[str] = None
+    wouldRecommend: bool = Field(default=True)
+    # Computed / Analyzed
+    sentimentScore: Optional[float] = None
+    sentimentLabel: Optional[str] = None
+    tipAmount: Optional[float] = Field(default=0.0)
+    createdAt: datetime = Field(default_factory=utcnow)
+
+class GuestBill(SQLModel, table=True):
+    __tablename__ = "GuestBill"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    stayId: str = Field(unique=True, index=True, foreign_key="Stay.id")
+    bookingId: Optional[str] = Field(default=None, index=True, foreign_key="Booking.id")
+    guestId: Optional[str] = Field(default=None, index=True, foreign_key="Guest.id")
+    roomId: Optional[str] = Field(default=None, index=True, foreign_key="Room.id")
+    invoiceNumber: str = Field(unique=True, index=True)
+    lineItems: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
+    subtotal: float = Field(default=0.0)
+    serviceChargeRate: float = Field(default=0.10)
+    serviceCharge: float = Field(default=0.0)
+    taxRate: float = Field(default=0.18)
+    tax: float = Field(default=0.0)
+    taxLabel: str = Field(default="GST (18%)")
+    tip: float = Field(default=0.0)
+    grandTotal: float = Field(default=0.0)
+    currency: str = Field(default="INR")
+    paymentStatus: str = Field(default="PAID")
+    notes: Optional[str] = None
+    generatedAt: datetime = Field(default_factory=utcnow)
+    paidAt: Optional[datetime] = None
+
+class ResortFeature(SQLModel, table=True):
+    __tablename__ = "ResortFeature"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    name: str
+    category: str = Field(default="EXPERIENCE")
+    description: str
+    price: float = Field(default=0.0)
+    currency: str = Field(default="INR")
+    capacity: int = Field(default=2)
+    duration: Optional[str] = Field(default="60 mins")
+    images: List[str] = Field(default=[], sa_column=Column(JSON))
+    isPaid: bool = Field(default=False)
+    isActive: bool = Field(default=True)
+    availabilitySchedule: Optional[str] = Field(default="Daily 8:00 AM - 8:00 PM")
+    createdAt: datetime = Field(default_factory=utcnow)
+    updatedAt: datetime = Field(default_factory=utcnow)
+
+class SurveyQuestion(SQLModel, table=True):
+    __tablename__ = "SurveyQuestion"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    categoryKey: str = Field(index=True)
+    label: str
+    description: str
+    icon: str = Field(default="✨")
+    isDynamic: bool = Field(default=False)
+    requiredService: Optional[str] = Field(default=None)
+    minRating: int = Field(default=1)
+    maxRating: int = Field(default=5)
+    sortOrder: int = Field(default=0)
+    isActive: bool = Field(default=True)
+    createdAt: datetime = Field(default_factory=utcnow)
+    updatedAt: datetime = Field(default_factory=utcnow)
+
+

@@ -16,7 +16,8 @@ import {
   Waves,
   Coffee,
   Sun,
-  ShieldAlert
+  ShieldAlert,
+  Compass
 } from 'lucide-react';
 import { StayHeader } from '@/components/guest/StayHeader';
 import { Card, CardContent } from '@/components/ui/card';
@@ -26,6 +27,7 @@ import { timeAgo } from '@/lib/utils/utils';
 import type { GuestStayInfo, ServiceRequestItem } from '@/types';
 import InRoomDiningModal from '@/components/dining/InRoomDiningModal';
 import TransportServicesModal from '@/components/transport/TransportServicesModal';
+import ResortExperiencesModal from '@/components/guest/ResortExperiencesModal';
 import GuestScheduleCard from '@/components/guest/GuestScheduleCard';
 import { useRoomParam } from '@/lib/utils/room';
 
@@ -40,6 +42,7 @@ export default function GuestHomePage() {
 
   const [isDiningModalOpen, setIsDiningModalOpen] = React.useState(false);
   const [isTransportModalOpen, setIsTransportModalOpen] = React.useState(false);
+  const [isExperiencesModalOpen, setIsExperiencesModalOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (roomParam) {
@@ -296,6 +299,33 @@ export default function GuestHomePage() {
         </h2>
 
         <div className="grid grid-cols-1 gap-3">
+          {/* Resort Experiences & Spa Amenities Booking Card */}
+          <div
+            onClick={() => setIsExperiencesModalOpen(true)}
+            className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-900 border border-indigo-800/60 text-white flex items-center justify-between gap-3 cursor-pointer hover:border-indigo-500/80 hover:shadow-lg hover:shadow-indigo-500/10 transition-all group"
+          >
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0 border border-indigo-500/30 group-hover:scale-105 transition-transform">
+                <Compass className="h-6 w-6 text-amber-300" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm sm:text-base font-bold text-white flex items-center gap-2 truncate">
+                  Resort Experiences, Spa &amp; Activities
+                  <Sparkles className="h-4 w-4 text-amber-400 shrink-0" />
+                </p>
+                <p className="text-xs text-indigo-200/80 truncate">
+                  Ayurvedic Spas, Private Cabanas, Watersports &amp; Tours (Instant Booking &bull; ₹)
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span className="px-3 py-1 rounded-xl bg-indigo-900/80 border border-indigo-500/40 text-indigo-200 font-semibold text-xs whitespace-nowrap shrink-0">
+                Book (₹)
+              </span>
+              <ChevronRight className="h-5 w-5 text-indigo-300 group-hover:translate-x-1 transition-transform shrink-0" />
+            </div>
+          </div>
+
           {/* Full In-Room Dining & Bar Card */}
           <div
             onClick={() => setIsDiningModalOpen(true)}
@@ -399,6 +429,17 @@ export default function GuestHomePage() {
         onSubmitBooking={(bookingText) => {
           setIsTransportModalOpen(false);
           router.push(`/guest/chat?initialMsg=${encodeURIComponent(bookingText)}`);
+        }}
+      />
+
+      <ResortExperiencesModal
+        isOpen={isExperiencesModalOpen}
+        onClose={() => setIsExperiencesModalOpen(false)}
+        roomCode={roomParam || undefined}
+        onBookingSuccess={(details) => {
+          setQuickNotice(`Booked: ${details}`);
+          setTimeout(() => setQuickNotice(null), 4000);
+          loadData();
         }}
       />
     </div>

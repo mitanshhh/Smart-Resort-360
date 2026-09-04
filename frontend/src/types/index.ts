@@ -48,7 +48,8 @@ export type ServiceRequestType =
   | 'ROOM_SERVICE' 
   | 'RECEPTION' 
   | 'TRANSPORT' 
-  | 'OTHER';
+  | 'OTHER'
+  | 'SPA';
 
 export type Priority = 
   | 'LOW' 
@@ -220,3 +221,161 @@ export interface DashboardStats {
   inProgressRequests: number;
   completedRequestsToday: number;
 }
+
+export interface BillLineItem {
+  id: string;
+  category: string;
+  description: string;
+  date?: string;
+  orderedAt?: string | null;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  details?: string;
+}
+
+export interface GuestBillData {
+  id: string;
+  invoiceNumber: string;
+  stayId: string;
+  guestId?: string;
+  roomId?: string;
+  lineItems: BillLineItem[];
+  subtotal: number;
+  serviceChargeRate: number;
+  serviceCharge: number;
+  taxRate: number;
+  tax: number;
+  taxLabel: string;
+  tip: number;
+  grandTotal: number;
+  currency: string;
+  paymentStatus: string;
+  notes?: string;
+  generatedAt?: string;
+  paidAt?: string;
+  guest?: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  };
+  room?: {
+    number: string;
+    type: string;
+  };
+  stay?: {
+    checkIn: string | null;
+    checkOut: string | null;
+  };
+  resort?: {
+    name: string;
+    address: string;
+    phone: string;
+    email: string;
+    logoUrl?: string;
+  };
+}
+
+export interface GuestSurveySubmission {
+  id?: string;
+  stayId?: string;
+  roomCode?: string;
+  overallRating: number;
+  roomCleanliness: number;
+  staffHelpfulness: number;
+  foodQuality?: number | null;
+  valueForMoney: number;
+  categoryRatings?: Record<string, number>;
+  itemFeedback?: Record<string, any>;
+  highlights?: string;
+  improvements?: string;
+  wouldRecommend: boolean;
+  tipAmount?: number;
+}
+
+export interface SurveyAnalyticsData {
+  totalSurveys: number;
+  npsScore: number;
+  averageOverall: number;
+  averageCleanliness: number;
+  averageStaff: number;
+  averageFood: number;
+  averageValue: number;
+  recommendationRate: number;
+  sentimentDistribution: {
+    positive: number;
+    neutral: number;
+    negative: number;
+  };
+  promotersCount: number;
+  passivesCount: number;
+  detractorsCount: number;
+  categoryBreakdown: {
+    name: string;
+    score: number;
+    max: number;
+  }[];
+  recentFeedback: {
+    id: string;
+    guestName: string;
+    roomNumber: string;
+    overallRating: number;
+    roomCleanliness: number;
+    staffHelpfulness: number;
+    foodQuality?: number | null;
+    valueForMoney: number;
+    categoryRatings?: Record<string, number>;
+    highlights: string;
+    improvements: string;
+    wouldRecommend: boolean;
+    sentimentScore: number;
+    sentimentLabel: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+    tipAmount: number;
+    createdAt: string;
+  }[];
+}
+
+export interface ResortFeatureItem {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  price: number;
+  currency?: string;
+  capacity: number;
+  duration?: string;
+  images: string[];
+  isPaid: boolean;
+  isActive?: boolean;
+  availabilitySchedule?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SurveyQuestionItem {
+  id: string;
+  categoryKey: string;
+  label: string;
+  description: string;
+  icon: string;
+  isDynamic: boolean;
+  requiredService?: string | null;
+  minRating?: number;
+  maxRating?: number;
+  sortOrder?: number;
+  isActive?: boolean;
+  contextItems?: string[];
+}
+
+export interface UsedServiceItem {
+  key: string;
+  name: string;
+  icon: string;
+  used: boolean;
+  requiredService?: string | null;
+  details: string;
+  items: string[];
+}
+
+

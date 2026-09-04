@@ -14,13 +14,15 @@ from app.database import get_db
 from app.models import (
     Room, GuestSession, InventoryItem, ResortSettings, UserSession, User, 
     Stay, ServiceRequest, Guest, Booking, StaffProfile, StaffShiftSchedule,
-    RevenueRateSnapshot, ModelTrainingLog, AuditLog,
+    RevenueRateSnapshot, ModelTrainingLog, AuditLog, GuestBill, GuestSurvey,
     SessionStatus, RoomStatus, ServiceRequestStatus, StayStatus, BookingStatus,
     RoomType, RoleName, Priority, ServiceRequestType, AuditAction, AuditResult,
-    InventoryCategory, ShiftType, ShiftStatus
+    InventoryCategory, ShiftType, ShiftStatus, ResortFeature, SurveyQuestion, utcnow
 )
+from app.core.billing import create_or_get_bill_for_stay
+from app.core.auth_guards import get_current_admin_user
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(get_current_admin_user)])
 
 # In-memory store for Purchase Orders & Staff Rules if table not in schema
 _PURCHASE_ORDERS: List[Dict[str, Any]] = [
@@ -178,7 +180,7 @@ async def get_admin_rooms(db: Session = Depends(get_db)):
             "status": status_str,
             "capacity": room.capacity,
             "basePrice": room.basePrice,
-            "currency": room.currency or "USD",
+            "currency": room.currency or "INR",
             "qrIdentifier": room.qrIdentifier,
             "qrCodeUrl": room.qrCodeUrl or f"/r/{room.qrIdentifier}",
             "amenities": room.amenities or [],
@@ -212,7 +214,7 @@ async def create_admin_room(req: CreateRoomRequest, db: Session = Depends(get_db
         type=rtype,
         capacity=req.capacity,
         basePrice=req.basePrice,
-        currency="USD",
+        currency="INR",
         qrIdentifier=qr_ident,
         qrCodeUrl=f"/r/{qr_ident}",
         status=RoomStatus.AVAILABLE,
@@ -351,7 +353,7 @@ async def create_admin_guest(payload: CreateGuestPayload, db: Session = Depends(
         checkOut=check_out_dt,
         status=BookingStatus.CHECKED_IN,
         totalAmount=room.basePrice * max((check_out_dt - check_in_dt).days, 1),
-        currency=room.currency or "USD",
+        currency=room.currency or "INR",
         source="ADMIN_CRM"
     )
     db.add(booking)
@@ -491,7 +493,7 @@ async def create_admin_booking(req: CreateBookingRequest, db: Session = Depends(
         checkOut=cout,
         status=status,
         totalAmount=room.basePrice * days,
-        currency=room.currency or "USD",
+        currency=room.currency or "INR",
         source="FRONT_DESK"
     )
     db.add(booking)
@@ -641,10 +643,16 @@ async def admin_check_out(req: CheckOutRequest, db: Session = Depends(get_db)):
     db.add(audit)
     db.commit()
 
+    # Automatically generate the detailed resort bill/folio for this stay
+    bill = create_or_get_bill_for_stay(stay.id, db)
+
     return {
         "success": True,
         "data": {
-            "message": f"Checked out successfully. Room {room.number if room else ''} assigned to Housekeeping for sanitation."
+            "message": f"Checked out successfully. Room {room.number if room else ''} assigned to Housekeeping. Bill {bill.invoiceNumber} generated.",
+            "stayId": stay.id,
+            "billId": bill.id,
+            "invoiceNumber": bill.invoiceNumber
         }
     }
 
@@ -981,8 +989,8 @@ async def get_admin_revenue(db: Session = Depends(get_db)):
             "projectedMonthlyRevenue": projected_monthly,
             "estimatedMonthlyLiftAmount": monthly_lift,
             "estimatedLiftPercent": 18.2,
-            "currency": "USD",
-            "executiveSummary": f"Demand momentum indicates strong ADR pricing power across luxury suites. Recommended dynamic uplift of ~18% projects +${monthly_lift:,.0f} net lift over next 30 days.",
+            "currency": "INR",
+            "executiveSummary": f"Demand momentum indicates strong ADR pricing power across luxury suites. Recommended dynamic uplift of ~18% projects +₹{monthly_lift:,.0f} net lift over next 30 days.",
             "dailyProjections": daily_projections,
             "modelTelemetry": {
                 "version": "v2.4-gradient-boosted",
@@ -1200,14 +1208,15 @@ async def add_staff_member(payload: AddStaffRequest, db: Session = Depends(get_d
 
 # ==========================================
 # 10. Resort Settings
-# ==========================================
 @router.get("/settings")
 async def get_admin_settings(db: Session = Depends(get_db)):
-    settings = db.exec(select(ResortSettings)).all()
+    settings_rows = db.exec(select(ResortSettings)).all()
     
-    result = []
-    for s in settings:
-        result.append({
+    settings_dict = {}
+    items_list = []
+    for s in settings_rows:
+        settings_dict[s.key] = s.value
+        items_list.append({
             "id": s.id,
             "key": s.key,
             "value": s.value,
@@ -1218,7 +1227,108 @@ async def get_admin_settings(db: Session = Depends(get_db)):
     return {
         "success": True,
         "data": {
-            "settings": result
+            "settings": settings_dict,
+            "items": items_list
+        }
+    }
+
+@router.patch("/settings")
+async def update_admin_settings(payload: Dict[str, Any], db: Session = Depends(get_db)):
+    now = datetime.utcnow()
+    for key, val in payload.items():
+        val_str = str(val) if val is not None else ""
+        row = db.exec(select(ResortSettings).where(ResortSettings.key == key)).first()
+        if row:
+            row.value = val_str
+            row.updatedAt = now
+            db.add(row)
+        else:
+            new_row = ResortSettings(key=key, value=val_str, updatedAt=now)
+            db.add(new_row)
+    db.commit()
+    return {"success": True, "message": "Settings updated successfully"}
+
+# ==========================================
+# 11. Resort Bills & Folios
+# ==========================================
+@router.get("/bills")
+async def get_admin_bills(db: Session = Depends(get_db)):
+    bills = db.exec(select(GuestBill).order_by(GuestBill.generatedAt.desc()).limit(50)).all()
+    results = []
+    for b in bills:
+        stay = db.get(Stay, b.stayId) if b.stayId else None
+        guest = db.get(Guest, b.guestId) if b.guestId else None
+        room = db.get(Room, b.roomId) if b.roomId else None
+        results.append({
+            "id": b.id,
+            "invoiceNumber": b.invoiceNumber,
+            "stayId": b.stayId,
+            "guestName": f"{guest.firstName} {guest.lastName}" if guest else "Valued Guest",
+            "roomNumber": room.number if room else "Room",
+            "subtotal": b.subtotal,
+            "serviceCharge": b.serviceCharge,
+            "tax": b.tax,
+            "tip": b.tip,
+            "grandTotal": b.grandTotal,
+            "currency": b.currency,
+            "paymentStatus": b.paymentStatus,
+            "generatedAt": b.generatedAt.isoformat() if b.generatedAt else None
+        })
+    return {"success": True, "data": {"bills": results}}
+
+@router.get("/bills/{stayId}")
+async def get_admin_bill_by_stay(stayId: str, db: Session = Depends(get_db)):
+    bill = create_or_get_bill_for_stay(stayId, db)
+    stay = db.get(Stay, bill.stayId) if bill.stayId else None
+    guest = db.get(Guest, bill.guestId) if bill.guestId else None
+    room = db.get(Room, bill.roomId) if bill.roomId else None
+    settings = db.exec(select(ResortSettings)).all()
+    settings_dict = {s.key: s.value for s in settings}
+
+    return {
+        "success": True,
+        "data": {
+            "bill": {
+                "id": bill.id,
+                "invoiceNumber": bill.invoiceNumber,
+                "stayId": bill.stayId,
+                "guestId": bill.guestId,
+                "roomId": bill.roomId,
+                "lineItems": bill.lineItems or [],
+                "subtotal": bill.subtotal,
+                "serviceChargeRate": bill.serviceChargeRate,
+                "serviceCharge": bill.serviceCharge,
+                "taxRate": bill.taxRate,
+                "tax": bill.tax,
+                "taxLabel": bill.taxLabel,
+                "tip": bill.tip,
+                "grandTotal": bill.grandTotal,
+                "currency": bill.currency,
+                "paymentStatus": bill.paymentStatus,
+                "notes": bill.notes,
+                "generatedAt": bill.generatedAt.isoformat() if bill.generatedAt else None,
+                "guest": {
+                    "firstName": guest.firstName if guest else "Valued",
+                    "lastName": guest.lastName if guest else "Guest",
+                    "email": guest.email if guest else "",
+                    "phone": guest.phone if guest else ""
+                },
+                "room": {
+                    "number": room.number if room else "101",
+                    "type": room.type.value if hasattr(room.type, "value") else str(room.type) if room else "DELUXE"
+                },
+                "stay": {
+                    "checkIn": (stay.checkInAt or stay.createdAt).isoformat() if stay else None,
+                    "checkOut": (stay.checkOutAt or datetime.utcnow()).isoformat() if stay else None
+                },
+                "resort": {
+                    "name": settings_dict.get("resort_name", "Celestial Resort & Spa"),
+                    "address": settings_dict.get("resort_address", "108 Coastal Ocean Drive, Goa"),
+                    "phone": settings_dict.get("resort_phone", "+91 832 987 6543"),
+                    "email": settings_dict.get("resort_email", "concierge@celestialresort.com"),
+                    "logoUrl": settings_dict.get("bill_logo_url", "")
+                }
+            }
         }
     }
 
@@ -1334,7 +1444,7 @@ async def regenerate_room_qr(roomId: str, db: Session = Depends(get_db)):
                 "status": status_str,
                 "capacity": room.capacity,
                 "basePrice": room.basePrice,
-                "currency": room.currency or "USD",
+                "currency": room.currency or "INR",
                 "qrIdentifier": room.qrIdentifier,
                 "qrCodeUrl": room.qrCodeUrl,
                 "amenities": room.amenities or [],
@@ -1343,5 +1453,116 @@ async def regenerate_room_qr(roomId: str, db: Session = Depends(get_db)):
             }
         }
     }
+
+# ==========================================
+# 14. Resort Features & Experiences Management
+# ==========================================
+class FeatureCreateUpdateRequest(BaseModel):
+    name: str
+    category: Optional[str] = "EXPERIENCE"
+    description: str
+    price: float = 0.0
+    currency: Optional[str] = "INR"
+    capacity: int = 2
+    duration: Optional[str] = "60 mins"
+    images: Optional[List[str]] = []
+    isPaid: Optional[bool] = False
+    isActive: Optional[bool] = True
+    availabilitySchedule: Optional[str] = "Daily 8:00 AM - 8:00 PM"
+
+@router.get("/features")
+async def get_admin_resort_features(db: Session = Depends(get_db)):
+    features = db.exec(select(ResortFeature).order_by(ResortFeature.createdAt.desc())).all()
+    return {
+        "success": True,
+        "data": {
+            "features": [
+                {
+                    "id": f.id,
+                    "name": f.name,
+                    "category": f.category,
+                    "description": f.description,
+                    "price": f.price,
+                    "currency": f.currency,
+                    "capacity": f.capacity,
+                    "duration": f.duration,
+                    "images": f.images or [],
+                    "isPaid": f.price > 0 if f.isPaid is None else f.isPaid,
+                    "isActive": f.isActive,
+                    "availabilitySchedule": f.availabilitySchedule,
+                    "createdAt": f.createdAt.isoformat() if f.createdAt else None,
+                    "updatedAt": f.updatedAt.isoformat() if f.updatedAt else None
+                } for f in features
+            ]
+        }
+    }
+
+@router.post("/features")
+async def create_resort_feature(req: FeatureCreateUpdateRequest, db: Session = Depends(get_db)):
+    if req.price < 0:
+        raise HTTPException(status_code=400, detail="Price cannot be negative")
+    if req.capacity < 1:
+        raise HTTPException(status_code=400, detail="Capacity must be at least 1 guest")
+
+    new_feat = ResortFeature(
+        id=f"feat_{uuid.uuid4().hex[:8]}",
+        name=req.name.strip(),
+        category=req.category.strip().upper() if req.category else "EXPERIENCE",
+        description=req.description.strip(),
+        price=round(float(req.price), 2),
+        currency=req.currency or "INR",
+        capacity=int(req.capacity),
+        duration=req.duration or "60 mins",
+        images=req.images or [],
+        isPaid=req.price > 0,
+        isActive=req.isActive if req.isActive is not None else True,
+        availabilitySchedule=req.availabilitySchedule or "Daily 8:00 AM - 8:00 PM",
+        createdAt=utcnow(),
+        updatedAt=utcnow()
+    )
+    db.add(new_feat)
+    db.commit()
+    db.refresh(new_feat)
+    return {"success": True, "data": {"feature": new_feat}}
+
+@router.put("/features/{id}")
+async def update_resort_feature(id: str, req: FeatureCreateUpdateRequest, db: Session = Depends(get_db)):
+    feat = db.get(ResortFeature, id)
+    if not feat:
+        raise HTTPException(status_code=404, detail="Resort feature not found")
+    
+    if req.price < 0:
+        raise HTTPException(status_code=400, detail="Price cannot be negative")
+    if req.capacity < 1:
+        raise HTTPException(status_code=400, detail="Capacity must be at least 1 guest")
+
+    feat.name = req.name.strip()
+    feat.category = req.category.strip().upper() if req.category else feat.category
+    feat.description = req.description.strip()
+    feat.price = round(float(req.price), 2)
+    feat.currency = req.currency or feat.currency
+    feat.capacity = int(req.capacity)
+    feat.duration = req.duration or feat.duration
+    feat.images = req.images if req.images is not None else feat.images
+    feat.isPaid = feat.price > 0
+    feat.isActive = req.isActive if req.isActive is not None else feat.isActive
+    feat.availabilitySchedule = req.availabilitySchedule or feat.availabilitySchedule
+    feat.updatedAt = utcnow()
+
+    db.add(feat)
+    db.commit()
+    db.refresh(feat)
+    return {"success": True, "data": {"feature": feat}}
+
+@router.delete("/features/{id}")
+async def delete_resort_feature(id: str, db: Session = Depends(get_db)):
+    feat = db.get(ResortFeature, id)
+    if not feat:
+        raise HTTPException(status_code=404, detail="Resort feature not found")
+    
+    db.delete(feat)
+    db.commit()
+    return {"success": True, "message": "Feature deleted successfully"}
+
 
 

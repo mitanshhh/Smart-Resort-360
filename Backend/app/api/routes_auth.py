@@ -89,32 +89,52 @@ async def get_me(request: Request, db: Session = Depends(get_db)):
 @router.get("/session")
 async def get_session(request: Request, type: str = "staff", db: Session = Depends(get_db)):
     if type == "guest":
-        target_room_code = request.query_params.get("roomCode") or request.query_params.get("room") or request.headers.get("x-room-code")
-        stay = None
-        if target_room_code:
-            clean_code = str(target_room_code).strip().replace("room_", "").replace("Room ", "")
-            room_obj = db.exec(select(Room).where(Room.number == clean_code)).first()
-            if not room_obj:
-                room_obj = db.exec(select(Room).where(Room.qrIdentifier == clean_code)).first()
-            if room_obj:
-                stay = db.exec(select(Stay).where(Stay.roomId == room_obj.id).where(Stay.status.in_(["ACTIVE", "CHECKED_IN"]))).first()
+        cookie = request.cookies.get("guest_session")
+        session_id = None
+        if cookie and cookie.startswith("guest_session_"):
+            session_id = cookie.replace("guest_session_", "")
+        elif cookie:
+            session_id = cookie
 
-        if not stay:
-            cookie = request.cookies.get("guest_session")
-            if cookie and cookie.startswith("guest_session_"):
-                session_id = cookie.replace("guest_session_", "")
-                guest_sess = db.get(GuestSession, session_id)
-                if guest_sess and guest_sess.expiresAt > datetime.now(timezone.utc):
-                    stay = db.get(Stay, guest_sess.stayId)
+        if not session_id:
+            session_id = request.headers.get("x-guest-session")
 
-        if not stay:
-            # Fallback to first active stay
-            stay = db.exec(select(Stay).where(Stay.status.in_(["ACTIVE", "CHECKED_IN"]))).first()
+        if not session_id:
+            return {"success": False, "error": {"message": "No active guest session found"}}
 
+        guest_sess = db.get(GuestSession, session_id)
+        if not guest_sess:
+            guest_sess = db.exec(select(GuestSession).where(GuestSession.tokenHash == session_id)).first()
+
+        if not guest_sess:
+            return {"success": False, "error": {"message": "Invalid or expired guest session"}}
+
+        # Check session expiry
+        now = datetime.now(timezone.utc)
+        exp = guest_sess.expiresAt
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        if exp < now:
+            return {"success": False, "error": {"message": "Guest session has expired"}}
+
+        stay = db.get(Stay, guest_sess.stayId)
         if not stay:
-            return {"success": False, "error": {"message": "No active guest session"}}
-        
+            return {"success": False, "error": {"message": "No active stay associated with session"}}
+
         room = db.get(Room, stay.roomId)
+        target_room_code = request.query_params.get("roomCode") or request.query_params.get("room") or request.headers.get("x-room-code")
+        if target_room_code and room:
+            clean_code = str(target_room_code).strip().replace("room_", "").replace("Room ", "")
+            if clean_code != room.number and clean_code != room.qrIdentifier:
+                return {
+                    "success": False,
+                    "error": {
+                        "message": f"Room mismatch: Your authenticated session is for Room {room.number}.",
+                        "code": "ROOM_MISMATCH",
+                        "actualRoom": room.number
+                    }
+                }
+        
         guest = db.get(Guest, stay.guestId)
         return {
             "success": True,
@@ -125,6 +145,7 @@ async def get_session(request: Request, type: str = "staff", db: Session = Depen
                     "roomType": room.type.value if (room and hasattr(room.type, "value")) else (str(room.type) if room else "DELUXE"),
                     "checkIn": stay.checkInAt or stay.createdAt,
                     "checkOut": stay.checkOutAt or stay.createdAt,
+                    "status": stay.status.value if hasattr(stay.status, "value") else str(stay.status),
                 },
                 "guest": {
                     "id": guest.id if guest else None,
@@ -133,7 +154,7 @@ async def get_session(request: Request, type: str = "staff", db: Session = Depen
                     "name": f"{guest.firstName} {guest.lastName}" if guest else "Guest"
                 },
                 "resort": {
-                    "name": "Celestial Resort",
+                    "name": "Celestial Resort & Spa",
                     "wifiSsid": "CelestialResort_5G",
                     "wifiPassword": "WelcomeGuest2024"
                 }

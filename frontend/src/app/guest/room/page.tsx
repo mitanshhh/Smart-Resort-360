@@ -37,11 +37,10 @@ export default function GuestRoomPage() {
   }, [roomParam]);
 
   const copyWifi = () => {
-    if (stayInfo?.resort.wifiPassword) {
-      navigator.clipboard.writeText(stayInfo.resort.wifiPassword);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    const pwd = stayInfo?.resort?.wifiPassword || 'WelcomeGuest2024';
+    navigator.clipboard.writeText(pwd);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -61,13 +60,13 @@ export default function GuestRoomPage() {
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-2">
               <Key className="h-3 w-3" />
-              Room {stayInfo?.room.number || '101'}
+              Room {stayInfo?.room?.number || '302'}
             </div>
             <h2 className="text-xl font-bold font-display">
-              {stayInfo?.room.type || 'Deluxe Room'}
+              {stayInfo?.room?.type || 'Penthouse Suite'}
             </h2>
             <p className="text-xs text-slate-400">
-              Floor {stayInfo?.room.floor || '1'} &bull; Capacity {stayInfo?.room.capacity || '2'} Guests
+              Floor {stayInfo?.room?.floor || '3'} &bull; Capacity {stayInfo?.room?.capacity || '4'} Guests
             </p>
           </div>
           <Badge variant="success" className="bg-emerald-500 text-white border-0 font-medium">
@@ -81,12 +80,15 @@ export default function GuestRoomPage() {
               Included In-Room Amenities
             </h3>
             <div className="flex flex-wrap gap-2">
-              {stayInfo?.room.amenities.map((a, i) => (
+              {(stayInfo?.room?.amenities || [
+                'high_speed_wifi', 'smart_tv', 'air_conditioning', 
+                'private_balcony', 'digital_safe', 'infinity_plunge_pool', 'minibar'
+              ]).map((a, i) => (
                 <span
                   key={i}
                   className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium capitalize"
                 >
-                  {a.replace('_', ' ')}
+                  {typeof a === 'string' ? a.replace(/_/g, ' ') : String(a)}
                 </span>
               ))}
             </div>
@@ -107,7 +109,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="text-[10px] text-slate-400 uppercase font-semibold">Network SSID</p>
               <p className="font-bold text-slate-900 dark:text-white">
-                {stayInfo?.resort.wifiSsid || 'Paradise_Guest'}
+                {stayInfo?.resort?.wifiSsid || 'CelestialResort_5G'}
               </p>
             </div>
           </div>
@@ -116,7 +118,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="text-[10px] text-slate-400 uppercase font-semibold">Password</p>
               <p className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                {stayInfo?.resort.wifiPassword || 'paradise2024'}
+                {stayInfo?.resort?.wifiPassword || 'WelcomeGuest2024'}
               </p>
             </div>
             <button
@@ -143,7 +145,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="font-semibold text-slate-900 dark:text-white">Check-in &amp; Check-out</p>
               <p className="text-[11px] text-slate-500">
-                Check-in: {stayInfo?.resort.checkInTime || '3:00 PM'} &bull; Check-out: {stayInfo?.resort.checkOutTime || '11:00 AM'}
+                Check-in: {stayInfo?.resort?.checkInTime || '2:00 PM'} &bull; Check-out: {stayInfo?.resort?.checkOutTime || '11:00 AM'}
               </p>
             </div>
           </div>
@@ -153,7 +155,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="font-semibold text-slate-900 dark:text-white">Front Desk &amp; Concierge</p>
               <p className="text-[11px] text-slate-500">
-                Dial 0 from in-room phone or call {stayInfo?.resort.phone || '+1-800-PARADISE'}
+                Dial 0 from in-room phone or call {stayInfo?.resort?.phone || '+91 832 287 9000'}
               </p>
             </div>
           </div>

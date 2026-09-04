@@ -24,7 +24,8 @@ import {
   ChevronRight,
   LayoutDashboard,
   RefreshCw,
-  LogIn
+  LogIn,
+  Award
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -33,10 +34,14 @@ import { timeAgo } from '@/lib/utils/utils';
 import type { DashboardStats } from '@/types';
 import AdminRevenuePage from '@/app/admin/revenue/page';
 import AdminStaffSchedulePage from '@/app/admin/staff-schedule/page';
+import SurveyAnalytics from '@/components/admin/SurveyAnalytics';
+import ResortFeaturesManager from '@/components/admin/ResortFeaturesManager';
+import SurveyQuestionsManager from '@/components/admin/SurveyQuestionsManager';
 
 export default function ExecutiveCommandCenterPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = React.useState('overview');
+  const [feedbackSubTab, setFeedbackSubTab] = React.useState<'analytics' | 'questions'>('analytics');
 
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -72,9 +77,13 @@ export default function ExecutiveCommandCenterPage() {
     fetchDashboard();
   }, []);
 
-  const setTab = (tabName: string) => {
-    setActiveTab(tabName);
-    router.push(`/admin?tab=${tabName}`);
+  const setTab = (tabId: string) => {
+    setActiveTab(tabId);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', tabId);
+      window.history.pushState({}, '', url.toString());
+    }
   };
 
   return (
@@ -83,7 +92,12 @@ export default function ExecutiveCommandCenterPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display flex items-center gap-2.5">
-            {activeTab === 'staff' ? (
+            {activeTab === 'features' ? (
+              <>
+                <Sparkles className="h-7 w-7 text-amber-400" />
+                Resort Features &amp; Paid Experiences
+              </>
+            ) : activeTab === 'staff' ? (
               <>
                 <Clock className="h-7 w-7 text-emerald-400" />
                 Staff Scheduling &amp; Roster Management
@@ -93,6 +107,11 @@ export default function ExecutiveCommandCenterPage() {
                 <TrendingUp className="h-7 w-7 text-emerald-400" />
                 Revenue Intelligence &amp; Dynamic Pricing
               </>
+            ) : activeTab === 'feedback' ? (
+              <>
+                <Award className="h-7 w-7 text-amber-400" />
+                Guest Feedback &amp; Survey Configuration
+              </>
             ) : (
               <>
                 <LayoutDashboard className="h-7 w-7 text-emerald-400" />
@@ -101,10 +120,14 @@ export default function ExecutiveCommandCenterPage() {
             )}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            {activeTab === 'staff'
+            {activeTab === 'features'
+              ? 'Configure luxury experiences, cabanas, spa therapies, capacities, and pricing with instant guest UI synchronization.'
+              : activeTab === 'staff'
               ? "Interactive weekly schedule grid with 1-click AI auto-assignment, instant shift editing, and tomorrow's coverage health monitor."
               : activeTab === 'revenue'
               ? 'Algorithmic demand scoring, RevPAR optimization, and 1-click dynamic rate deployment across room inventory.'
+              : activeTab === 'feedback'
+              ? 'AI-driven natural language sentiment evaluation, departure survey questions management, and dynamic service linkages.'
               : 'Real-time resort operations, revenue intelligence, and staff workload forecaster.'}
           </p>
         </div>
@@ -113,8 +136,10 @@ export default function ExecutiveCommandCenterPage() {
         <div className="flex items-center gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 self-start sm:self-auto overflow-x-auto">
           {[
             { id: 'overview', label: 'Overview Dashboard', icon: LayoutDashboard },
+            { id: 'features', label: 'Resort Features & Pricing', icon: Sparkles },
             { id: 'revenue', label: 'Revenue Intelligence', icon: TrendingUp },
             { id: 'staff', label: 'Staff Scheduling', icon: Clock },
+            { id: 'feedback', label: 'Guest Feedback & Questions', icon: Award },
           ].map((tab) => {
             const Icon = tab.icon;
             const isSelected = activeTab === tab.id;
@@ -323,17 +348,55 @@ export default function ExecutiveCommandCenterPage() {
         </div>
       )}
 
-      {/* Tab 2: Revenue Intelligence */}
+      {/* Tab 2: Resort Features & Paid Experiences */}
+      {activeTab === 'features' && (
+        <div className="animate-in fade-in duration-300">
+          <ResortFeaturesManager />
+        </div>
+      )}
+
+      {/* Tab 3: Revenue Intelligence */}
       {activeTab === 'revenue' && (
         <div className="animate-in fade-in duration-300">
           <AdminRevenuePage hideHeader={true} />
         </div>
       )}
 
-      {/* Tab 3: Staff Scheduling */}
+      {/* Tab 4: Staff Scheduling */}
       {activeTab === 'staff' && (
         <div className="animate-in fade-in duration-300">
           <AdminStaffSchedulePage hideHeader={true} />
+        </div>
+      )}
+
+      {/* Tab 5: Guest Feedback & Survey Questions */}
+      {activeTab === 'feedback' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          {/* Sub-tab pills */}
+          <div className="flex items-center gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 w-fit">
+            <button
+              onClick={() => setFeedbackSubTab('analytics')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                feedbackSubTab === 'analytics'
+                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Sentiment Analytics &amp; Reviews
+            </button>
+            <button
+              onClick={() => setFeedbackSubTab('questions')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                feedbackSubTab === 'questions'
+                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Manage Survey Questions &amp; Logic
+            </button>
+          </div>
+
+          {feedbackSubTab === 'analytics' ? <SurveyAnalytics /> : <SurveyQuestionsManager />}
         </div>
       )}
     </div>

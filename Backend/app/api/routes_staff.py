@@ -16,7 +16,9 @@ from app.models import (
     AuditResult
 )
 
-router = APIRouter()
+from app.core.auth_guards import get_current_staff_user
+
+router = APIRouter(dependencies=[Depends(get_current_staff_user)])
 
 @router.get("/requests")
 async def get_staff_requests(

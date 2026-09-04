@@ -9,6 +9,7 @@ from app.api.routes_staff import router as staff_router
 from app.api.routes_admin import router as admin_router
 from app.api.routes_chat import router as chat_router
 from app.api.routes_health import router as health_router
+from app.api.routes_survey import router as survey_router
 
 app = FastAPI(title="Smart Resort 360 Backend", version="1.0.0")
 
@@ -28,6 +29,7 @@ app.include_router(staff_router, prefix="/api/staff", tags=["staff"])
 app.include_router(admin_router, prefix="/api/admin", tags=["admin"])
 app.include_router(chat_router, prefix="/api/chat", tags=["chat"])
 app.include_router(health_router, prefix="/api/health", tags=["health"])
+app.include_router(survey_router, prefix="/api/survey", tags=["survey"])
 
 @app.get("/")
 async def root():

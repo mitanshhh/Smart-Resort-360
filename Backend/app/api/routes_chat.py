@@ -24,50 +24,10 @@ from app.core.config import settings
 
 router = APIRouter()
 
+from app.core.auth_guards import get_authenticated_guest_session
+
 def get_current_guest_session_and_stay(request: Request, db: Session = Depends(get_db)) -> tuple[GuestSession, Stay]:
-    # 1. Check explicit roomCode in query params or headers
-    room_param = request.query_params.get("roomCode") or request.query_params.get("room") or request.headers.get("x-room-code")
-    stay = None
-    if room_param:
-        clean_code = str(room_param).strip().replace("room_", "").replace("Room ", "")
-        room_obj = db.exec(select(Room).where(Room.number == clean_code)).first()
-        if not room_obj:
-            room_obj = db.exec(select(Room).where(Room.qrIdentifier == clean_code)).first()
-        if room_obj:
-            stay = db.exec(
-                select(Stay)
-                .where(Stay.roomId == room_obj.id)
-                .where(Stay.status.in_(["ACTIVE", "CHECKED_IN"]))
-            ).first()
-
-    if not stay:
-        cookie = request.cookies.get("guest_session")
-        if cookie and cookie.startswith("guest_session_"):
-            session_id = cookie.replace("guest_session_", "")
-            sess = db.get(GuestSession, session_id)
-            if sess:
-                stay = db.get(Stay, sess.stayId)
-
-    if not stay:
-        # Fallback: find latest active/checked_in stay
-        stay = db.exec(select(Stay).where(Stay.status.in_(["ACTIVE", "CHECKED_IN"]))).first()
-
-    if not stay:
-        raise HTTPException(status_code=401, detail="No active guest session found")
-
-    # Find or create a session for this stay
-    sess = db.exec(select(GuestSession).where(GuestSession.stayId == stay.id).order_by(GuestSession.createdAt.desc())).first()
-    if not sess:
-        sess = GuestSession(
-            stayId=stay.id,
-            tokenHash=uuid.uuid4().hex,
-            expiresAt=datetime.utcnow() + timedelta(days=1)
-        )
-        db.add(sess)
-        db.commit()
-        db.refresh(sess)
-
-    return sess, stay
+    return get_authenticated_guest_session(request, db)
 
 TOOLS = [
     {
@@ -139,6 +99,22 @@ TOOLS = [
                     "message": {"type": "string", "description": "Message for front desk staff"}
                 },
                 "required": ["message"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "book_resort_experience",
+            "description": "Book a resort experience, spa therapy, luxury cabana, water sports, or private beach dinner.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "experience_name": {"type": "string", "description": "Name of experience (e.g. 'Ayurvedic Massage', 'Sunset Cabana', 'Catamaran Tour', 'Beach Dinner')"},
+                    "time_slot": {"type": "string", "description": "Preferred date or time slot"},
+                    "guest_count": {"type": "integer", "description": "Number of guests", "default": 2}
+                },
+                "required": ["experience_name"]
             }
         }
     }
@@ -381,7 +357,9 @@ async def send_chat_message(
                                 })
 
                                 # Execute tool and create ServiceRequest
-                                desc = fn_args.get("description") or fn_args.get("message") or req.message
+                                desc = fn_args.get("description") or fn_args.get("experience_name") or fn_args.get("message") or req.message
+                                if fn_args.get("time_slot"):
+                                    desc += f" (Time: {fn_args.get('time_slot')})"
                                 req_type = "OTHER"
                                 if "housekeeping" in fn_name:
                                     req_type = "HOUSEKEEPING"
@@ -393,6 +371,8 @@ async def send_chat_message(
                                     req_type = "TRANSPORT"
                                 elif "reception" in fn_name:
                                     req_type = "RECEPTION"
+                                elif "experience" in fn_name or "spa" in fn_name:
+                                    req_type = "SPA"
 
                                 new_ticket = ServiceRequest(
                                     stayId=stay.id,
@@ -407,6 +387,13 @@ async def send_chat_message(
                                 db.add(new_ticket)
                                 db.commit()
                                 db.refresh(new_ticket)
+
+                                # Dynamically sync bill with new ticket
+                                try:
+                                    from app.core.billing import create_or_get_bill_for_stay
+                                    create_or_get_bill_for_stay(stay.id, db)
+                                except Exception as e:
+                                    print(f"[Bill Sync Error] {e}")
 
                                 tool_results_data.append({
                                     "name": fn_name,

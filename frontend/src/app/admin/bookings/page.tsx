@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { 
   CalendarDays, 
   LogIn, 
@@ -17,7 +18,8 @@ import {
   ExternalLink,
   Send,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Receipt
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -446,7 +448,15 @@ export default function AdminBookingsPage(_props?: any) {
                               )}
 
                               {b.status === 'CHECKED_OUT' && (
-                                <span className="text-[11px] text-slate-500 font-medium">Checked Out</span>
+                                <Link href={stayId ? `/guest/bill?stayId=${stayId}` : `/guest/bill?roomCode=${b.room?.number || '101'}`} target="_blank">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 rounded-xl text-xs gap-1.5 border-amber-500/40 text-amber-300 hover:bg-amber-500/10 font-medium shadow-sm"
+                                  >
+                                    <Receipt className="h-3 w-3" /> View Folio
+                                  </Button>
+                                </Link>
                               )}
                             </div>
                           </td>

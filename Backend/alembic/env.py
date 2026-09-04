@@ -1,4 +1,7 @@
 from logging.config import fileConfig
+from dotenv import load_dotenv
+import os
+load_dotenv()  # Load .env before anything reads DATABASE_URL
 
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
@@ -31,7 +34,6 @@ target_metadata = SQLModel.metadata
 
 
 def get_url():
-    import os
     url = os.getenv("DATABASE_URL", "postgresql+psycopg://resort:resort@localhost:5432/resort")
     if url.startswith("postgresql://"):
         url = url.replace("postgresql://", "postgresql+psycopg://", 1)

@@ -13,17 +13,20 @@ import {
   CheckCircle2, 
   AlertCircle,
   Plus,
-  Loader2
+  Loader2,
+  Compass
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import ResortExperiencesModal from '@/components/guest/ResortExperiencesModal';
 
 const SERVICE_CATEGORIES = [
   { id: 'HOUSEKEEPING', label: 'Housekeeping', icon: Sparkles },
   { id: 'ROOM_SERVICE', label: 'Dining', icon: UtensilsCrossed },
+  { id: 'SPA', label: 'Spa & Wellness', icon: Sparkles },
   { id: 'MAINTENANCE', label: 'Maintenance', icon: Wrench },
   { id: 'RECEPTION', label: 'Reception', icon: PhoneCall },
   { id: 'TRANSPORT', label: 'Transport', icon: Car },
@@ -43,6 +46,13 @@ const PRESETS: Record<string, string[]> = {
     'Artisanal Cheese & Wine Platter',
     'Continental Breakfast for Two (8:00 AM)',
     'Tropical Fruit Smoothie & Espresso',
+  ],
+  SPA: [
+    'Ayurvedic Full Body Herbal Massage (60 min)',
+    'Aromatherapy Deep Tissue Relaxation (90 min)',
+    'Couples Sunset Spa & Jacuzzi Package',
+    'Rejuvenating Himalayan Salt Scrub & Facial',
+    'Morning Beachside Yoga & Sound Healing',
   ],
   MAINTENANCE: [
     'Air Conditioning adjustment / not cooling',
@@ -69,6 +79,7 @@ function ServicesContent() {
   const router = useRouter();
   const roomParam = useRoomParam();
   const [activeCategory, setActiveCategory] = React.useState<string>('HOUSEKEEPING');
+  const [isExperiencesModalOpen, setIsExperiencesModalOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -119,13 +130,24 @@ function ServicesContent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white font-display">
-          Resort Services
-        </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Select a category or submit a custom request for your room.
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white font-display">
+            Resort Services
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Select a category or submit a custom request for your room.
+          </p>
+        </div>
+        <Button
+          onClick={() => setIsExperiencesModalOpen(true)}
+          variant="outline"
+          size="sm"
+          className="rounded-xl border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 text-xs font-semibold gap-1.5 shrink-0"
+        >
+          <Compass className="h-4 w-4 text-emerald-500" />
+          Experiences (₹)
+        </Button>
       </div>
 
       {successMsg && (
@@ -135,8 +157,34 @@ function ServicesContent() {
         </div>
       )}
 
+      {/* Featured Experiences Shortcut Banner */}
+      <div
+        onClick={() => setIsExperiencesModalOpen(true)}
+        className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/80 via-slate-900 to-cyan-950/80 border border-emerald-500/30 text-white flex items-center justify-between gap-3 cursor-pointer hover:border-emerald-400/60 transition-all group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+            <Sparkles className="h-4 w-4 text-amber-300" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-white flex items-center gap-1.5">
+              Book Spa &amp; Resort Experiences
+              <Badge variant="outline" className="text-[10px] text-emerald-300 border-emerald-500/40 px-1.5 py-0">
+                Live Catalog
+              </Badge>
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Ayurvedic massages, sunset cabanas, catamaran safari &amp; dining
+            </p>
+          </div>
+        </div>
+        <span className="text-xs text-emerald-400 font-semibold group-hover:translate-x-0.5 transition-transform shrink-0">
+          Explore &rarr;
+        </span>
+      </div>
+
       {/* Categories Bar */}
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
         {SERVICE_CATEGORIES.map((cat) => {
           const Icon = cat.icon;
           const isActive = activeCategory === cat.id;
@@ -228,6 +276,16 @@ function ServicesContent() {
           </div>
         </CardContent>
       </Card>
+
+      <ResortExperiencesModal
+        isOpen={isExperiencesModalOpen}
+        onClose={() => setIsExperiencesModalOpen(false)}
+        roomCode={roomParam || undefined}
+        onBookingSuccess={() => {
+          setIsExperiencesModalOpen(false);
+          setSuccessMsg('Experience successfully booked and added to your room folio!');
+        }}
+      />
     </div>
   );
 }
