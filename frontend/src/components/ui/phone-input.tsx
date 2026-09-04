@@ -95,12 +95,12 @@ export function InternationalPhoneInput({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 px-3 h-11 bg-slate-800/90 border border-r-0 border-slate-700 rounded-l-xl hover:bg-slate-750 transition-colors text-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500 shrink-0"
+        className="flex items-center gap-1.5 px-3 h-11 bg-white border border-r-0 border-[#E5E1D8] rounded-l-xl hover:bg-[#FDFBF7] transition-colors text-[#14213D] text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#C89B3C] shrink-0"
         title="Select Country Code"
       >
         <span className="text-base leading-none">{selectedCountry.flag}</span>
-        <span className="font-mono text-emerald-400">{selectedCountry.dialCode}</span>
-        <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <span className="font-mono text-[#C89B3C]">{selectedCountry.dialCode}</span>
+        <ChevronDown className={`h-3 w-3 text-[#647084] transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {/* Main Digit Input Field */}
@@ -112,48 +112,50 @@ export function InternationalPhoneInput({
           placeholder={placeholder}
           required={required}
           autoFocus={autoFocus}
-          className="w-full h-11 px-3 bg-slate-800/90 border border-slate-700 rounded-r-xl text-white placeholder:text-slate-500 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+          className="w-full h-11 px-3 bg-white border border-[#E5E1D8] rounded-r-xl text-[#14213D] placeholder:text-[#647084] font-mono text-sm focus:outline-none focus:ring-1 focus:ring-[#C89B3C] focus:border-[#C89B3C] transition-all"
         />
       </div>
 
       {/* Searchable Country Dropdown Modal/List */}
+      <div className="relative">
       {isOpen && (
-        <div className="absolute top-12 left-0 z-50 w-72 max-h-72 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-150">
-          <div className="p-2 border-b border-slate-800 bg-slate-950/80 sticky top-0 z-10 flex items-center gap-2">
-            <Search className="h-3.5 w-3.5 text-slate-400 ml-1.5" />
+        <div className="absolute top-2 left-0 z-50 w-72 max-h-72 bg-white border border-[#E5E1D8] rounded-2xl shadow-xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="p-2 border-b border-[#E5E1D8] bg-[#FDFBF7] sticky top-0 z-10 flex items-center gap-2">
+            <Search className="h-3.5 w-3.5 text-[#647084] ml-1.5" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search country or code..."
-              className="w-full bg-transparent text-white text-xs placeholder:text-slate-500 focus:outline-none"
+              className="w-full bg-transparent text-[#14213D] text-xs placeholder:text-[#647084] focus:outline-none"
               autoFocus
             />
           </div>
 
-          <div className="overflow-y-auto divide-y divide-slate-800/60 flex-1">
+          <div className="overflow-y-auto divide-y divide-[#E5E1D8] flex-1">
             {filteredCountries.map((c) => (
               <button
                 key={c.code}
                 type="button"
                 onClick={() => handleCountrySelect(c)}
-                className={`w-full flex items-center justify-between p-2.5 text-xs text-left transition-colors hover:bg-slate-800 ${
-                  selectedCountry.code === c.code ? 'bg-emerald-950/60 text-emerald-400 font-semibold' : 'text-slate-300'
+                className={`w-full flex items-center justify-between p-2.5 text-xs text-left transition-colors hover:bg-[#FDFBF7] ${
+                  selectedCountry.code === c.code ? 'bg-[#FDFBF7] text-[#C89B3C] font-semibold' : 'text-[#14213D]'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <span className="text-base">{c.flag}</span>
                   <span className="truncate max-w-[140px]">{c.name}</span>
                 </div>
-                <span className="font-mono text-[11px] text-slate-400">{c.dialCode}</span>
+                <span className="font-mono text-[11px] text-[#647084]">{c.dialCode}</span>
               </button>
             ))}
             {filteredCountries.length === 0 && (
-              <p className="p-4 text-center text-xs text-slate-500">No countries found</p>
+              <div className="p-4 text-center text-xs text-[#647084]">No countries found.</div>
             )}
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

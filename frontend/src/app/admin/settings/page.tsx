@@ -88,27 +88,33 @@ export default function SystemAndSecurityHubPage() {
   return (
     <div className="space-y-6 font-sans">
       {/* Unified Top Navigation Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5E1D8] pb-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display flex items-center gap-2.5">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#14213D] tracking-tight font-display flex items-center gap-3">
             {activeTab === 'sessions' ? (
               <>
-                <ShieldCheck className="h-7 w-7 text-emerald-400" />
+                <div className="w-10 h-10 rounded-xl bg-[#F8F5EE] flex items-center justify-center shrink-0">
+                  <ShieldCheck className="h-5 w-5 text-[#C89B3C]" />
+                </div>
                 Active Guest Sessions &amp; Security Tokens
               </>
             ) : activeTab === 'audit' ? (
               <>
-                <History className="h-7 w-7 text-emerald-400" />
+                <div className="w-10 h-10 rounded-xl bg-[#F8F5EE] flex items-center justify-center shrink-0">
+                  <History className="h-5 w-5 text-[#C89B3C]" />
+                </div>
                 Security &amp; Operations Audit Trail
               </>
             ) : (
               <>
-                <Settings className="h-7 w-7 text-emerald-400" />
+                <div className="w-10 h-10 rounded-xl bg-[#F8F5EE] flex items-center justify-center shrink-0">
+                  <Settings className="h-5 w-5 text-[#C89B3C]" />
+                </div>
                 Resort Configuration &amp; Master Settings
               </>
             )}
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-[#647084] mt-2 max-w-2xl">
             {activeTab === 'sessions'
               ? 'Real-time security inspector for authenticated guest tokens and instant revocation controls.'
               : activeTab === 'audit'
@@ -118,7 +124,7 @@ export default function SystemAndSecurityHubPage() {
         </div>
 
         {/* Pill Tabs */}
-        <div className="flex items-center gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 self-start sm:self-auto overflow-x-auto">
+        <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E5E1D8] shadow-sm self-start sm:self-auto overflow-x-auto">
           {[
             { id: 'settings', label: 'Resort Settings', icon: Building2 },
             { id: 'sessions', label: 'Active Sessions', icon: ShieldCheck },
@@ -132,8 +138,8 @@ export default function SystemAndSecurityHubPage() {
                 onClick={() => setTab(tab.id)}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                   isSelected
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'bg-[#C89B3C] text-white shadow-md shadow-[#C89B3C]/20'
+                    : 'text-[#14213D] hover:bg-[#F8F5EE]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -155,78 +161,78 @@ export default function SystemAndSecurityHubPage() {
           )}
 
           <form onSubmit={handleSave} className="space-y-6">
-            <Card className="border-slate-800 bg-slate-900/90 shadow-lg">
-              <CardHeader className="pb-3 border-b border-slate-800">
-                <CardTitle className="text-base text-white flex items-center gap-2">
-                  <Building2 className="h-4 w-4 text-emerald-400" />
+            <Card className="border-[#E5E1D8] bg-white shadow-sm rounded-3xl overflow-hidden">
+              <CardHeader className="pb-3 border-b border-[#E5E1D8] bg-[#FDFBF7]">
+                <CardTitle className="text-base font-bold text-[#14213D] flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-[#C89B3C]" />
                   General Resort Identity
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6 space-y-4 text-xs">
                 <div>
-                  <label className="text-slate-400 font-semibold uppercase">Resort Display Name</label>
+                  <label className="text-[10px] text-[#647084] font-semibold uppercase">Resort Display Name</label>
                   <Input
                     value={settings.resort_name || ''}
                     onChange={(e) => handleChange('resort_name', e.target.value)}
-                    className="mt-1 bg-slate-800 border-slate-700 text-white"
+                    className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] focus-visible:ring-[#C89B3C]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-slate-400 font-semibold uppercase">Physical Address</label>
+                  <label className="text-[10px] text-[#647084] font-semibold uppercase">Physical Address</label>
                   <Input
                     value={settings.resort_address || ''}
                     onChange={(e) => handleChange('resort_address', e.target.value)}
-                    className="mt-1 bg-slate-800 border-slate-700 text-white"
+                    className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] focus-visible:ring-[#C89B3C]"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-slate-400 font-semibold uppercase">Main Phone</label>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">Main Phone</label>
                     <Input
                       value={settings.resort_phone || ''}
                       onChange={(e) => handleChange('resort_phone', e.target.value)}
-                      className="mt-1 bg-slate-800 border-slate-700 text-white"
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] focus-visible:ring-[#C89B3C]"
                     />
                   </div>
 
                   <div>
-                    <label className="text-slate-400 font-semibold uppercase">Concierge Email</label>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">Concierge Email</label>
                     <Input
                       value={settings.resort_email || ''}
                       onChange={(e) => handleChange('resort_email', e.target.value)}
-                      className="mt-1 bg-slate-800 border-slate-700 text-white"
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] focus-visible:ring-[#C89B3C]"
                     />
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-slate-800 bg-slate-900/90 shadow-lg">
-              <CardHeader className="pb-3 border-b border-slate-800">
-                <CardTitle className="text-base text-white flex items-center gap-2">
-                  <Wifi className="h-4 w-4 text-cyan-400" />
+            <Card className="border-[#E5E1D8] bg-white shadow-sm rounded-3xl overflow-hidden">
+              <CardHeader className="pb-3 border-b border-[#E5E1D8] bg-[#FDFBF7]">
+                <CardTitle className="text-base font-bold text-[#14213D] flex items-center gap-2">
+                  <Wifi className="h-5 w-5 text-[#C89B3C]" />
                   Guest High-Speed WiFi
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6 space-y-4 text-xs">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-slate-400 font-semibold uppercase">WiFi SSID (Network Name)</label>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">WiFi SSID (Network Name)</label>
                     <Input
                       value={settings.wifi_ssid || ''}
                       onChange={(e) => handleChange('wifi_ssid', e.target.value)}
-                      className="mt-1 bg-slate-800 border-slate-700 text-white"
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] focus-visible:ring-[#C89B3C]"
                     />
                   </div>
 
                   <div>
-                    <label className="text-slate-400 font-semibold uppercase">WiFi Password</label>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">WiFi Password</label>
                     <Input
                       value={settings.wifi_password || ''}
                       onChange={(e) => handleChange('wifi_password', e.target.value)}
-                      className="mt-1 bg-slate-800 border-slate-700 text-white font-mono text-emerald-400"
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] font-mono focus-visible:ring-[#C89B3C]"
                     />
                   </div>
                 </div>
@@ -235,9 +241,9 @@ export default function SystemAndSecurityHubPage() {
 
             <Button
               type="submit"
-              variant="gradient"
+              variant="default"
               disabled={saving}
-              className="rounded-xl text-xs gap-2 shadow-lg shadow-emerald-500/20 px-6 py-2.5 h-11"
+              className="rounded-xl text-xs font-bold gap-2 bg-[#C89B3C] text-white hover:bg-[#B3872F] shadow-md shadow-[#C89B3C]/20 px-6 py-2.5 h-11 border-none"
             >
               <Save className="h-4 w-4" />
               {saving ? 'Saving...' : 'Save Resort Configuration'}

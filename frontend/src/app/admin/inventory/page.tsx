@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import * as Select from '@radix-ui/react-select';
 import { 
   Package, 
   AlertTriangle, 
@@ -15,7 +16,9 @@ import {
   Utensils,
   Trash2,
   CheckSquare,
-  Square
+  Square,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -46,6 +49,57 @@ interface PurchaseOrder {
   approvedAt?: string;
   items?: PurchaseOrderItem[];
 }
+
+const CustomIngredientSelect = ({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: { id: string; name: string; cost: number; stock: number; unit: string }[];
+}) => {
+  return (
+    <Select.Root value={value} onValueChange={onChange}>
+      <Select.Trigger className="w-full bg-white border border-[#E5E1D8] rounded-xl p-2 text-[#14213D] text-xs flex items-center justify-between shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C89B3C]">
+        <Select.Value placeholder="Select ingredient..." />
+        <Select.Icon>
+          <ChevronDown className="h-3.5 w-3.5 text-[#647084]" />
+        </Select.Icon>
+      </Select.Trigger>
+      
+      <Select.Portal>
+        <Select.Content
+          className="bg-white border border-[#E5E1D8] rounded-xl shadow-lg overflow-hidden z-[100] max-h-60"
+          position="popper"
+          sideOffset={4}
+        >
+          <Select.ScrollUpButton className="flex items-center justify-center h-6 bg-white text-[#14213D] cursor-default">
+            <ChevronUp className="h-4 w-4" />
+          </Select.ScrollUpButton>
+          
+          <Select.Viewport className="p-1">
+            {options.map((opt) => (
+              <Select.Item
+                key={opt.id}
+                value={opt.id}
+                className="text-xs text-[#14213D] flex items-center p-2 rounded-lg cursor-pointer outline-none hover:bg-[#FDFBF7] focus:bg-[#FEF5E5] focus:text-[#D08112] data-[state=checked]:bg-[#FEF5E5] data-[state=checked]:text-[#D08112] font-medium transition-colors"
+              >
+                <Select.ItemText>
+                  {opt.name} &bull; ₹{opt.cost}/{opt.unit} ({opt.stock} {opt.unit} in stock)
+                </Select.ItemText>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+          
+          <Select.ScrollDownButton className="flex items-center justify-center h-6 bg-white text-[#14213D] cursor-default">
+            <ChevronDown className="h-4 w-4" />
+          </Select.ScrollDownButton>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
+};
 
 export default function AdminInventoryPage(_props?: any) {
   const hideHeader = false;
@@ -245,27 +299,27 @@ export default function AdminInventoryPage(_props?: any) {
       {!hideHeader && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#14213D] tracking-tight font-display">
               F&amp;B Inventory &amp; F&amp;B Optimization
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#647084] mt-1">
               Real-time stock tracking, chef purchase orders, and AI-assisted menu costing optimization.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="relative">
-              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#647084]" />
               <Input
                 placeholder="Search ingredients..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 h-9 text-xs w-48 sm:w-64 bg-slate-900 border-slate-800 text-white rounded-xl"
+                className="pl-8 h-9 text-xs w-48 sm:w-64 bg-white border-[#E5E1D8] text-[#14213D] rounded-xl focus-visible:ring-[#C89B3C]"
               />
             </div>
 
             <Button
-              variant="gradient"
+              variant="default"
               size="sm"
               onClick={() => {
                 if (data?.items && data.items.length > 0) {
@@ -273,7 +327,7 @@ export default function AdminInventoryPage(_props?: any) {
                 }
                 setIsPoModalOpen(true);
               }}
-              className="rounded-xl text-xs gap-1.5 h-9 font-bold shadow-md shadow-emerald-500/20"
+              className="rounded-xl text-xs gap-1.5 h-9 font-bold bg-[#C89B3C] text-white hover:bg-[#B3872F] border-none shadow-md shadow-[#C89B3C]/20"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create Purchase Order</span>
@@ -284,7 +338,7 @@ export default function AdminInventoryPage(_props?: any) {
               size="sm"
               onClick={fetchInventoryAndOrders}
               disabled={loading}
-              className="rounded-xl border-slate-800 text-slate-300 h-9 p-2 hover:bg-slate-800"
+              className="rounded-xl border-[#E5E1D8] text-[#14213D] h-9 p-2 hover:bg-[#FDFBF7] bg-white shadow-sm"
               title="Refresh Inventory"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -295,25 +349,25 @@ export default function AdminInventoryPage(_props?: any) {
 
       {/* Embedded Action Bar (Shown when embedded in Hub - NO duplicate <h1>!) */}
       {hideHeader && (
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#E5E1D8] shadow-sm">
           <div className="flex items-center gap-2">
             <div className="relative">
-              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#647084]" />
               <Input
                 placeholder="Search ingredients..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 h-8 text-xs w-48 sm:w-64 bg-slate-900 border-slate-800 text-white rounded-xl"
+                className="pl-8 h-8 text-xs w-48 sm:w-64 bg-[#FDFBF7] border-[#E5E1D8] text-[#14213D] rounded-xl focus-visible:ring-[#C89B3C]"
               />
             </div>
-            <span className="text-[11px] text-slate-400 hidden sm:inline">
+            <span className="text-[11px] text-[#647084] hidden sm:inline">
               {(data?.items || []).length} Tracked Consumables
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <Button
-              variant="gradient"
+              variant="default"
               size="sm"
               onClick={() => {
                 if (data?.items && data.items.length > 0) {
@@ -321,7 +375,7 @@ export default function AdminInventoryPage(_props?: any) {
                 }
                 setIsPoModalOpen(true);
               }}
-              className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
+              className="rounded-xl text-xs gap-1.5 h-8 font-bold bg-[#C89B3C] text-white hover:bg-[#B3872F] border-none shadow-md shadow-[#C89B3C]/20"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create Purchase Order</span>
@@ -332,7 +386,7 @@ export default function AdminInventoryPage(_props?: any) {
               size="sm"
               onClick={fetchInventoryAndOrders}
               disabled={loading}
-              className="rounded-xl border-slate-800 text-slate-300 h-8 p-2 hover:bg-slate-800"
+              className="rounded-xl border-[#E5E1D8] text-[#14213D] h-8 p-2 hover:bg-[#FDFBF7] bg-white shadow-sm"
               title="Refresh Inventory"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -343,69 +397,69 @@ export default function AdminInventoryPage(_props?: any) {
 
       {/* Floating Notice Toast */}
       {notice && (
-        <div className="p-3.5 rounded-2xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-between shadow-lg shadow-emerald-600/20 animate-in fade-in duration-300">
+        <div className="p-3.5 rounded-2xl bg-white border border-[#E5E1D8] text-[#14213D] text-xs font-semibold flex items-center justify-between shadow-lg shadow-black/5 animate-in fade-in duration-300">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4" />
+            <CheckCircle2 className="h-4 w-4 text-[#C89B3C]" />
             <span>{notice}</span>
           </div>
           <button onClick={() => setNotice(null)}>
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4 text-[#647084]" />
           </button>
         </div>
       )}
 
       {/* KPI Summary Tiles (Top Row matching reference) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <Card className="border-slate-800 bg-slate-900/90 shadow-xl backdrop-blur-sm">
+        <Card className="border-[#E5E1D8] bg-white shadow-sm backdrop-blur-sm">
           <CardContent className="p-5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#647084]">
               Total Inventory Value
             </span>
-            <div className="text-3xl font-bold text-white font-display mt-2">
+            <div className="text-3xl font-bold text-[#14213D] font-display mt-2">
               ₹{(data?.totalInventoryValueINR || 142850).toLocaleString('en-IN')}
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">{(data?.items || []).length} active ingredient batches</p>
+            <p className="text-[11px] text-[#647084] mt-1">{(data?.items || []).length} active ingredient batches</p>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-800 bg-slate-900/90 shadow-xl backdrop-blur-sm">
+        <Card className="border-[#E5E1D8] bg-white shadow-sm backdrop-blur-sm">
           <CardContent className="p-5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#647084]">
               Wastage Cost (This Week)
             </span>
-            <div className="text-3xl font-bold text-white font-display mt-2 flex items-baseline gap-2">
+            <div className="text-3xl font-bold text-[#14213D] font-display mt-2 flex items-baseline gap-2">
               <span>₹{Math.round((data?.potentialSpoilageLossINR || 4960) / 4).toLocaleString('en-IN')}</span>
-              <span className="text-xs text-emerald-400 font-semibold flex items-center gap-0.5">
+              <span className="text-xs text-[#046C4E] font-semibold flex items-center gap-0.5">
                 <TrendingUp className="h-3 w-3" /> -12% vs last week
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">Zero critical spoilage reported</p>
+            <p className="text-[11px] text-[#647084] mt-1">Zero critical spoilage reported</p>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-800 bg-slate-900/90 shadow-xl backdrop-blur-sm">
+        <Card className="border-[#E5E1D8] bg-white shadow-sm backdrop-blur-sm">
           <CardContent className="p-5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#647084]">
               Stock Turnover Rate
             </span>
-            <div className="text-3xl font-bold text-white font-display mt-2">
+            <div className="text-3xl font-bold text-[#14213D] font-display mt-2">
               18%
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">Within optimal hospitality threshold (15–22%)</p>
+            <p className="text-[11px] text-[#647084] mt-1">Within optimal hospitality threshold (15–22%)</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Smart Reorder & AI Predictions Banner (Matching reference) */}
-      <Card className="border-blue-500/30 bg-gradient-to-r from-blue-950/40 via-slate-900/80 to-slate-900/80 p-4 shadow-xl">
+      <Card className="border-[#E5E1D8] bg-[#EBF3FF] p-4 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-white border border-[#E5E1D8] text-[#3B82F6] flex items-center justify-center shrink-0">
               <Sparkles className="h-5 w-5" />
             </div>
             <div className="text-xs">
-              <span className="font-bold text-white block text-sm">Smart Reorder &amp; Demand Forecast</span>
-              <span className="text-blue-300">
+              <span className="font-bold text-[#14213D] block text-sm">Smart Reorder &amp; Demand Forecast</span>
+              <span className="text-[#3B82F6]">
                 *AI Suggestion: Increase 'Coastal Tiger Prawns' order by 15 kg for next Friday, forecasted high dinner demand for Tandoori Seafood.*
               </span>
             </div>
@@ -420,7 +474,7 @@ export default function AdminInventoryPage(_props?: any) {
                 setIsPoModalOpen(true);
               }
             }}
-            className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl px-4 py-2 shrink-0 shadow-md shadow-blue-600/20"
+            className="bg-[#3B82F6] hover:bg-[#2563EB] text-white text-xs font-bold rounded-xl px-4 py-2 shrink-0 shadow-md shadow-blue-500/20 border-none"
           >
             Approve Recommended Purchase Orders
           </Button>
@@ -428,26 +482,26 @@ export default function AdminInventoryPage(_props?: any) {
       </Card>
 
       {/* Purchase Orders to Review Table (Chef / Kitchen Request Workflow) */}
-      <Card className="border-slate-800 bg-slate-900/90 shadow-xl overflow-hidden">
-        <CardHeader className="p-4 border-b border-slate-800 bg-slate-950/40 flex flex-row items-center justify-between">
+      <Card className="border-[#E5E1D8] bg-white shadow-sm overflow-hidden">
+        <CardHeader className="p-4 border-b border-[#E5E1D8] bg-[#FDFBF7] flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm font-bold text-white flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-emerald-400" />
+            <CardTitle className="text-sm font-bold text-[#14213D] flex items-center gap-2">
+              <ShoppingBag className="h-4 w-4 text-[#C89B3C]" />
               <span>Purchase Orders to Review &amp; Kitchen Requests</span>
             </CardTitle>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[#647084] mt-0.5">
               Restock requests submitted exclusively by Executive Head Chef Sofia Garcia awaiting manager approval
             </p>
           </div>
-          <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/30 text-[10px]">
+          <Badge className="bg-[#FEF5E5] text-[#D08112] border-[#FEF5E5] text-[10px] hover:bg-[#FEF5E5]">
             {purchaseOrders.filter(p => p.status === 'PENDING_APPROVAL').length} Pending
           </Badge>
         </CardHeader>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-left text-xs border-collapse text-[#14213D]">
             <thead>
-              <tr className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+              <tr className="bg-[#FDFBF7] text-[#647084] uppercase tracking-wider text-[10px] border-b border-[#E5E1D8]">
                 <th className="py-3 px-4 font-semibold">Vendor / Requester</th>
                 <th className="py-3 px-4 font-semibold">Item(s) &amp; Quantity</th>
                 <th className="py-3 px-4 font-semibold">Suggested Order Amount</th>
@@ -455,24 +509,24 @@ export default function AdminInventoryPage(_props?: any) {
                 <th className="py-3 px-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[#E5E1D8]">
               {purchaseOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-6 text-center text-slate-500 text-xs">
+                  <td colSpan={5} className="p-6 text-center text-[#647084] text-xs">
                     No active purchase orders pending. Click "+ Create Purchase Order" to raise one.
                   </td>
                 </tr>
               ) : (
                 purchaseOrders.map((po) => (
-                  <tr key={po.id} className="hover:bg-slate-800/30 transition-colors">
+                  <tr key={po.id} className="hover:bg-[#FDFBF7] transition-colors">
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-white">{po.vendorName}</div>
-                      <div className="text-[10px] text-slate-400">{po.requestedBy}</div>
+                      <div className="font-semibold text-[#14213D]">{po.vendorName}</div>
+                      <div className="text-[10px] text-[#647084]">{po.requestedBy}</div>
                     </td>
-                    <td className="py-3 px-4 font-medium text-slate-200">
+                    <td className="py-3 px-4 font-medium text-[#14213D]">
                       <div>{po.itemName}</div>
                       {po.items && po.items.length > 1 && (
-                        <div className="text-[10px] text-emerald-400 mt-0.5 space-y-0.5">
+                        <div className="text-[10px] text-[#C89B3C] mt-0.5 space-y-0.5">
                           {po.items.map((it, idx) => (
                             <span key={idx} className="inline-block mr-2">
                               • {it.itemName} ({it.quantity} {it.unit})
@@ -481,16 +535,16 @@ export default function AdminInventoryPage(_props?: any) {
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold text-white">
+                    <td className="py-3 px-4 font-mono font-bold text-[#14213D]">
                       ₹{po.estimatedCostINR.toLocaleString('en-IN')}
                     </td>
                     <td className="py-3 px-4">
                       {po.status === 'APPROVED' ? (
-                        <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px]">
+                        <Badge className="bg-[#E5F9F1] text-[#046C4E] border-[#E5F9F1] text-[10px] hover:bg-[#E5F9F1]">
                           Approved &amp; Restocked
                         </Badge>
                       ) : (
-                        <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/30 text-[10px]">
+                        <Badge className="bg-[#FEF5E5] text-[#D08112] border-[#FEF5E5] text-[10px] hover:bg-[#FEF5E5]">
                           Pending Approval
                         </Badge>
                       )}
@@ -501,12 +555,12 @@ export default function AdminInventoryPage(_props?: any) {
                           size="sm"
                           onClick={() => handleApproveOrder(po.id)}
                           disabled={approvingOrderId === po.id}
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs h-7 px-3 rounded-lg shadow-sm"
+                          className="bg-[#C89B3C] hover:bg-[#B3872F] text-white font-bold text-xs h-7 px-3 rounded-lg shadow-sm border-none"
                         >
                           {approvingOrderId === po.id ? 'Approving...' : 'Approve'}
                         </Button>
                       ) : (
-                        <span className="text-[11px] text-slate-500 font-medium">Completed</span>
+                        <span className="text-[11px] text-[#647084] font-medium">Completed</span>
                       )}
                     </td>
                   </tr>
@@ -519,13 +573,13 @@ export default function AdminInventoryPage(_props?: any) {
 
       {/* Sticky Batch Order Selection Bar */}
       {selectedItemIds.size > 0 && (
-        <div className="p-3.5 bg-emerald-950/60 border border-emerald-500/40 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-emerald-950/40 animate-in fade-in duration-200">
+        <div className="p-3.5 bg-[#FDFBF7] border border-[#E5E1D8] rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-black/5 animate-in fade-in duration-200">
           <div className="flex items-center gap-2.5">
-            <CheckSquare className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs text-white font-bold">
+            <CheckSquare className="h-4 w-4 text-[#C89B3C]" />
+            <span className="text-xs text-[#14213D] font-bold">
               {selectedItemIds.size} ingredient(s) selected for bulk replenishment
             </span>
-            <span className="text-xs text-emerald-400 font-mono font-bold">
+            <span className="text-xs text-[#C89B3C] font-mono font-bold">
               (Est: ₹{calculateSelectedTotal()})
             </span>
           </div>
@@ -533,9 +587,9 @@ export default function AdminInventoryPage(_props?: any) {
           <div className="flex items-center gap-2">
             <Button
               size="sm"
-              variant="gradient"
+              variant="default"
               onClick={openBatchModalForSelected}
-              className="h-8 text-xs font-bold gap-1.5 rounded-xl shadow-md shadow-emerald-500/20"
+              className="h-8 text-xs font-bold gap-1.5 rounded-xl bg-[#C89B3C] text-white hover:bg-[#B3872F] shadow-md shadow-[#C89B3C]/20 border-none"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span>Batch Order Selected ({selectedItemIds.size} items)</span>
@@ -544,7 +598,7 @@ export default function AdminInventoryPage(_props?: any) {
               size="sm"
               variant="outline"
               onClick={() => setSelectedItemIds(new Set())}
-              className="h-8 text-xs rounded-xl border-slate-700 text-slate-400 hover:text-white"
+              className="h-8 text-xs rounded-xl border-[#E5E1D8] text-[#14213D] hover:bg-white shadow-sm"
             >
               Clear Selection
             </Button>
@@ -557,28 +611,28 @@ export default function AdminInventoryPage(_props?: any) {
         
         {/* Left Column: Interactive Stock Table (7 cols on XL) */}
         <div className="xl:col-span-7 space-y-4">
-          <Card className="border-slate-800 bg-slate-900/90 shadow-xl overflow-hidden">
-            <CardHeader className="p-4 border-b border-slate-800 bg-slate-950/40 flex flex-row items-center justify-between">
+          <Card className="border-[#E5E1D8] bg-white shadow-sm overflow-hidden">
+            <CardHeader className="p-4 border-b border-[#E5E1D8] bg-[#FDFBF7] flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-sm font-bold text-white flex items-center gap-2">
-                  <Utensils className="h-4 w-4 text-emerald-400" />
+                <CardTitle className="text-sm font-bold text-[#14213D] flex items-center gap-2">
+                  <Utensils className="h-4 w-4 text-[#C89B3C]" />
                   <span>Interactive Stock Table</span>
                 </CardTitle>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-[#647084] mt-0.5">
                   Select checkboxes to batch order multiple ingredients together
                 </p>
               </div>
 
               {/* Category Filter Pills */}
-              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[10px]">
+              <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E5E1D8] text-[10px] shadow-sm">
                 {['ALL', 'PROTEINS', 'DAIRY', 'PRODUCE', 'BEVERAGES'].map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
                     className={`px-2 py-1 rounded-lg font-semibold transition-all ${
                       selectedCategory === cat
-                        ? 'bg-emerald-600 text-white'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-[#C89B3C] text-white shadow-sm'
+                        : 'text-[#647084] hover:text-[#14213D] hover:bg-[#FDFBF7]'
                     }`}
                   >
                     {cat.slice(0, 4)}
@@ -587,19 +641,16 @@ export default function AdminInventoryPage(_props?: any) {
               </div>
             </CardHeader>
 
-            <div className="overflow-x-auto max-h-[480px] overflow-y-auto border-t border-slate-800">
-
-
-
-              <table className="w-full text-left text-xs border-collapse">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse text-[#14213D]">
                 <thead>
-                  <tr className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+                  <tr className="bg-[#FDFBF7] text-[#647084] uppercase tracking-wider text-[10px] border-b border-[#E5E1D8]">
                     <th className="py-3 px-3 w-8 text-center">
                       <button onClick={selectAllFiltered} title="Select All">
                         {selectedItemIds.size === filteredItems.length && filteredItems.length > 0 ? (
-                          <CheckSquare className="h-3.5 w-3.5 text-emerald-400" />
+                          <CheckSquare className="h-3.5 w-3.5 text-[#C89B3C]" />
                         ) : (
-                          <Square className="h-3.5 w-3.5 text-slate-500" />
+                          <Square className="h-3.5 w-3.5 text-[#647084]" />
                         )}
                       </button>
                     </th>
@@ -610,32 +661,32 @@ export default function AdminInventoryPage(_props?: any) {
                     <th className="py-3 px-3 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-[#E5E1D8]">
                   {filteredItems.map((item) => {
                     const isSelected = selectedItemIds.has(item.id);
                     return (
                       <tr 
                         key={item.id} 
-                        className={`hover:bg-slate-800/30 transition-colors ${isSelected ? 'bg-emerald-950/20' : ''}`}
+                        className={`hover:bg-[#FDFBF7] transition-colors ${isSelected ? 'bg-[#FEF5E5]' : ''}`}
                       >
                         <td className="py-3 px-3 text-center">
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleSelectItem(item.id)}
-                            className="rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                            className="rounded border-[#E5E1D8] text-[#C89B3C] focus:ring-[#C89B3C] cursor-pointer"
                           />
                         </td>
                         <td className="py-3 px-3">
-                          <div className="font-semibold text-white">{item.name}</div>
-                          <div className="text-[10px] text-slate-400 font-mono">
+                          <div className="font-semibold text-[#14213D]">{item.name}</div>
+                          <div className="text-[10px] text-[#647084] font-mono">
                             Batch: {item.batchNumber} • Min: {item.minSafetyStock} {item.unit}
                           </div>
                         </td>
-                        <td className="py-3 px-3 font-mono font-bold text-white">
+                        <td className="py-3 px-3 font-mono font-bold text-[#14213D]">
                           {item.currentStock} {item.unit}
                         </td>
-                        <td className="py-3 px-3 font-mono text-slate-300">
+                        <td className="py-3 px-3 font-mono text-[#647084]">
                           ₹{item.unitCostINR}/{item.unit}
                         </td>
                         <td className="py-3 px-3">
@@ -670,19 +721,19 @@ export default function AdminInventoryPage(_props?: any) {
         <div className="xl:col-span-5 space-y-4">
           
           {/* Bar Chart: Ideal Usage vs Actual Usage */}
-          <Card className="border-slate-800 bg-slate-900/90 shadow-xl">
-            <CardHeader className="p-4 border-b border-slate-800 pb-3">
+          <Card className="border-[#E5E1D8] bg-white shadow-sm">
+            <CardHeader className="p-4 border-b border-[#E5E1D8] pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-bold text-white flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-cyan-400" />
+                <CardTitle className="text-sm font-bold text-[#14213D] flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-[#C89B3C]" />
                   <span>Waste &amp; Recipe Costing Analytics</span>
                 </CardTitle>
                 <div className="flex items-center gap-2.5 text-[10px]">
-                  <span className="flex items-center gap-1 text-blue-400 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-blue-500" /> Ideal
+                  <span className="flex items-center gap-1 text-[#3B82F6] font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-[#3B82F6]" /> Ideal
                   </span>
-                  <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" /> Actual
+                  <span className="flex items-center gap-1 text-[#C89B3C] font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-[#C89B3C]" /> Actual
                   </span>
                 </div>
               </div>
@@ -696,21 +747,21 @@ export default function AdminInventoryPage(_props?: any) {
                 return (
                   <div key={idx} className="space-y-1 text-xs">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-white">{cat.category}</span>
-                      <span className="text-slate-400 font-mono">{cat.actual} / {cat.ideal} {cat.unit}</span>
+                      <span className="font-semibold text-[#14213D]">{cat.category}</span>
+                      <span className="text-[#647084] font-mono">{cat.actual} / {cat.ideal} {cat.unit}</span>
                     </div>
                     <div className="space-y-1">
                       {/* Ideal bar */}
-                      <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div className="w-full bg-[#FDFBF7] border border-[#E5E1D8] h-2 rounded-full overflow-hidden">
                         <div
-                          className="bg-blue-500 h-full rounded-full transition-all duration-500"
+                          className="bg-[#3B82F6] h-full rounded-full transition-all duration-500"
                           style={{ width: `${idealWidth}%` }}
                         />
                       </div>
                       {/* Actual bar */}
-                      <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div className="w-full bg-[#FDFBF7] border border-[#E5E1D8] h-2 rounded-full overflow-hidden">
                         <div
-                          className="bg-emerald-500 h-full rounded-full transition-all duration-500"
+                          className="bg-[#C89B3C] h-full rounded-full transition-all duration-500"
                           style={{ width: `${actualWidth}%` }}
                         />
                       </div>
@@ -722,50 +773,50 @@ export default function AdminInventoryPage(_props?: any) {
           </Card>
 
           {/* Menu Costing Alert Banner */}
-          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs flex items-start gap-2.5">
-            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-[#FEF5E5] border border-[#FEF5E5] text-[#D08112] text-xs flex items-start gap-2.5 shadow-sm">
+            <AlertTriangle className="h-4 w-4 text-[#D08112] shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold block text-white">Menu Costing Alert</span>
-              <span>'Coastal Tiger Prawns' ingredient cost increased by 12%. Recommend adjusting Tandoori Seafood pricing.</span>
+              <span className="font-bold block text-[#14213D]">Menu Costing Alert</span>
+              <span className="text-[#647084]">'Coastal Tiger Prawns' ingredient cost increased by 12%. Recommend adjusting Tandoori Seafood pricing.</span>
             </div>
           </div>
 
           {/* Dynamic Recipe Profitability Breakdown Table */}
-          <Card className="border-slate-800 bg-slate-900/90 shadow-xl overflow-hidden">
-            <CardHeader className="p-3.5 border-b border-slate-800 bg-slate-950/40">
-              <CardTitle className="text-xs font-bold text-white">Recipe Profitability Ranking</CardTitle>
+          <Card className="border-[#E5E1D8] bg-white shadow-sm overflow-hidden">
+            <CardHeader className="p-3.5 border-b border-[#E5E1D8] bg-[#FDFBF7]">
+              <CardTitle className="text-xs font-bold text-[#14213D]">Recipe Profitability Ranking</CardTitle>
             </CardHeader>
-            <div className="p-3 divide-y divide-slate-800/60 text-xs">
+            <div className="p-3 divide-y divide-[#E5E1D8] text-xs">
               <div className="py-2 flex items-center justify-between">
                 <div>
-                  <span className="font-semibold text-white block">Tandoori Coastal Prawns</span>
-                  <span className="text-[10px] text-slate-400">Proteins Category &bull; 18 orders</span>
+                  <span className="font-semibold text-[#14213D] block">Tandoori Coastal Prawns</span>
+                  <span className="text-[10px] text-[#647084]">Proteins Category &bull; 18 orders</span>
                 </div>
                 <div className="text-right">
-                  <span className="font-bold text-emerald-400 block">74% Margin</span>
-                  <span className="text-[10px] text-slate-400">₹680 Profit/dish</span>
+                  <span className="font-bold text-[#046C4E] block">74% Margin</span>
+                  <span className="text-[10px] text-[#647084]">₹680 Profit/dish</span>
                 </div>
               </div>
 
               <div className="py-2 flex items-center justify-between">
                 <div>
-                  <span className="font-semibold text-white block">Malai Paneer Tikka</span>
-                  <span className="text-[10px] text-slate-400">Dairy Category &bull; 14 orders</span>
+                  <span className="font-semibold text-[#14213D] block">Malai Paneer Tikka</span>
+                  <span className="text-[10px] text-[#647084]">Dairy Category &bull; 14 orders</span>
                 </div>
                 <div className="text-right">
-                  <span className="font-bold text-emerald-400 block">82% Margin</span>
-                  <span className="text-[10px] text-slate-400">₹420 Profit/dish</span>
+                  <span className="font-bold text-[#046C4E] block">82% Margin</span>
+                  <span className="text-[10px] text-[#647084]">₹420 Profit/dish</span>
                 </div>
               </div>
 
               <div className="py-2 flex items-center justify-between">
                 <div>
-                  <span className="font-semibold text-white block">Beachside Single Malt Scotch</span>
-                  <span className="text-[10px] text-slate-400">Bar &amp; Spirits &bull; 22 orders</span>
+                  <span className="font-semibold text-[#14213D] block">Beachside Single Malt Scotch</span>
+                  <span className="text-[10px] text-[#647084]">Bar &amp; Spirits &bull; 22 orders</span>
                 </div>
                 <div className="text-right">
-                  <span className="font-bold text-emerald-400 block">88% Margin</span>
-                  <span className="text-[10px] text-slate-400">₹850 Profit/shot</span>
+                  <span className="font-bold text-[#046C4E] block">88% Margin</span>
+                  <span className="text-[10px] text-[#647084]">₹850 Profit/shot</span>
                 </div>
               </div>
             </div>
@@ -777,18 +828,18 @@ export default function AdminInventoryPage(_props?: any) {
       {/* Modal: Create Multi-Item Purchase Order */}
       {isPoModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-lg space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bg-white border border-[#E5E1D8] rounded-3xl p-6 w-full max-w-lg space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E5E1D8] pb-3">
               <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2 font-display">
-                  <ShoppingBag className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-base font-bold text-[#14213D] flex items-center gap-2 font-display">
+                  <ShoppingBag className="h-5 w-5 text-[#C89B3C]" />
                   <span>Create Purchase Order (Multi-Item)</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-[#647084] mt-0.5">
                   Order multiple ingredients together under a single procurement batch
                 </p>
               </div>
-              <button onClick={() => setIsPoModalOpen(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setIsPoModalOpen(false)} className="text-[#647084] hover:text-[#14213D]">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -801,46 +852,68 @@ export default function AdminInventoryPage(_props?: any) {
                   const lineCost = invItem ? Math.round(line.quantity * invItem.unitCostINR) : 0;
 
                   return (
-                    <div key={idx} className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center gap-2.5">
+                    <div key={idx} className="p-3 rounded-2xl bg-[#F8F5EE] border border-[#E5E1D8] flex items-center gap-2.5">
                       <div className="flex-1">
-                        <label className="text-[10px] text-slate-400 block mb-1">Item #{idx + 1}</label>
-                        <select
+                        <label className="text-[10px] text-[#647084] font-semibold block mb-1">Item #{idx + 1}</label>
+                        <CustomIngredientSelect
                           value={line.itemId}
-                          onChange={(e) => {
+                          onChange={(val) => {
                             const next = [...orderLines];
-                            next[idx].itemId = e.target.value;
+                            next[idx].itemId = val;
                             setOrderLines(next);
                           }}
-                          className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-white text-xs"
-                          required
-                        >
-                          <option value="">Select ingredient...</option>
-                          {(data?.items || []).map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name} &bull; ₹{item.unitCostINR}/{item.unit} ({item.currentStock} {item.unit} in stock)
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="w-24">
-                        <label className="text-[10px] text-slate-400 block mb-1">Quantity</label>
-                        <input
-                          type="number"
-                          min="1"
-                          value={line.quantity}
-                          onChange={(e) => {
-                            const next = [...orderLines];
-                            next[idx].quantity = Number(e.target.value);
-                            setOrderLines(next);
-                          }}
-                          className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-white font-bold text-center text-xs"
-                          required
+                          options={(data?.items || []).map(i => ({
+                            id: i.id,
+                            name: i.name,
+                            cost: i.unitCostINR,
+                            stock: i.currentStock,
+                            unit: i.unit
+                          }))}
                         />
                       </div>
 
+                      <div className="w-24">
+                        <label className="text-[10px] text-[#647084] font-semibold block mb-1">Quantity</label>
+                        <div className="flex items-center bg-white border border-[#E5E1D8] rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-[#C89B3C]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = [...orderLines];
+                              next[idx].quantity = Math.max(1, next[idx].quantity - 1);
+                              setOrderLines(next);
+                            }}
+                            className="px-2 py-2 text-[#C89B3C] hover:bg-[#FDFBF7] font-bold"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="number"
+                            min="1"
+                            value={line.quantity}
+                            onChange={(e) => {
+                              const next = [...orderLines];
+                              next[idx].quantity = Number(e.target.value);
+                              setOrderLines(next);
+                            }}
+                            className="w-full bg-transparent p-2 text-[#14213D] font-bold text-center text-xs outline-none"
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = [...orderLines];
+                              next[idx].quantity = next[idx].quantity + 1;
+                              setOrderLines(next);
+                            }}
+                            className="px-2 py-2 text-[#C89B3C] hover:bg-[#FDFBF7] font-bold"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
                       <div className="w-20 text-right pt-4">
-                        <span className="text-[11px] font-mono text-emerald-400 font-bold block">
+                        <span className="text-[11px] font-mono text-[#046C4E] font-bold block">
                           ₹{lineCost.toLocaleString('en-IN')}
                         </span>
                       </div>
@@ -851,7 +924,7 @@ export default function AdminInventoryPage(_props?: any) {
                           onClick={() => {
                             setOrderLines(orderLines.filter((_, i) => i !== idx));
                           }}
-                          className="text-slate-500 hover:text-rose-400 pt-4"
+                          className="text-[#647084] hover:text-[#E02424] pt-4"
                           title="Remove item"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -869,7 +942,7 @@ export default function AdminInventoryPage(_props?: any) {
                   const availableItem = (data?.items || []).find(it => !orderLines.some(l => l.itemId === it.id)) || data?.items?.[0];
                   setOrderLines([...orderLines, { itemId: availableItem?.id || '', quantity: 10 }]);
                 }}
-                className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1.5 py-1"
+                className="text-xs text-[#C89B3C] hover:text-[#B3872F] font-bold flex items-center gap-1.5 py-1"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Another Ingredient to Order</span>
@@ -877,19 +950,19 @@ export default function AdminInventoryPage(_props?: any) {
 
               {/* Preferred Vendor */}
               <div>
-                <label className="text-slate-400 font-semibold uppercase">Preferred Vendor (Optional)</label>
+                <label className="text-[#647084] text-[10px] font-semibold uppercase">Preferred Vendor (Optional)</label>
                 <Input
                   placeholder="e.g. Goa Coastal Fishery Co. / Coastal Dairy Farms"
                   value={vendorName}
                   onChange={(e) => setVendorName(e.target.value)}
-                  className="mt-1 bg-slate-800 border-slate-700 text-white"
+                  className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] placeholder:text-[#647084] focus-visible:ring-[#C89B3C]"
                 />
               </div>
 
               {/* Total Summary */}
-              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
-                <span className="text-xs text-slate-400 font-semibold">Total Order Cost:</span>
-                <span className="text-lg font-bold font-mono text-emerald-400">
+              <div className="p-3 rounded-2xl bg-[#FDFBF7] border border-[#E5E1D8] flex items-center justify-between">
+                <span className="text-xs text-[#647084] font-semibold">Total Order Cost:</span>
+                <span className="text-lg font-bold font-mono text-[#14213D]">
                   ₹{calculateModalTotal().toLocaleString('en-IN')}
                 </span>
               </div>
@@ -899,15 +972,15 @@ export default function AdminInventoryPage(_props?: any) {
                   type="button"
                   variant="outline"
                   onClick={() => setIsPoModalOpen(false)}
-                  className="rounded-xl border-slate-700 text-slate-300"
+                  className="rounded-xl border-[#E5E1D8] text-[#14213D] hover:bg-[#FDFBF7]"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  variant="gradient"
+                  variant="default"
                   disabled={submittingPo || orderLines.length === 0}
-                  className="rounded-xl font-bold gap-1.5"
+                  className="rounded-xl font-bold gap-1.5 bg-[#C89B3C] text-white hover:bg-[#B3872F] border-none shadow-md shadow-[#C89B3C]/20"
                 >
                   {submittingPo ? 'Submitting...' : `Submit Order (${orderLines.length} items)`}
                 </Button>

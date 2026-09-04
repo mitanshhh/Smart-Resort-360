@@ -24,7 +24,8 @@ import {
   ChevronRight,
   LayoutDashboard,
   RefreshCw,
-  LogIn
+  LogIn,
+  ClipboardList
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -79,242 +80,357 @@ export default function ExecutiveCommandCenterPage() {
 
   return (
     <div className="space-y-6 font-sans">
-      {/* Unified Top Navigation Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display flex items-center gap-2.5">
-            {activeTab === 'staff' ? (
-              <>
-                <Clock className="h-7 w-7 text-emerald-400" />
-                Staff Scheduling &amp; Roster Management
-              </>
-            ) : activeTab === 'revenue' ? (
-              <>
-                <TrendingUp className="h-7 w-7 text-emerald-400" />
-                Revenue Intelligence &amp; Dynamic Pricing
-              </>
-            ) : (
-              <>
-                <LayoutDashboard className="h-7 w-7 text-emerald-400" />
-                Executive Command Center
-              </>
-            )}
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            {activeTab === 'staff'
-              ? "Interactive weekly schedule grid with 1-click AI auto-assignment, instant shift editing, and tomorrow's coverage health monitor."
-              : activeTab === 'revenue'
-              ? 'Algorithmic demand scoring, RevPAR optimization, and 1-click dynamic rate deployment across room inventory.'
-              : 'Real-time resort operations, revenue intelligence, and staff workload forecaster.'}
-          </p>
+      {/* Unified Main Header */}
+      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-6 pb-6">
+        <div className="flex items-start gap-4">
+          <div className="hidden sm:flex mt-1">
+            <div className="w-12 h-12 rounded-xl flex flex-wrap items-center justify-center gap-1 opacity-80 text-[#D4AF37]">
+              <LayoutDashboard className="h-10 w-10" strokeWidth={1.5} />
+            </div>
+          </div>
+          <div>
+            <p className="text-[10px] font-bold text-gray-400 tracking-[0.2em] uppercase mb-1">
+              Command Today. A Better Tomorrow.
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-bold text-[#1A1D20] tracking-tight font-display">
+              {activeTab === 'staff'
+                ? 'Staff Scheduling'
+                : activeTab === 'revenue'
+                ? 'Revenue Intelligence'
+                : 'Executive Command Center'}
+            </h1>
+            <p className="text-sm text-gray-500 mt-2 font-medium">
+              {activeTab === 'staff'
+                ? "Interactive weekly schedule grid with 1-click AI auto-assignment, instant shift editing, and tomorrow's coverage health monitor."
+                : activeTab === 'revenue'
+                ? 'Algorithmic demand scoring, RevPAR optimization, and 1-click dynamic rate deployment across room inventory.'
+                : 'Real-time resort operations, revenue intelligence, and staff workload forecaster.'}
+            </p>
+          </div>
         </div>
 
-        {/* Pill Tabs */}
-        <div className="flex items-center gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 self-start sm:self-auto overflow-x-auto">
-          {[
-            { id: 'overview', label: 'Overview Dashboard', icon: LayoutDashboard },
-            { id: 'revenue', label: 'Revenue Intelligence', icon: TrendingUp },
-            { id: 'staff', label: 'Staff Scheduling', icon: Clock },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                  isSelected
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-                }`}
+        <div className="flex flex-col items-start xl:items-end gap-5">
+          {/* Pill Tabs */}
+          <div className="flex items-center gap-1.5 bg-[#F2EFE9] p-1.5 rounded-full border border-transparent self-start xl:self-auto overflow-x-auto">
+            {[
+              { id: 'overview', label: 'Overview Dashboard', icon: LayoutDashboard },
+              { id: 'revenue', label: 'Revenue Intelligence', icon: TrendingUp },
+              { id: 'staff', label: 'Staff Scheduling', icon: Clock },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isSelected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setTab(tab.id)}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                    isSelected
+                      ? 'bg-[#D4AF37] text-white shadow-sm'
+                      : 'text-[#1A1D20] hover:text-black hover:bg-white/50'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={isSelected ? 2 : 1.5} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-3 self-end xl:self-auto">
+            {activeTab === 'overview' && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={fetchDashboard}
+                disabled={loading}
+                className="rounded-full border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 gap-2 text-sm font-bold h-10 px-6 shadow-sm"
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={2} />
+                Refresh
+              </Button>
+            )}
+
+            <Link href="/admin/operations?tab=bookings">
+              <Button size="sm" className="rounded-full bg-[#D4AF37] hover:bg-[#B8860B] text-white border-none gap-2 text-sm font-bold h-10 px-6 shadow-sm">
+                <LogIn className="h-4 w-4" strokeWidth={2} /> Check-in Guest
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
 
       {/* Tab 1: Overview Dashboard */}
       {activeTab === 'overview' && (
         <div className="space-y-8 animate-in fade-in duration-300">
-          {/* Top Actions */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Live Resort Operations
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={fetchDashboard}
-                disabled={loading}
-                className="rounded-xl border-slate-700 text-slate-200 gap-2 text-xs"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                Refresh
-              </Button>
-
-              <Link href="/admin/operations?tab=bookings">
-                <Button variant="gradient" size="sm" className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20">
-                  <LogIn className="h-4 w-4" /> Check-In Guest
-                </Button>
-              </Link>
-            </div>
-          </div>
 
           {/* KPI Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <Card className="border-slate-800 bg-slate-900/90 shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Occupancy Rate
+            {/* KPI 1: Occupancy Rate */}
+            <Card className="border border-[#E5E2DC] bg-white shadow-sm rounded-2xl overflow-hidden">
+              <CardContent className="p-5 flex flex-col justify-between h-full relative">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                      <BedDouble className="h-4 w-4" />
+                    </div>
+                    <span className="text-[13px] font-bold text-[#1A1D20]">Occupancy Rate</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 flex items-center gap-0.5 border border-emerald-100">
+                    <TrendingUp className="h-3 w-3" strokeWidth={3} /> +0%
                   </span>
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                    <TrendingUp className="h-5 w-5" />
-                  </div>
                 </div>
-                <div className="mt-4">
-                  <div className="text-3xl font-bold text-white font-display">
-                    {stats?.occupancyRate || 0}%
+                <div className="flex justify-between items-end">
+                  <div>
+                    <div className="text-3xl font-bold text-[#1A1D20] font-display">
+                      {stats?.occupancyRate || 0}%
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-1 font-medium">
+                      {stats?.occupiedRooms || 0} of {stats?.totalRooms || 0} rooms occupied
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {stats?.occupiedRooms || 0} of {stats?.totalRooms || 0} rooms occupied
-                  </p>
+                  {/* Decorative Sparkline */}
+                  <div className="w-16 h-10 opacity-70">
+                    <svg viewBox="0 0 100 40" className="w-full h-full preserve-3d" preserveAspectRatio="none">
+                      <path d="M0,40 L0,30 Q10,30 20,25 T40,15 T60,20 T80,5 T100,10 L100,40 Z" fill="url(#gradient-emerald)" opacity="0.3" />
+                      <path d="M0,30 Q10,30 20,25 T40,15 T60,20 T80,5 T100,10" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" />
+                      <defs>
+                        <linearGradient id="gradient-emerald" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#10b981" />
+                          <stop offset="100%" stopColor="transparent" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                  </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-slate-800 bg-slate-900/90 shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Active Stays
-                  </span>
-                  <div className="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
-                    <Users className="h-5 w-5" />
+            {/* KPI 2: Active Stays */}
+            <Card className="border border-[#E5E2DC] bg-white shadow-sm rounded-2xl overflow-hidden">
+              <CardContent className="p-5 flex flex-col justify-between h-full relative">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <span className="text-[13px] font-bold text-[#1A1D20]">Active Stays</span>
+                  </div>
+                  <div className="w-6 h-6 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <ArrowRight className="h-3 w-3" />
                   </div>
                 </div>
-                <div className="mt-4">
-                  <div className="text-3xl font-bold text-white font-display">
-                    {stats?.activeStays || 0}
+                <div className="flex justify-between items-end">
+                  <div>
+                    <div className="text-3xl font-bold text-[#1A1D20] font-display">
+                      {stats?.activeStays || 0}
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-1 font-medium">
+                      Checked-in guest parties
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Checked-in guest parties
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-slate-800 bg-slate-900/90 shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Pending Requests
-                  </span>
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
-                    <Clock className="h-5 w-5" />
+                  {/* Decorative Sparkline */}
+                  <div className="w-16 h-10 opacity-70">
+                    <svg viewBox="0 0 100 40" className="w-full h-full preserve-3d" preserveAspectRatio="none">
+                      <path d="M0,40 L0,35 Q10,35 25,30 T50,20 T75,30 T100,15 L100,40 Z" fill="url(#gradient-blue)" opacity="0.3" />
+                      <path d="M0,35 Q10,35 25,30 T50,20 T75,30 T100,15" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" />
+                      <defs>
+                        <linearGradient id="gradient-blue" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#3b82f6" />
+                          <stop offset="100%" stopColor="transparent" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
                   </div>
-                </div>
-                <div className="mt-4">
-                  <div className="text-3xl font-bold text-white font-display">
-                    {stats?.pendingRequests || 0}
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {stats?.inProgressRequests || 0} in progress
-                  </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-slate-800 bg-slate-900/90 shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Active Sessions
-                  </span>
-                  <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center">
-                    <ShieldCheck className="h-5 w-5" />
+            {/* KPI 3: Pending Requests */}
+            <Card className="border border-[#E5E2DC] bg-white shadow-sm rounded-2xl overflow-hidden">
+              <CardContent className="p-5 flex flex-col justify-between h-full relative">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-amber-50 text-[#D4AF37] flex items-center justify-center">
+                      <ClipboardList className="h-4 w-4" />
+                    </div>
+                    <span className="text-[13px] font-bold text-[#1A1D20]">Pending Requests</span>
+                  </div>
+                  <div className="w-6 h-6 rounded-full bg-amber-50 text-[#D4AF37] flex items-center justify-center">
+                    <ArrowRight className="h-3 w-3" />
                   </div>
                 </div>
-                <div className="mt-4">
-                  <div className="text-3xl font-bold text-white font-display">
-                    {stats?.activeSessions || 0}
+                <div className="flex justify-between items-end">
+                  <div>
+                    <div className="text-3xl font-bold text-[#1A1D20] font-display">
+                      {stats?.pendingRequests || 0}
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-1 font-medium">
+                      {stats?.inProgressRequests || 0} in progress
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Authenticated guest devices
-                  </p>
+                  {/* Decorative Sparkline */}
+                  <div className="w-16 h-10 opacity-70">
+                    <svg viewBox="0 0 100 40" className="w-full h-full preserve-3d" preserveAspectRatio="none">
+                      <path d="M0,40 L0,20 Q15,10 30,25 T60,15 T85,25 T100,5 L100,40 Z" fill="url(#gradient-amber)" opacity="0.3" />
+                      <path d="M0,20 Q15,10 30,25 T60,15 T85,25 T100,5" fill="none" stroke="#D4AF37" strokeWidth="2" strokeLinecap="round" />
+                      <defs>
+                        <linearGradient id="gradient-amber" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#D4AF37" />
+                          <stop offset="100%" stopColor="transparent" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* KPI 4: Active Sessions */}
+            <Card className="border border-[#E5E2DC] bg-white shadow-sm rounded-2xl overflow-hidden">
+              <CardContent className="p-5 flex flex-col justify-between h-full relative">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center">
+                      <ShieldCheck className="h-4 w-4" />
+                    </div>
+                    <span className="text-[13px] font-bold text-[#1A1D20]">Active Sessions</span>
+                  </div>
+                  <div className="w-6 h-6 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center">
+                    <ArrowRight className="h-3 w-3" />
+                  </div>
+                </div>
+                <div className="flex justify-between items-end">
+                  <div>
+                    <div className="text-3xl font-bold text-[#1A1D20] font-display">
+                      {stats?.activeSessions || 0}
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-1 font-medium">
+                      Authenticated guest devices
+                    </p>
+                  </div>
+                  {/* Decorative Sparkline */}
+                  <div className="w-16 h-10 opacity-70">
+                    <svg viewBox="0 0 100 40" className="w-full h-full preserve-3d" preserveAspectRatio="none">
+                      <path d="M0,40 L0,25 Q20,35 40,20 T70,30 T100,10 L100,40 Z" fill="url(#gradient-purple)" opacity="0.3" />
+                      <path d="M0,25 Q20,35 40,20 T70,30 T100,10" fill="none" stroke="#a855f7" strokeWidth="2" strokeLinecap="round" />
+                      <defs>
+                        <linearGradient id="gradient-purple" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#a855f7" />
+                          <stop offset="100%" stopColor="transparent" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                  </div>
                 </div>
               </CardContent>
             </Card>
           </div>
 
           {/* Grid: Recent Stays & Recent Requests */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Recent Stays */}
-            <Card className="border-slate-800 bg-slate-900/90 shadow-lg">
-              <CardHeader className="flex flex-row items-center justify-between pb-3">
-                <CardTitle className="text-base font-bold text-white">
-                  Current &amp; Recent Stays
-                </CardTitle>
-                <Link href="/admin/operations?tab=bookings" className="text-xs text-emerald-400 hover:underline flex items-center gap-1">
-                  View All <ArrowUpRight className="h-3.5 w-3.5" />
+            <Card className="border border-[#E5E2DC] bg-white shadow-sm rounded-3xl overflow-hidden">
+              <CardHeader className="flex flex-row items-start justify-between pb-4 pt-6 px-6">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <Users className="h-5 w-5 text-[#D4AF37]" strokeWidth={2} />
+                    <CardTitle className="text-lg font-bold text-[#1A1D20] font-display">
+                      Current &amp; Recent Stays
+                    </CardTitle>
+                  </div>
+                  <p className="text-[11px] text-gray-500 font-medium">
+                    Guests currently in-house and recent arrivals.
+                  </p>
+                </div>
+                <Link href="/admin/operations?tab=bookings" className="text-[11px] font-bold text-[#D4AF37] hover:text-[#B8860B] flex items-center gap-1 transition-colors mt-1">
+                  View All <ArrowRight className="h-3 w-3" />
                 </Link>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-3 px-6 pb-6">
                 {recentStays.map((s) => (
                   <div
                     key={s.id}
-                    className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between gap-3"
+                    className="p-4 rounded-2xl bg-[#FBFBF9] border border-transparent hover:border-[#E5E2DC] transition-colors flex items-center justify-between gap-4 cursor-pointer group"
                   >
-                    <div>
-                      <p className="text-xs font-bold text-white">{s.guestName}</p>
-                      <p className="text-[11px] text-slate-400">Room {s.roomNumber}</p>
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+                        <Users className="h-5 w-5 text-emerald-600" strokeWidth={1.5} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-[#1A1D20]">{s.guestName}</p>
+                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">Room {s.roomNumber}</p>
+                      </div>
                     </div>
-                    <Badge
-                      variant={s.status === 'ACTIVE' ? 'success' : 'secondary'}
-                      className="text-[10px] uppercase font-bold"
-                    >
-                      {s.status}
-                    </Badge>
+                    <div className="flex items-center gap-4 text-right">
+                      <div className="hidden sm:block">
+                        <Badge
+                          className={`text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 shadow-none border-none mb-1 inline-block ${
+                            s.status === 'ACTIVE' ? 'bg-[#E6F4EA] text-[#137333]' : 'bg-gray-100 text-gray-600'
+                          }`}
+                        >
+                          {s.status}
+                        </Badge>
+                        <p className="text-[10px] text-gray-400 font-medium">Checked in &bull; Today, 2:15 PM</p>
+                      </div>
+                      <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center border border-gray-100 group-hover:bg-[#F2EFE9] transition-colors">
+                        <ChevronRight className="h-4 w-4 text-gray-400" />
+                      </div>
+                    </div>
                   </div>
                 ))}
               </CardContent>
             </Card>
 
             {/* Recent Service Requests */}
-            <Card className="border-slate-800 bg-slate-900/90 shadow-lg">
-              <CardHeader className="flex flex-row items-center justify-between pb-3">
-                <CardTitle className="text-base font-bold text-white">
-                  Recent Service Requests
-                </CardTitle>
-                <Link href="/admin/requests" className="text-xs text-emerald-400 hover:underline flex items-center gap-1">
-                  Manage <ArrowUpRight className="h-3.5 w-3.5" />
+            <Card className="border border-[#E5E2DC] bg-white shadow-sm rounded-3xl overflow-hidden">
+              <CardHeader className="flex flex-row items-start justify-between pb-4 pt-6 px-6">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <ClipboardList className="h-5 w-5 text-[#D4AF37]" strokeWidth={2} />
+                    <CardTitle className="text-lg font-bold text-[#1A1D20] font-display">
+                      Recent Service Requests
+                    </CardTitle>
+                  </div>
+                  <p className="text-[11px] text-gray-500 font-medium">
+                    Latest guest requests across all departments.
+                  </p>
+                </div>
+                <Link href="/admin/requests" className="text-[11px] font-bold text-[#D4AF37] hover:text-[#B8860B] flex items-center gap-1 transition-colors mt-1">
+                  Manage <ArrowRight className="h-3 w-3" />
                 </Link>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-0 border-t border-gray-100">
                 {recentRequests.map((r) => (
                   <div
                     key={r.id}
-                    className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between gap-3"
+                    className="py-4 border-b border-gray-100 flex items-center justify-between gap-4 cursor-pointer hover:bg-gray-50/50 transition-colors group px-6 -mx-6"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-white">Room {r.roomNumber}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">[{r.type}]</span>
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-[#F2EFE9] flex items-center justify-center shrink-0 border border-gray-200 text-gray-600">
+                        <ClipboardList className="h-4 w-4" strokeWidth={1.5} />
                       </div>
-                      <p className="text-[11px] text-slate-300 line-clamp-1">{r.description}</p>
+                      <div>
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <span className="text-xs font-bold text-[#1A1D20]">Room {r.roomNumber}</span>
+                          <span className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">[{r.type}]</span>
+                        </div>
+                        <p className="text-[11px] text-[#1A1D20] font-medium line-clamp-1">{r.description}</p>
+                      </div>
                     </div>
-                    <Badge
-                      variant={r.status === 'COMPLETED' ? 'success' : r.status === 'PENDING' ? 'warning' : 'info'}
-                      className="text-[10px] uppercase font-bold shrink-0"
-                    >
-                      {r.status}
-                    </Badge>
+                    <div className="flex items-center gap-4 shrink-0">
+                      <span className="text-[10px] text-gray-400 font-medium hidden sm:inline-block w-16 text-right">
+                        2 mins ago
+                      </span>
+                      <Badge
+                        className={`text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 shadow-none border-none w-16 justify-center ${
+                          r.status === 'COMPLETED' ? 'bg-[#E6F4EA] text-[#137333]' : r.status === 'PENDING' ? 'bg-[#FFF8DC] text-[#B8860B]' : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {r.status}
+                      </Badge>
+                      <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-gray-500 transition-colors" />
+                    </div>
                   </div>
                 ))}
               </CardContent>

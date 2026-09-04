@@ -26,7 +26,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent } from '@/components/ui/dialog';
 import { InternationalPhoneInput } from '@/components/ui/phone-input';
 import { NationalitySelect } from '@/components/ui/nationality-select';
+import { cn } from '@/lib/utils/utils';
 import QRCode from 'qrcode';
+import * as SelectPrimitive from '@radix-ui/react-select';
+import * as PopoverPrimitive from '@radix-ui/react-popover';
+import { format as dfFormat, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isToday, startOfWeek, endOfWeek } from 'date-fns';
+import { ChevronDown, ChevronLeft, ChevronRight, Check, Calendar as CalendarIcon, BedDouble, Clock } from 'lucide-react';
 
 export default function AdminGuestsPage(_props?: any) {
   const hideHeader = false;
@@ -222,10 +227,10 @@ export default function AdminGuestsPage(_props?: any) {
       {!hideHeader ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight font-display">
+            <h1 className="text-3xl font-bold text-[#14213D] tracking-tight font-display">
               Guest Profiles CRM
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-[13px] text-[#647084] mt-1 max-w-2xl">
               Directory of registered guests, masked in-room QR passes, and real-time mobile OTP activation.
             </p>
           </div>
@@ -236,26 +241,24 @@ export default function AdminGuestsPage(_props?: any) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name, phone, email..."
-                className="bg-slate-900 border-slate-800 text-white rounded-xl text-xs h-9"
+                className="bg-white border-[#E5E1D8] text-[#14213D] rounded-full text-[13px] h-10 px-4 placeholder:text-gray-400 shadow-sm"
               />
             </div>
             <Button
-              variant="gradient"
-              size="sm"
               onClick={() => setIsAddOpen(true)}
-              className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+              className="rounded-full bg-[#B8860B] hover:bg-[#996515] text-white text-[13px] gap-1.5 h-10 px-6 font-bold shadow-sm"
             >
-              <Plus className="h-4 w-4" /> Add Guest
+              <Plus className="h-4 w-4" strokeWidth={2.5} /> Add Guest
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-emerald-400" /> Guest CRM Directory
+            <span className="text-[13px] text-[#14213D] font-bold flex items-center gap-2">
+              <Users className="h-4 w-4 text-[#C89B3C]" /> Guest CRM Directory
             </span>
-            <span className="text-[11px] text-slate-500">• {guests.length} Profiles</span>
+            <span className="text-[11px] text-[#647084] font-medium">• {guests.length} Profiles</span>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -264,68 +267,66 @@ export default function AdminGuestsPage(_props?: any) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search guests..."
-                className="bg-slate-900 border-slate-800 text-white rounded-xl text-xs h-8"
+                className="bg-white border-[#E5E1D8] text-[#14213D] rounded-full text-[13px] h-9 px-4 placeholder:text-gray-400 shadow-sm"
               />
             </div>
             <Button
-              variant="gradient"
-              size="sm"
               onClick={() => setIsAddOpen(true)}
-              className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
+              className="rounded-full bg-[#B8860B] hover:bg-[#996515] text-white text-[13px] gap-1.5 h-9 px-5 font-bold shadow-sm"
             >
-              <Plus className="h-3.5 w-3.5" /> Add Guest
+              <Plus className="h-3.5 w-3.5" strokeWidth={2.5} /> Add Guest
             </Button>
           </div>
         </div>
       )}
 
-      <Card className="border-slate-800 bg-slate-900/90 shadow-lg overflow-hidden">
+      <Card className="border-[#E5E1D8] bg-white shadow-sm rounded-2xl overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-950/80 text-slate-400 uppercase font-semibold border-b border-slate-800 text-[11px]">
+            <table className="w-full text-left text-[13px] text-[#14213D]">
+              <thead className="bg-transparent text-[#8A919D] uppercase tracking-wider font-semibold border-b border-[#E5E1D8] text-[10px]">
                 <tr>
-                  <th className="p-4">Name</th>
-                  <th className="p-4">Mobile / Phone (OTP)</th>
-                  <th className="p-4">Email</th>
-                  <th className="p-4">Nationality</th>
-                  <th className="p-4">Current Stay</th>
-                  <th className="p-4 text-right">In-Room Pass / QR</th>
-                  <th className="p-4 text-right">Actions</th>
+                  <th className="px-6 py-4">Name</th>
+                  <th className="px-6 py-4">Mobile / Phone (OTP)</th>
+                  <th className="px-6 py-4">Email</th>
+                  <th className="px-6 py-4">Nationality</th>
+                  <th className="px-6 py-4">Current Stay</th>
+                  <th className="px-6 py-4 text-center">In-Room Pass / QR</th>
+                  <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-[#E5E1D8]">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-500 text-xs">
+                    <td colSpan={7} className="p-8 text-center text-[#647084] text-sm">
                       No guests found. Click &quot;Check-In New Guest&quot; to add a customer.
                     </td>
                   </tr>
                 ) : (
                   filtered.map((g) => (
-                    <tr key={g.id} className="hover:bg-slate-850/50 transition-colors">
-                      <td className="p-4 font-bold text-white text-sm">
+                    <tr key={g.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-6 py-4 font-bold text-[#14213D] text-[13px]">
                         {g.firstName} {g.lastName}
                       </td>
-                      <td className="p-4 font-mono text-emerald-400">
+                      <td className="px-6 py-4 font-mono font-medium text-[#159A62]">
                         {g.phone}
                       </td>
-                      <td className="p-4 text-slate-300">
+                      <td className="px-6 py-4 text-[#647084]">
                         {g.email}
                       </td>
-                      <td className="p-4">
+                      <td className="px-6 py-4 text-[#14213D]">
                         {g.nationality || 'Indian'}
                       </td>
-                      <td className="p-4">
+                      <td className="px-6 py-4">
                         {g.currentRoom ? (
-                          <Badge variant="success" className="text-[10px]">
+                          <Badge className="bg-[#E8F7EF] text-[#16824B] hover:bg-[#E8F7EF] text-[10px] uppercase font-bold px-2 py-0.5 rounded-full">
                             Room {g.currentRoom}
                           </Badge>
                         ) : (
-                          <span className="text-slate-500 text-[11px]">No active stay</span>
+                          <span className="text-[#8A919D] text-[11px] font-medium">No active stay</span>
                         )}
                       </td>
-                      <td className="p-4 text-right">
+                      <td className="px-6 py-4 text-center">
                         {g.currentRoom && g.qrIdentifier ? (
                           <Button
                             variant="outline"
@@ -342,21 +343,21 @@ export default function AdminGuestsPage(_props?: any) {
                                 maskedUrl: `${origin}/r/${g.qrIdentifier}`,
                               });
                             }}
-                            className="h-7 text-[11px] gap-1.5 rounded-lg border-slate-700 text-slate-200 hover:text-white"
+                            className="h-8 px-4 text-[12px] font-bold gap-2 rounded-full border-[#E5E1D8] text-[#14213D] hover:bg-gray-50 bg-white"
                           >
-                            <QrCode className="h-3.5 w-3.5 text-emerald-400" />
+                            <QrCode className="h-4 w-4 text-[#159A62]" />
                             View QR Pass
                           </Button>
                         ) : (
-                          <span className="text-slate-600 text-[11px]">—</span>
+                          <span className="text-[#8A919D] text-[11px] font-medium">—</span>
                         )}
                       </td>
-                      <td className="p-4 text-right">
+                      <td className="px-6 py-4 text-right">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDeleteGuest(g.id, `${g.firstName} ${g.lastName}`)}
-                          className="h-8 w-8 p-0 text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 rounded-lg"
+                          className="h-8 w-8 p-0 text-rose-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
                           title="Remove Guest Profile"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -373,133 +374,142 @@ export default function AdminGuestsPage(_props?: any) {
 
       {/* Add Guest Modal */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="max-w-md bg-slate-900 border-slate-800 text-white rounded-3xl p-6 shadow-2xl">
+        <DialogContent className="max-w-md bg-white border-[#E5E1D8] text-[#14213D] rounded-3xl p-6 shadow-xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-white">Check-In New Guest</DialogTitle>
-            <DialogDescription className="text-slate-400 text-xs">
+            <DialogTitle className="text-2xl font-bold text-[#14213D] font-display">Check-In New Guest</DialogTitle>
+            <DialogDescription className="text-[#647084] text-[13px]">
               Add guest details with international phone number for instant OTP verification and in-room QR activation.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleAddGuest} className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-3">
+          <form onSubmit={handleAddGuest} className="space-y-5 mt-5">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-400">First Name *</label>
+                <label className="text-[11px] font-bold text-[#14213D] uppercase tracking-wider">First Name *</label>
                 <Input
                   required
                   placeholder="e.g. Abhijith"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="bg-slate-800 border-slate-700 text-white rounded-xl text-xs"
+                  className="h-11 bg-white border-[#E5E1D8] text-[#14213D] rounded-xl focus:ring-[#C89B3C] placeholder:text-gray-400"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-400">Last Name</label>
+                <label className="text-[11px] font-bold text-[#14213D] uppercase tracking-wider">Last Name</label>
                 <Input
                   placeholder="e.g. Ramesh"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="bg-slate-800 border-slate-700 text-white rounded-xl text-xs"
+                  className="h-11 bg-white border-[#E5E1D8] text-[#14213D] rounded-xl focus:ring-[#C89B3C] placeholder:text-gray-400"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-400">Mobile Phone Number (OTP) *</label>
-              <InternationalPhoneInput
-                value={phone}
-                onChange={setPhone}
-                required
-              />
+              <label className="text-[11px] font-bold text-[#14213D] uppercase tracking-wider">Mobile Phone Number (OTP) *</label>
+              <div className="bg-white rounded-xl focus-within:ring-1 focus-within:ring-[#C89B3C] focus-within:border-[#C89B3C]">
+                <InternationalPhoneInput
+                  value={phone}
+                  onChange={setPhone}
+                  required
+                />
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-400">Nationality</label>
+                <label className="text-[11px] font-bold text-[#14213D] uppercase tracking-wider">Nationality</label>
                 <NationalitySelect
                   value={nationality}
                   onChange={setNationality}
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-400">Assign Room *</label>
-                <select
+                <label className="text-[11px] font-bold text-[#14213D] uppercase tracking-wider">Assign Room *</label>
+                <CustomSelect
                   value={roomNumber}
-                  onChange={(e) => setRoomNumber(e.target.value)}
-                  className="w-full h-9 rounded-xl bg-slate-800 border border-slate-700 text-white px-3 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                >
-                  {rooms.map((r) => (
-                    <option key={r.id} value={r.number}>
-                      Room {r.number} ({r.type}) — ${r.basePrice}/night
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setRoomNumber}
+                  options={rooms.map((r) => ({
+                    value: r.number,
+                    label: `Room ${r.number} (${r.type}) — $${r.basePrice}/night`,
+                    icon: BedDouble
+                  }))}
+                  placeholder="Select an available room"
+                  icon={BedDouble}
+                  required
+                />
               </div>
             </div>
 
             {/* Stay Dates Calendar Selector */}
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
+            <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-[#FDFBF7] border border-[#E5E1D8]">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-slate-400">Check-In Date</label>
-                <Input
-                  type="date"
+                <label className="text-[10px] font-bold text-[#14213D] uppercase tracking-wider">Check-In Date</label>
+                <CustomDatePicker
                   value={checkInDate}
-                  onChange={(e) => setCheckInDate(e.target.value)}
-                  className="bg-slate-800 border-slate-700 text-white rounded-xl text-xs h-9"
+                  onSelect={setCheckInDate}
+                  placeholder="Select Date"
+                  icon={CalendarIcon}
                   required
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-slate-400">Check-Out Date &amp; Time</label>
-                <div className="flex gap-1.5">
-                  <Input
-                    type="date"
-                    value={checkOutDate}
-                    onChange={(e) => setCheckOutDate(e.target.value)}
-                    className="bg-slate-800 border-slate-700 text-white rounded-xl text-xs h-9"
-                    required
-                  />
-                  <select
-                    value={checkOutTime}
-                    onChange={(e) => setCheckOutTime(e.target.value)}
-                    className="h-9 rounded-xl bg-slate-800 border border-slate-700 text-white px-2 text-xs focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="10:00">10:00 AM</option>
-                    <option value="11:00">11:00 AM</option>
-                    <option value="12:00">12:00 PM</option>
-                    <option value="14:00">2:00 PM</option>
-                  </select>
-                </div>
+                <label className="text-[10px] font-bold text-[#14213D] uppercase tracking-wider">Check-Out Date</label>
+                <CustomDatePicker
+                  value={checkOutDate}
+                  onSelect={setCheckOutDate}
+                  placeholder="Select Date"
+                  icon={CalendarIcon}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-[#14213D] uppercase tracking-wider">Time</label>
+                <CustomSelect
+                  value={checkOutTime}
+                  onValueChange={setCheckOutTime}
+                  options={[
+                    { value: "09:00", label: "09:00 AM", icon: Clock },
+                    { value: "09:30", label: "09:30 AM", icon: Clock },
+                    { value: "10:00", label: "10:00 AM", icon: Clock },
+                    { value: "10:30", label: "10:30 AM", icon: Clock },
+                    { value: "11:00", label: "11:00 AM", icon: Clock },
+                    { value: "11:30", label: "11:30 AM", icon: Clock },
+                    { value: "12:00", label: "12:00 PM", icon: Clock },
+                    { value: "14:00", label: "02:00 PM", icon: Clock }
+                  ]}
+                  placeholder="Time"
+                  icon={Clock}
+                />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-400">Email Address (Optional)</label>
+              <label className="text-[11px] font-bold text-[#14213D] uppercase tracking-wider">Email Address (Optional)</label>
               <Input
                 type="email"
                 placeholder="guest@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="bg-slate-800 border-slate-700 text-white rounded-xl text-xs"
+                className="h-11 bg-white border-[#E5E1D8] text-[#14213D] rounded-xl focus:ring-[#C89B3C] placeholder:text-gray-400"
               />
             </div>
 
-            <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-800">
+            <div className="pt-5 flex items-center justify-end gap-3">
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => setIsAddOpen(false)}
-                className="text-slate-400 hover:text-white rounded-xl text-xs"
+                className="text-[#647084] hover:text-[#14213D] hover:bg-gray-50 rounded-full text-[13px] font-bold"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                variant="gradient"
                 disabled={loading}
-                className="rounded-xl text-xs gap-1.5 font-semibold"
+                className="rounded-full bg-[#C89B3C] hover:bg-[#B8860B] text-white text-[13px] gap-1.5 font-bold shadow-sm px-6 h-10 transition-all"
               >
-                {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Complete Check-In &amp; Generate QR Pass
               </Button>
             </div>
@@ -510,22 +520,22 @@ export default function AdminGuestsPage(_props?: any) {
       {/* Guest Check-In Pass & Masked QR Modal */}
       {qrPassModal && (
         <Dialog open={qrPassModal.isOpen} onOpenChange={(open) => !open && setQrPassModal(null)}>
-          <DialogContent className="max-w-md bg-slate-900 border-slate-800 text-white rounded-3xl p-6 shadow-2xl text-center space-y-4">
+          <DialogContent className="max-w-md bg-white border-[#E5E1D8] rounded-3xl p-6 shadow-xl text-center space-y-4">
             <DialogHeader>
-              <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-1">
-                <CheckCircle2 className="h-6 w-6" />
+              <div className="w-12 h-12 rounded-full bg-[#E8F7EF] text-[#16824B] flex items-center justify-center mx-auto mb-2">
+                <CheckCircle2 className="h-6 w-6" strokeWidth={2.5} />
               </div>
-              <DialogTitle className="text-xl font-bold text-white">
+              <DialogTitle className="text-2xl font-bold text-[#14213D] font-display">
                 Guest In-Room QR Pass
               </DialogTitle>
-              <DialogDescription className="text-slate-400 text-xs">
+              <DialogDescription className="text-[#647084] text-[13px]">
                 {qrPassModal.guestName} &bull; Room {qrPassModal.roomNumber} &bull; {qrPassModal.phone}
               </DialogDescription>
             </DialogHeader>
 
             {otpSentMsg && (
-              <div className="p-2.5 rounded-xl bg-emerald-950/80 border border-emerald-800 text-emerald-300 text-xs flex items-center justify-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <div className="p-3 rounded-xl bg-[#E8F7EF] border border-[#16824B]/20 text-[#16824B] text-[13px] font-bold flex items-center justify-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{otpSentMsg}</span>
               </div>
             )}
@@ -541,60 +551,58 @@ export default function AdminGuestsPage(_props?: any) {
             </div>
 
             {/* Masked Cryptographic URL */}
-            <div className="space-y-1 text-left bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="space-y-1 text-left bg-[#FDFBF7] p-4 rounded-2xl border border-[#E5E1D8]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#647084]">
                 Secure Masked Access URL:
               </span>
-              <p className="font-mono text-xs text-emerald-400 truncate select-all">
+              <p className="font-mono text-[13px] text-[#159A62] font-semibold truncate select-all">
                 {qrPassModal.maskedUrl}
               </p>
             </div>
 
             {/* Action Buttons */}
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="grid grid-cols-2 gap-3 pt-2">
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(qrPassModal.maskedUrl);
                   setCopied(true);
                   setTimeout(() => setCopied(false), 3000);
                 }}
-                className="rounded-xl border-slate-700 text-slate-200 text-xs gap-1.5"
+                className="rounded-full border-[#E5E1D8] bg-white text-[#14213D] text-[12px] font-bold h-10 gap-2 hover:bg-gray-50"
               >
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-4 w-4 text-[#C89B3C]" />
                 {copied ? 'Copied Link!' : 'Copy Masked Link'}
               </Button>
 
               <a
                 href={guestQrDataUrl || `/api/admin/rooms/${qrPassModal.roomId || `room_${qrPassModal.roomNumber}`}/qr?download=true`}
                 download={`room_${qrPassModal.roomNumber}_qr_pass.png`}
-                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold px-4 py-2 h-10 rounded-full bg-[#14213D] hover:bg-[#0A1128] text-white shadow-sm transition-colors"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-4 w-4" />
                 Download PNG
               </a>
             </div>
 
-            <div className="flex flex-col gap-2 pt-1">
+            <div className="flex flex-col gap-3 pt-2">
               <a
                 href={qrPassModal.maskedUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-500/20 hover:brightness-110 transition-all"
+                className="w-full inline-flex items-center justify-center gap-2 h-12 rounded-full bg-[#C89B3C] hover:bg-[#B8860B] text-white text-[13px] font-bold shadow-sm transition-all"
               >
-                <ExternalLink className="h-4 w-4" />
+                <ExternalLink className="h-4 w-4" strokeWidth={2.5} />
                 Open In-Room Activation
               </a>
 
               <Button
                 variant="ghost"
-                size="sm"
                 disabled={resendingOtp}
                 onClick={() => handleResendOtp(qrPassModal.phone, qrPassModal.qrIdentifier)}
-                className="text-xs text-slate-400 hover:text-emerald-400 gap-1.5"
+                className="text-[12px] font-bold text-[#647084] hover:text-[#14213D] gap-1.5 rounded-full"
               >
-                {resendingOtp ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                {resendingOtp ? <Loader2 className="h-4 w-4 animate-spin text-[#C89B3C]" /> : <Send className="h-4 w-4 text-[#C89B3C]" />}
                 Resend SMS OTP Code to Mobile
               </Button>
             </div>
@@ -602,5 +610,119 @@ export default function AdminGuestsPage(_props?: any) {
         </Dialog>
       )}
     </div>
+  );
+}
+
+function CustomSelect({ value, onValueChange, options, placeholder, required, icon: Icon }: any) {
+  return (
+    <SelectPrimitive.Root value={value} onValueChange={onValueChange} required={required}>
+      <SelectPrimitive.Trigger className="w-full h-11 rounded-xl bg-white border border-[#E5E1D8] text-[#14213D] px-3 text-[13px] focus:ring-1 focus:ring-[#C89B3C] focus:border-[#C89B3C] focus:outline-none flex items-center justify-between shadow-sm group">
+        <div className="flex items-center gap-2 overflow-hidden">
+          {Icon && <Icon className="h-4 w-4 text-[#C89B3C] shrink-0" />}
+          <SelectPrimitive.Value placeholder={placeholder} className="truncate" />
+        </div>
+        <SelectPrimitive.Icon>
+          <ChevronDown className="h-4 w-4 text-[#647084] group-focus:text-[#C89B3C] transition-colors" />
+        </SelectPrimitive.Icon>
+      </SelectPrimitive.Trigger>
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Content className="z-[100] overflow-hidden bg-white rounded-xl border border-[#E5E1D8] shadow-lg animate-in fade-in-80 zoom-in-95" position="popper" sideOffset={4}>
+          <SelectPrimitive.Viewport className="p-1">
+            {options.length === 0 ? (
+              <div className="p-2 text-[13px] text-[#647084]">No options found</div>
+            ) : (
+              options.map((opt: any) => (
+                <SelectPrimitive.Item 
+                  key={opt.value} 
+                  value={opt.value}
+                  className="relative flex w-full cursor-pointer select-none items-center rounded-lg py-2.5 pl-3 pr-9 text-[13px] text-[#14213D] outline-none focus:bg-[#FDFBF7] focus:text-[#14213D] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 hover:bg-[#FDFBF7]"
+                >
+                  <div className="flex items-center gap-2">
+                    {opt.icon && <opt.icon className="h-4 w-4 text-[#C89B3C]" />}
+                    <SelectPrimitive.ItemText>{opt.label}</SelectPrimitive.ItemText>
+                  </div>
+                  <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
+                    <SelectPrimitive.ItemIndicator>
+                      <Check className="h-4 w-4 text-[#C89B3C]" />
+                    </SelectPrimitive.ItemIndicator>
+                  </span>
+                </SelectPrimitive.Item>
+              ))
+            )}
+          </SelectPrimitive.Viewport>
+        </SelectPrimitive.Content>
+      </SelectPrimitive.Portal>
+    </SelectPrimitive.Root>
+  );
+}
+
+function CustomDatePicker({ value, onSelect, placeholder, icon: Icon }: any) {
+  const [open, setOpen] = React.useState(false);
+  const [currentMonth, setCurrentMonth] = React.useState(() => value ? new Date(value) : new Date());
+
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  
+  const handleSelect = (date: Date) => {
+    onSelect(dfFormat(date, 'yyyy-MM-dd'));
+    setOpen(false);
+  };
+
+  const renderDays = () => {
+    const start = startOfMonth(currentMonth);
+    const end = endOfMonth(currentMonth);
+    const startDate = startOfWeek(start);
+    const endDate = endOfWeek(end);
+    
+    const allDays = eachDayOfInterval({ start: startDate, end: endDate });
+    return allDays.map((d, i) => {
+      const isCurrentMonth = isSameMonth(d, currentMonth);
+      const isSelected = value && isSameDay(d, new Date(value));
+      const today = isToday(d);
+      
+      return (
+        <div 
+          key={i} 
+          onClick={() => isCurrentMonth && handleSelect(d)}
+          className={cn(
+            "h-8 w-8 flex items-center justify-center rounded-full text-[12px] transition-colors",
+            !isCurrentMonth ? "text-gray-300 cursor-default" : "text-[#14213D] hover:bg-[#FDFBF7] cursor-pointer",
+            isSelected ? "bg-[#C89B3C] text-white hover:bg-[#B8860B]" : "",
+            today && !isSelected && isCurrentMonth ? "font-bold text-[#C89B3C]" : ""
+          )}
+        >
+          {dfFormat(d, 'd')}
+        </div>
+      );
+    });
+  };
+
+  return (
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+      <PopoverPrimitive.Trigger asChild>
+        <button type="button" className="w-full h-11 rounded-xl bg-white border border-[#E5E1D8] text-[#14213D] px-3 text-[13px] focus:ring-1 focus:ring-[#C89B3C] focus:border-[#C89B3C] focus:outline-none flex items-center gap-2 shadow-sm whitespace-nowrap text-left">
+          {Icon && <Icon className="h-4 w-4 text-[#C89B3C] shrink-0" />}
+          <span className="truncate">{value ? dfFormat(new Date(value), 'MM-dd-yyyy') : placeholder}</span>
+        </button>
+      </PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content className="z-[100] w-[280px] p-4 bg-white rounded-2xl border border-[#E5E1D8] shadow-xl animate-in fade-in-80 zoom-in-95" align="start" sideOffset={4}>
+          <div className="flex items-center justify-between mb-4">
+            <button type="button" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-1 hover:bg-gray-50 rounded-full text-[#14213D]">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <div className="text-[13px] font-bold text-[#14213D]">{dfFormat(currentMonth, 'MMMM yyyy')}</div>
+            <button type="button" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-1 hover:bg-gray-50 rounded-full text-[#14213D]">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center mb-2">
+            {days.map(d => <div key={d} className="text-[10px] font-bold uppercase text-[#647084]">{d}</div>)}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {renderDays()}
+          </div>
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
   );
 }

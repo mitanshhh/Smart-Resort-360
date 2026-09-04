@@ -290,48 +290,44 @@ export default function AdminStaffSchedulePage(_props?: any) {
       {!hideHeader ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                AI Staff Scheduling Assistant
-              </span>
-              <span className="text-xs text-slate-400 flex items-center gap-1">
-                <Calendar className="h-3 w-3 text-cyan-400" /> Weekly Roster Matrix
-              </span>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">
+              PEOPLE TODAY. EXCEPTIONAL STAYS TOMORROW.
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display mt-1">
-              Staff Scheduling &amp; Roster Management
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#1A1D20] tracking-tight font-display mt-1 flex items-center gap-3">
+              <Users className="h-7 w-7 text-[#D4AF37]" strokeWidth={2.5} />
+              Staff Scheduling & Roster Management
             </h1>
-            <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+            <p className="text-[13px] text-gray-500 font-medium mt-2 max-w-2xl">
               Interactive weekly schedule grid with 1-click AI auto-assignment, instant shift editing, and tomorrow's coverage health monitor.
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             {/* Target-Date Auto-Assign Menu */}
             <div className="relative">
               <Button
-                variant="gradient"
+                variant="outline"
                 size="sm"
                 onClick={() => setAutoAssignMenuOpen(!autoAssignMenuOpen)}
                 disabled={autoAssigning}
-                className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+                className="rounded-full h-10 px-5 text-sm font-bold gap-2 border-[#D4AF37] text-[#D4AF37] bg-white hover:bg-[#FDF8E7] shadow-sm"
               >
-                <Zap className={`h-3.5 w-3.5 ${autoAssigning ? 'animate-spin' : ''}`} />
-                <span>{autoAssigning ? 'Auto-Assigning...' : '⚡ Auto-Assign Shifts'}</span>
-                <ChevronDown className="h-3 w-3 ml-0.5 opacity-80" />
+                <Zap className={`h-4 w-4 ${autoAssigning ? 'animate-spin' : ''}`} strokeWidth={2} />
+                <span>{autoAssigning ? 'Auto-Assigning...' : 'Auto-Assign Shifts'}</span>
+                <ChevronDown className="h-4 w-4 ml-0.5 opacity-80" />
               </Button>
 
               {autoAssignMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 shadow-2xl z-30 space-y-1">
+                <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-100 rounded-2xl p-1.5 shadow-xl z-30 space-y-1">
                   <button
                     onClick={() => {
                       setAutoAssignMenuOpen(false);
                       handleAutoAssign();
                     }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
+                    className="w-full text-left px-3 py-2 rounded-xl text-sm text-[#1A1D20] font-medium hover:bg-[#FDF8E7] flex items-center justify-between"
                   >
                     <span>Auto-Assign Entire Week</span>
-                    <span className="text-[10px] text-emerald-400 font-bold">7 Days</span>
+                    <span className="text-[11px] text-[#B8860B] font-bold">7 Days</span>
                   </button>
                   {nextDayHealth && (
                     <button
@@ -339,10 +335,10 @@ export default function AdminStaffSchedulePage(_props?: any) {
                         setAutoAssignMenuOpen(false);
                         handleAutoAssign(nextDayHealth.date);
                       }}
-                      className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
+                      className="w-full text-left px-3 py-2 rounded-xl text-sm text-[#1A1D20] font-medium hover:bg-[#FDF8E7] flex items-center justify-between"
                     >
                       <span>Tomorrow Only</span>
-                      <span className="text-[10px] text-cyan-400 font-bold">{nextDayHealth.dayOfWeek.slice(0, 3)}</span>
+                      <span className="text-[11px] text-gray-500 font-bold">{nextDayHealth.dayOfWeek.slice(0, 3)}</span>
                     </button>
                   )}
                 </div>
@@ -353,9 +349,9 @@ export default function AdminStaffSchedulePage(_props?: any) {
               variant="outline"
               size="sm"
               onClick={() => setIsRulesModalOpen(true)}
-              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs hover:bg-slate-800"
+              className="rounded-full h-10 px-5 text-sm font-bold gap-2 border-gray-200 text-[#1A1D20] bg-white hover:bg-gray-50 shadow-sm"
             >
-              <Info className="h-3.5 w-3.5 text-cyan-400" />
+              <Info className="h-4 w-4" strokeWidth={2} />
               <span>Staffing Rules</span>
             </Button>
 
@@ -363,10 +359,10 @@ export default function AdminStaffSchedulePage(_props?: any) {
               variant="outline"
               size="sm"
               onClick={() => setIsAddStaffOpen(true)}
-              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs hover:bg-slate-800"
+              className="rounded-full h-10 px-5 text-sm font-bold gap-2 border-gray-200 text-[#1A1D20] bg-white hover:bg-gray-50 shadow-sm"
             >
-              <UserPlus className="h-3.5 w-3.5 text-emerald-400" />
-              <span>➕ Add New Staff</span>
+              <UserPlus className="h-4 w-4 text-[#B8860B]" strokeWidth={2} />
+              <span>Add New Staff</span>
             </Button>
 
             <Button
@@ -374,10 +370,10 @@ export default function AdminStaffSchedulePage(_props?: any) {
               size="sm"
               onClick={fetchScheduleData}
               disabled={loading}
-              className="rounded-xl border-slate-700 text-slate-200 p-2 text-xs hover:bg-slate-800"
+              className="rounded-full h-10 w-10 p-0 border-gray-200 text-[#1A1D20] bg-white hover:bg-gray-50 shadow-sm flex items-center justify-center"
               title="Refresh Roster"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={2} />
             </Button>
           </div>
         </div>
@@ -469,34 +465,67 @@ export default function AdminStaffSchedulePage(_props?: any) {
 
       {/* Floating Notice Toast */}
       {notice && (
-        <div className="p-3.5 rounded-2xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-between shadow-lg shadow-emerald-600/20 animate-in fade-in duration-300">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4" />
+        <div className="p-4 rounded-2xl bg-[#FDF8E7] border border-[#D4AF37] text-[#1A1D20] text-sm font-bold flex items-center justify-between shadow-lg">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="h-5 w-5 text-[#B8860B]" />
             <span>{notice}</span>
           </div>
           <button onClick={() => setNotice(null)}>
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5 text-gray-500 hover:text-gray-800" />
           </button>
         </div>
       )}
 
+      {/* AI Staff Scheduling Assistant Banner */}
+      {!hideHeader && (
+        <Card className="border border-[#E5E2DC] bg-[#FDFBF7] shadow-sm rounded-3xl relative overflow-hidden">
+          <CardContent className="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-start md:items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-[#FDF8E7] text-[#D4AF37] flex items-center justify-center shrink-0">
+                <Sparkles className="h-5 w-5" strokeWidth={1.5} />
+              </div>
+              <div>
+                <div className="flex items-center gap-3 mb-1">
+                  <h3 className="text-[13px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                    AI STAFF SCHEDULING ASSISTANT
+                  </h3>
+                  <Badge variant="outline" className="text-[10px] font-bold border-[#A5D8A9] bg-[#E6F4EA] text-[#137333] px-2 py-0.5 rounded-full">
+                    <CheckCircle2 className="h-3 w-3 mr-1" /> AI Optimization Active
+                  </Badge>
+                </div>
+                <p className="text-[14px] text-gray-500 font-medium">
+                  Optimizes staffing based on occupancy, forecasts, and historical patterns.
+                </p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => handleAutoAssign()}
+              disabled={autoAssigning || loading}
+              className="shrink-0 text-sm font-bold bg-[#B8860B] hover:bg-[#996515] text-white rounded-full shadow-sm gap-2 h-10 px-6"
+            >
+              Generate Optimized Schedule <ChevronRight className="h-4 w-4" strokeWidth={2} />
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Main Two-Column Layout (Matching Image 5) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
         
         {/* Left Column: Weekly Roster Matrix Grid (8 cols on XL) */}
         <div className="xl:col-span-8 space-y-4">
-          
-          {/* Department Filter Pills */}
+              {/* Department Filter Pills */}
           <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1">
-            <div className="flex items-center gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
+            <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-gray-100 shadow-sm">
               {['ALL', 'FRONT_DESK', 'HOUSEKEEPING', 'RESTAURANT', 'MAINTENANCE', 'SPA'].map((dept) => (
                 <button
                   key={dept}
                   onClick={() => setDeptFilter(dept)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-4 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all ${
                     deptFilter === dept
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                      ? 'bg-[#B8860B] text-white shadow-sm'
+                      : 'text-gray-500 hover:text-[#1A1D20] hover:bg-gray-50'
                   }`}
                 >
                   {dept.replace('_', ' ')}
@@ -504,52 +533,52 @@ export default function AdminStaffSchedulePage(_props?: any) {
               ))}
             </div>
 
-            <span className="text-xs text-slate-400 font-medium whitespace-nowrap shrink-0">
+            <span className="text-[12px] text-[#1A1D20] font-bold whitespace-nowrap shrink-0 pr-2">
               {filteredStaff.length} Staff Members
             </span>
           </div>
 
           {/* Roster Table Card */}
-          <Card className="border-slate-800 bg-slate-900/90 shadow-xl overflow-hidden">
+          <Card className="border-gray-200 bg-white shadow-sm overflow-hidden rounded-3xl">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 {/* Header Row: Staff Column + 7 Dates */}
                 <thead>
-                  <tr className="bg-slate-950/80 border-b border-slate-800 text-[11px] text-slate-400 font-semibold">
-                    <th className="py-3.5 px-4 min-w-[170px] sticky left-0 z-10 bg-slate-950/90 backdrop-blur-md">
+                  <tr className="bg-[#FDFBF7] border-b border-gray-100 text-[12px] text-[#1A1D20] font-bold">
+                    <th className="py-4 px-6 min-w-[200px] sticky left-0 z-10 bg-[#FDFBF7] backdrop-blur-md">
                       Staff Member
                     </th>
                     {dates.map((d) => (
-                      <th key={d.date} className="py-3.5 px-3 min-w-[115px] text-center font-medium border-l border-slate-800/60">
-                        <div className="font-bold text-white text-xs">{d.dayOfWeek}</div>
-                        <div className="text-[10px] text-slate-400">{d.label.split(', ')[1]}</div>
+                      <th key={d.date} className="py-4 px-3 min-w-[125px] text-center font-bold border-l border-gray-100">
+                        <div className="text-[13px] text-[#1A1D20]">{d.dayOfWeek}</div>
+                        {/* Optionally show date below if needed: <div className="text-[10px] text-gray-400">{d.label.split(', ')[1]}</div> */}
                       </th>
                     ))}
                   </tr>
                 </thead>
 
                 {/* Staff Matrix Rows */}
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-gray-100">
                   {filteredStaff.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-slate-500 text-xs">
-                        No staff members found in this department. Click "➕ Add New Staff" to register one.
+                      <td colSpan={8} className="p-8 text-center text-gray-500 text-sm font-medium">
+                        No staff members found in this department. Click "Add New Staff" to register one.
                       </td>
                     </tr>
                   ) : (
                     filteredStaff.map((staff) => (
-                      <tr key={staff.id} className="hover:bg-slate-850/40 transition-colors group">
+                      <tr key={staff.id} className="hover:bg-[#FDFBF7] transition-colors group">
                         
                         {/* Staff Profile Cell */}
-                        <td className="py-3 px-4 sticky left-0 z-10 bg-slate-900/95 backdrop-blur-md border-r border-slate-800/40">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white font-bold text-[11px] shrink-0 shadow-sm shadow-emerald-500/20">
+                        <td className="py-3 px-6 sticky left-0 z-10 bg-white group-hover:bg-[#FDFBF7] border-r border-gray-100 transition-colors">
+                          <div className="flex items-center gap-3.5">
+                            <div className="w-9 h-9 rounded-full bg-[#E6F4EA] flex items-center justify-center text-[#137333] font-bold text-[12px] shrink-0">
                               {getInitials(staff.name)}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-bold text-white text-xs truncate">{staff.name}</p>
-                              <span className={`inline-block px-1.5 py-0.2 text-[9px] font-semibold uppercase rounded border ${getDeptBadgeColor(staff.department)}`}>
-                                {staff.department.replace('_', ' ')}
+                              <p className="font-bold text-[#1A1D20] text-[13px] truncate">{staff.name}</p>
+                              <span className="block mt-0.5 text-[10px] font-bold uppercase text-gray-400 tracking-wider">
+                                {staff.role || staff.department.replace('_', ' ')}
                               </span>
                             </div>
                           </div>
@@ -563,37 +592,37 @@ export default function AdminStaffSchedulePage(_props?: any) {
                           const isNight = shift?.shiftType === 'NIGHT';
 
                           return (
-                            <td key={d.date} className="p-2 border-l border-slate-800/40 text-center">
+                            <td key={d.date} className="p-2 border-l border-gray-100 text-center">
                               <button
                                 onClick={() => setEditingCell({ staff, dateItem: d, currentShift: shift })}
-                                className={`w-full py-2 px-1.5 rounded-xl text-[10px] font-bold transition-all transform hover:scale-[1.03] active:scale-[0.98] ${
+                                className={`w-full py-2.5 px-2 rounded-xl text-[11px] font-bold transition-all transform hover:scale-[1.02] active:scale-[0.98] ${
                                   isMorning
-                                    ? 'bg-blue-500/20 border border-blue-500/40 text-blue-300 hover:bg-blue-500/30'
+                                    ? 'bg-[#EAF3FA] border border-[#D1E4F5] text-[#1A5B9B] hover:bg-[#DDEEF9]'
                                     : isAfternoon
-                                    ? 'bg-purple-500/20 border border-purple-500/40 text-purple-300 hover:bg-purple-500/30'
+                                    ? 'bg-[#F3EAF8] border border-[#EAD1F5] text-[#692095] hover:bg-[#ECDDF5]'
                                     : isNight
-                                    ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
-                                    : 'bg-slate-800/30 border border-transparent text-slate-500 hover:bg-slate-800/60 hover:text-slate-300 hover:border-slate-700'
+                                    ? 'bg-[#FDF8E7] border border-[#F2EFE9] text-[#996515] hover:bg-[#F9F0D4]'
+                                    : 'bg-[#F3F4F6] border border-transparent text-gray-400 hover:bg-[#E5E7EB] hover:text-gray-500'
                                 }`}
                                 title="Click to edit shift"
                               >
                                 {isMorning ? (
-                                  <div>
+                                  <div className="space-y-0.5">
                                     <div>Morning</div>
-                                    <div className="text-[9px] opacity-75 font-normal">7am - 3pm</div>
+                                    <div className="text-[10px] font-medium opacity-80">7am - 3pm</div>
                                   </div>
                                 ) : isAfternoon ? (
-                                  <div>
+                                  <div className="space-y-0.5">
                                     <div>Afternoon</div>
-                                    <div className="text-[9px] opacity-75 font-normal">3pm - 11pm</div>
+                                    <div className="text-[10px] font-medium opacity-80">3pm - 11pm</div>
                                   </div>
                                 ) : isNight ? (
-                                  <div>
+                                  <div className="space-y-0.5">
                                     <div>Night</div>
-                                    <div className="text-[9px] opacity-75 font-normal">11pm - 7am</div>
+                                    <div className="text-[10px] font-medium opacity-80">11pm - 7am</div>
                                   </div>
                                 ) : (
-                                  <span className="text-slate-500">— Off</span>
+                                  <span className="text-gray-400">— Off</span>
                                 )}
                               </button>
                             </td>
@@ -608,119 +637,120 @@ export default function AdminStaffSchedulePage(_props?: any) {
           </Card>
 
           {/* Shift Color Legend */}
-          <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pt-1 px-1">
-            <span className="font-semibold text-slate-300">Shift Legend:</span>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-400" />
+          <div className="flex flex-wrap items-center gap-5 text-[11px] text-gray-500 pt-2 px-2 font-medium">
+            <span className="font-bold text-[#1A1D20]">Shift Legend:</span>
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#1A5B9B]" />
               <span>Morning (07:00 - 15:00)</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-purple-400" />
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#692095]" />
               <span>Afternoon (15:00 - 23:00)</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#996515]" />
               <span>Night (23:00 - 07:00)</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-600" />
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-gray-400" />
               <span>Day Off</span>
             </div>
-            <span className="text-[10px] text-slate-500 ml-auto">
+            <span className="text-[11px] text-[#D4AF37] ml-auto font-bold flex items-center gap-1.5">
               💡 Click any cell to reassign shift or mark day off
             </span>
           </div>
         </div>
 
+
         {/* Right Column: AI Insights & Tomorrow's Coverage Health (4 cols on XL) */}
         <div className="xl:col-span-4 space-y-4">
           
           {/* Card 1: Operations Briefing — Tomorrow */}
-          <Card className={`border shadow-xl backdrop-blur-sm overflow-hidden ${
+          <Card className={`border shadow-sm overflow-hidden rounded-3xl ${
             nextDayHealth?.isUnderstaffed 
-              ? 'border-amber-500/40 bg-amber-500/5' 
-              : 'border-emerald-500/30 bg-emerald-500/5'
+              ? 'border-[#FAD2CF] bg-white' 
+              : 'border-gray-200 bg-white'
           }`}>
-            <CardHeader className="p-4 border-b border-slate-800/60 pb-3">
+            <CardHeader className="p-5 border-b border-gray-100 pb-4">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <CalendarDays className="h-3.5 w-3.5 text-emerald-400" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
+                  <CalendarDays className="h-4 w-4 text-[#D4AF37]" strokeWidth={2.5} />
                   Front Office Briefing
                 </span>
                 {nextDayHealth?.isUnderstaffed ? (
-                  <Badge variant="warning" className="text-[10px] uppercase font-bold gap-1">
+                  <Badge variant="outline" className="text-[10px] uppercase font-bold gap-1 border-[#FAD2CF] bg-[#FCE8E6] text-[#C5221F] px-2.5 py-0.5 rounded-full">
                     <AlertTriangle className="h-3 w-3" /> Shift Deficit
                   </Badge>
                 ) : (
-                  <Badge variant="success" className="text-[10px] uppercase font-bold gap-1">
+                  <Badge variant="outline" className="text-[10px] uppercase font-bold gap-1 border-[#A5D8A9] bg-[#E6F4EA] text-[#137333] px-2.5 py-0.5 rounded-full">
                     <CheckCircle2 className="h-3 w-3" /> Balanced
                   </Badge>
                 )}
               </div>
-              <CardTitle className="text-sm font-bold text-white mt-1">
+              <CardTitle className="text-[15px] font-bold text-[#1A1D20] mt-2">
                 Tomorrow's Operations ({nextDayHealth?.dayOfWeek}, {nextDayHealth?.date})
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 space-y-3">
-              <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-2">
+            <CardContent className="p-5 space-y-4">
+              <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 text-[13px] space-y-3 shadow-sm">
                 <div>
-                  <div className="flex items-center justify-between text-slate-400">
-                    <span className="font-semibold text-white">Expected Check-Ins ({nextDayHealth?.expectedCheckIns || 0})</span>
-                    <span className="font-mono text-cyan-400 font-bold">{nextDayHealth?.peakArrivalWindow || '14:00 - 18:00'}</span>
+                  <div className="flex items-center justify-between text-gray-500 mb-1">
+                    <span className="font-bold text-[#1A1D20]">Expected Check-Ins ({nextDayHealth?.expectedCheckIns || 0})</span>
+                    <span className="font-medium text-[#D4AF37]">{nextDayHealth?.peakArrivalWindow || '14:00 - 18:00'}</span>
                   </div>
                   {nextDayHealth?.checkInGuestList && nextDayHealth.checkInGuestList.length > 0 ? (
-                    <div className="mt-1 text-[11px] text-slate-300 space-y-0.5">
+                    <div className="text-[11px] font-bold text-gray-500 space-y-1 mt-1.5">
                       {nextDayHealth.checkInGuestList.map((g, idx) => (
-                        <div key={idx} className="flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        <div key={idx} className="flex items-center gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#137333]" />
                           <span>{g}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[11px] text-slate-400 mt-0.5">No new arrivals scheduled</p>
+                    <p className="text-[11px] font-medium text-gray-400 mt-1">No new arrivals scheduled</p>
                   )}
                 </div>
 
-                <div className="border-t border-slate-800/80 pt-2">
-                  <div className="flex items-center justify-between text-slate-400">
-                    <span className="font-semibold text-white">Turnover Departures ({nextDayHealth?.expectedCheckOuts || 0})</span>
-                    <span className="text-[10px] text-slate-400 font-mono">By 11:00 AM</span>
+                <div className="border-t border-gray-200 pt-3">
+                  <div className="flex items-center justify-between text-gray-500 mb-1">
+                    <span className="font-bold text-[#1A1D20]">Turnover Departures ({nextDayHealth?.expectedCheckOuts || 0})</span>
+                    <span className="text-[11px] text-gray-400 font-medium">By 11:00 AM</span>
                   </div>
                   {nextDayHealth?.checkOutGuestList && nextDayHealth.checkOutGuestList.length > 0 ? (
-                    <div className="mt-1 text-[11px] text-slate-300 space-y-0.5">
+                    <div className="text-[11px] font-bold text-gray-500 space-y-1 mt-1.5">
                       {nextDayHealth.checkOutGuestList.map((g, idx) => (
-                        <div key={idx} className="flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                        <div key={idx} className="flex items-center gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#1A5B9B]" />
                           <span>{g}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[11px] text-slate-400 mt-0.5">No checkouts scheduled</p>
+                    <p className="text-[11px] font-medium text-gray-400 mt-1">No checkouts scheduled</p>
                   )}
                 </div>
               </div>
 
               {nextDayHealth?.isUnderstaffed ? (
-                <div className="space-y-2.5">
-                  <p className="text-xs text-amber-300 leading-snug">
+                <div className="space-y-3">
+                  <p className="text-[12px] font-semibold text-[#C5221F] leading-snug">
                     {nextDayHealth.summaryAlert}
                   </p>
                   <Button
                     size="sm"
                     onClick={() => handleAutoAssign(nextDayHealth.date)}
                     disabled={autoAssigning}
-                    className="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs rounded-xl gap-2 h-9 shadow-md shadow-amber-600/20"
+                    className="w-full bg-[#C5221F] hover:bg-[#A50E0E] text-white font-bold text-[13px] rounded-full gap-2 h-10 shadow-sm transition-all"
                   >
-                    <Zap className="h-3.5 w-3.5" />
+                    <Zap className="h-4 w-4" strokeWidth={2} />
                     <span>Auto-Assign Tomorrow's Shift</span>
                   </Button>
                 </div>
               ) : (
-                <div className="flex items-start gap-2.5 text-xs text-emerald-400 bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-                  <span>
+                <div className="flex items-start gap-3 text-[12px] font-bold text-[#137333] bg-[#E6F4EA] p-4 rounded-2xl border border-[#A5D8A9] shadow-sm">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-[#137333]" strokeWidth={2.5} />
+                  <span className="leading-relaxed">
                     Front Desk, Housekeeping, Restaurant, and Maintenance shifts are fully staffed for tomorrow's guest turnover schedule.
                   </span>
                 </div>
@@ -729,37 +759,37 @@ export default function AdminStaffSchedulePage(_props?: any) {
           </Card>
 
           {/* Card 2: Labor Cost & Efficiency Predictor */}
-          <Card className="border-slate-800 bg-slate-900/90 shadow-xl">
-            <CardHeader className="p-4 border-b border-slate-800 pb-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+          <Card className="border-gray-200 bg-white shadow-sm rounded-3xl">
+            <CardHeader className="p-5 border-b border-gray-100 pb-4">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-[#D4AF37]" strokeWidth={2.5} />
                 Labor Cost Predictor
               </span>
-              <CardTitle className="text-sm font-bold text-white mt-0.5">
+              <CardTitle className="text-[15px] font-bold text-[#1A1D20] mt-2">
                 Efficiency &amp; Overtime Health
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 space-y-3">
+            <CardContent className="p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-2xl font-bold text-white font-display">
+                  <div className="text-4xl font-bold text-[#1A1D20] font-display">
                     {nextDayHealth?.laborEfficiencyScore || 92}%
                   </div>
-                  <p className="text-[11px] text-slate-400">Projected Labor Efficiency</p>
+                  <p className="text-[12px] font-semibold text-gray-400 mt-1">Projected Labor Efficiency</p>
                 </div>
-                <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px]">
+                <Badge variant="outline" className="bg-[#E6F4EA] text-[#137333] border-[#A5D8A9] text-[11px] font-bold px-3 py-1 rounded-full">
                   Target Met
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-1 text-xs">
-                <div className="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60">
-                  <span className="text-[10px] text-slate-400 block">Overtime Risk</span>
-                  <span className="font-bold text-emerald-400">Low (&lt; 2%)</span>
+              <div className="grid grid-cols-2 gap-3 pt-2 text-[12px]">
+                <div className="p-3.5 rounded-2xl bg-[#FDFBF7] border border-gray-100 shadow-sm">
+                  <span className="text-[11px] font-bold uppercase text-gray-400 block mb-1">Overtime Risk</span>
+                  <span className="font-bold text-[#137333] text-[13px]">Low (&lt; 2%)</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60">
-                  <span className="text-[10px] text-slate-400 block">Active Roster</span>
-                  <span className="font-bold text-white">{staffMembers.length} Staff</span>
+                <div className="p-3.5 rounded-2xl bg-[#FDFBF7] border border-gray-100 shadow-sm">
+                  <span className="text-[11px] font-bold uppercase text-gray-400 block mb-1">Active Roster</span>
+                  <span className="font-bold text-[#1A1D20] text-[13px]">{staffMembers.length} Staff</span>
                 </div>
               </div>
             </CardContent>
@@ -767,38 +797,38 @@ export default function AdminStaffSchedulePage(_props?: any) {
         </div>
       </div>
 
-      {/* Modal 1: ➕ Add New Staff Member */}
+      {/* Modal 1: Add New Staff Member */}
       {isAddStaffOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2 font-display">
-                <UserPlus className="h-5 w-5 text-emerald-400" />
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <h3 className="text-[16px] font-bold text-[#1A1D20] flex items-center gap-2 font-display">
+                <UserPlus className="h-5 w-5 text-[#D4AF37]" strokeWidth={2.5} />
                 <span>Register New Resort Staff</span>
               </h3>
-              <button onClick={() => setIsAddStaffOpen(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setIsAddStaffOpen(false)} className="text-gray-400 hover:text-[#1A1D20]">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleAddStaff} className="space-y-4 text-xs">
+            <form onSubmit={handleAddStaff} className="space-y-4 text-[13px]">
               <div>
-                <label className="text-slate-400 font-semibold uppercase">Full Name *</label>
+                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Full Name *</label>
                 <Input
                   required
                   placeholder="e.g. Liam Patel"
                   value={newStaffName}
                   onChange={(e) => setNewStaffName(e.target.value)}
-                  className="mt-1 bg-slate-800 border-slate-700 text-white"
+                  className="bg-[#FDFBF7] border-gray-200 text-[#1A1D20] rounded-xl h-10"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold uppercase">Department *</label>
+                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Department *</label>
                 <select
                   value={newStaffDept}
                   onChange={(e) => setNewStaffDept(e.target.value)}
-                  className="mt-1 w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white"
+                  className="w-full bg-[#FDFBF7] border border-gray-200 rounded-xl h-10 px-3 text-[#1A1D20] outline-none focus:ring-2 focus:ring-[#D4AF37]"
                 >
                   <option value="FRONT_DESK">FRONT DESK</option>
                   <option value="HOUSEKEEPING">HOUSEKEEPING</option>
@@ -809,51 +839,50 @@ export default function AdminStaffSchedulePage(_props?: any) {
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold uppercase">Role / Job Title</label>
+                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Role / Job Title</label>
                 <Input
                   placeholder="e.g. Concierge Associate"
                   value={newStaffRole}
                   onChange={(e) => setNewStaffRole(e.target.value)}
-                  className="mt-1 bg-slate-800 border-slate-700 text-white"
+                  className="bg-[#FDFBF7] border-gray-200 text-[#1A1D20] rounded-xl h-10"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-slate-400 font-semibold uppercase">Email</label>
+                  <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Email</label>
                   <Input
                     type="email"
                     placeholder="staff@resort.com"
                     value={newStaffEmail}
                     onChange={(e) => setNewStaffEmail(e.target.value)}
-                    className="mt-1 bg-slate-800 border-slate-700 text-white"
+                    className="bg-[#FDFBF7] border-gray-200 text-[#1A1D20] rounded-xl h-10"
                   />
                 </div>
                 <div>
-                  <label className="text-slate-400 font-semibold uppercase">Phone</label>
+                  <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Phone</label>
                   <Input
                     placeholder="+91-98765-..."
                     value={newStaffPhone}
                     onChange={(e) => setNewStaffPhone(e.target.value)}
-                    className="mt-1 bg-slate-800 border-slate-700 text-white"
+                    className="bg-[#FDFBF7] border-gray-200 text-[#1A1D20] rounded-xl h-10"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex items-center justify-end gap-3 pt-4">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsAddStaffOpen(false)}
-                  className="rounded-xl border-slate-700 text-slate-300"
+                  className="rounded-full px-6 border-gray-200 text-gray-600 font-bold hover:bg-gray-50"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  variant="gradient"
                   disabled={savingStaff}
-                  className="rounded-xl font-bold gap-1.5"
+                  className="rounded-full px-6 font-bold bg-[#B8860B] hover:bg-[#996515] text-white shadow-sm gap-1.5"
                 >
                   {savingStaff ? 'Adding...' : 'Add to Roster'}
                 </Button>
@@ -865,74 +894,74 @@ export default function AdminStaffSchedulePage(_props?: any) {
 
       {/* Modal 2: Interactive Cell Shift Assignment Popover */}
       {editingCell && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>
-                <h3 className="text-sm font-bold text-white">Assign Shift</h3>
-                <p className="text-[11px] text-slate-400">
+                <h3 className="text-[15px] font-bold text-[#1A1D20]">Assign Shift</h3>
+                <p className="text-[12px] font-medium text-gray-500 mt-0.5">
                   {editingCell.staff.name} • {editingCell.dateItem.label}
                 </p>
               </div>
-              <button onClick={() => setEditingCell(null)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setEditingCell(null)} className="text-gray-400 hover:text-[#1A1D20]">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="space-y-2 text-xs">
+            <div className="space-y-2 text-[13px]">
               <button
                 onClick={() => handleUpdateCellShift('MORNING')}
                 disabled={savingCell}
-                className="w-full p-3 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-blue-300 hover:bg-blue-500/20 text-left flex items-center justify-between transition-all"
+                className="w-full p-3.5 rounded-2xl bg-[#EAF3FA] border border-[#D1E4F5] text-[#1A5B9B] hover:bg-[#DDEEF9] text-left flex items-center justify-between transition-all"
               >
                 <div>
-                  <div className="font-bold">🟦 Morning Shift</div>
-                  <div className="text-[10px] text-slate-400">07:00 - 15:00 (8 Hours)</div>
+                  <div className="font-bold text-[14px]">🟦 Morning Shift</div>
+                  <div className="text-[11px] font-medium opacity-80 mt-0.5">07:00 - 15:00 (8 Hours)</div>
                 </div>
                 {editingCell.currentShift?.shiftType === 'MORNING' && (
-                  <Check className="h-4 w-4 text-blue-400" />
+                  <Check className="h-5 w-5 text-[#1A5B9B]" strokeWidth={2.5} />
                 )}
               </button>
 
               <button
                 onClick={() => handleUpdateCellShift('AFTERNOON')}
                 disabled={savingCell}
-                className="w-full p-3 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-purple-300 hover:bg-purple-500/20 text-left flex items-center justify-between transition-all"
+                className="w-full p-3.5 rounded-2xl bg-[#F3EAF8] border border-[#EAD1F5] text-[#692095] hover:bg-[#ECDDF5] text-left flex items-center justify-between transition-all"
               >
                 <div>
-                  <div className="font-bold">🟪 Afternoon Shift</div>
-                  <div className="text-[10px] text-slate-400">15:00 - 23:00 (8 Hours)</div>
+                  <div className="font-bold text-[14px]">🟪 Afternoon Shift</div>
+                  <div className="text-[11px] font-medium opacity-80 mt-0.5">15:00 - 23:00 (8 Hours)</div>
                 </div>
                 {editingCell.currentShift?.shiftType === 'AFTERNOON' && (
-                  <Check className="h-4 w-4 text-purple-400" />
+                  <Check className="h-5 w-5 text-[#692095]" strokeWidth={2.5} />
                 )}
               </button>
 
               <button
                 onClick={() => handleUpdateCellShift('NIGHT')}
                 disabled={savingCell}
-                className="w-full p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 text-left flex items-center justify-between transition-all"
+                className="w-full p-3.5 rounded-2xl bg-[#FDF8E7] border border-[#F2EFE9] text-[#996515] hover:bg-[#F9F0D4] text-left flex items-center justify-between transition-all"
               >
                 <div>
-                  <div className="font-bold">🟨 Night Shift</div>
-                  <div className="text-[10px] text-slate-400">23:00 - 07:00 (8 Hours)</div>
+                  <div className="font-bold text-[14px]">🟨 Night Shift</div>
+                  <div className="text-[11px] font-medium opacity-80 mt-0.5">23:00 - 07:00 (8 Hours)</div>
                 </div>
                 {editingCell.currentShift?.shiftType === 'NIGHT' && (
-                  <Check className="h-4 w-4 text-amber-400" />
+                  <Check className="h-5 w-5 text-[#996515]" strokeWidth={2.5} />
                 )}
               </button>
 
               <button
                 onClick={() => handleUpdateCellShift('OFF')}
                 disabled={savingCell}
-                className="w-full p-3 rounded-2xl bg-slate-800/40 border border-slate-700/60 text-slate-400 hover:bg-slate-800 hover:text-white text-left flex items-center justify-between transition-all"
+                className="w-full p-3.5 rounded-2xl bg-[#F3F4F6] border border-transparent text-gray-500 hover:bg-[#E5E7EB] hover:text-[#1A1D20] text-left flex items-center justify-between transition-all"
               >
                 <div>
-                  <div className="font-bold">⬜ Day Off</div>
-                  <div className="text-[10px] text-slate-500">Unscheduled / Rest Day</div>
+                  <div className="font-bold text-[14px]">⬜ Day Off</div>
+                  <div className="text-[11px] font-medium text-gray-400 mt-0.5">Unscheduled / Rest Day</div>
                 </div>
                 {!editingCell.currentShift && (
-                  <Check className="h-4 w-4 text-slate-400" />
+                  <Check className="h-5 w-5 text-gray-500" strokeWidth={2.5} />
                 )}
               </button>
             </div>
@@ -942,33 +971,33 @@ export default function AdminStaffSchedulePage(_props?: any) {
 
       {/* Configurable Staffing Rules Modal */}
       {isRulesModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-lg space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 rounded-3xl p-6 w-full max-w-lg space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2 font-display">
-                  <Info className="h-5 w-5 text-cyan-400" />
+                <h3 className="text-[16px] font-bold text-[#1A1D20] flex items-center gap-2 font-display">
+                  <Info className="h-5 w-5 text-[#D4AF37]" strokeWidth={2.5} />
                   <span>Configure Department Staffing Targets</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-[12px] font-medium text-gray-500 mt-1">
                   Set target staff headcounts per shift. AI Auto-Assign will schedule shifts to meet these requirements.
                 </p>
               </div>
-              <button onClick={() => setIsRulesModalOpen(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setIsRulesModalOpen(false)} className="text-gray-400 hover:text-[#1A1D20]">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveRules} className="space-y-3.5 text-xs text-slate-300">
+            <form onSubmit={handleSaveRules} className="space-y-4 text-[13px] text-[#1A1D20]">
               {/* Front Desk */}
-              <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                <div className="font-bold text-white flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 space-y-2 shadow-sm">
+                <div className="font-bold text-[#1A1D20] flex items-center justify-between">
                   <span>🛎️ Front Desk</span>
-                  <span className="text-[10px] text-cyan-400 font-mono">Headcount Requirements</span>
+                  <span className="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Headcount Requirements</span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="grid grid-cols-3 gap-3 text-center">
                   <div>
-                    <label className="text-[10px] text-slate-400 block mb-1">Morning (07-15)</label>
+                    <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Morning (07-15)</label>
                     <input
                       type="number"
                       min="1"
@@ -978,12 +1007,12 @@ export default function AdminStaffSchedulePage(_props?: any) {
                         ...configurableRules,
                         frontDesk: { ...configurableRules.frontDesk, morning: Number(e.target.value) }
                       })}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      className="w-full bg-white border border-gray-200 rounded-xl h-10 px-2 text-center text-[#1A1D20] font-bold outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent"
                       required
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-400 block mb-1">Afternoon (15-23)</label>
+                    <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Afternoon (15-23)</label>
                     <input
                       type="number"
                       min="1"
@@ -993,12 +1022,12 @@ export default function AdminStaffSchedulePage(_props?: any) {
                         ...configurableRules,
                         frontDesk: { ...configurableRules.frontDesk, afternoon: Number(e.target.value) }
                       })}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      className="w-full bg-white border border-gray-200 rounded-xl h-10 px-2 text-center text-[#1A1D20] font-bold outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent"
                       required
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-400 block mb-1">Night (23-07)</label>
+                    <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Night (23-07)</label>
                     <input
                       type="number"
                       min="1"
@@ -1008,7 +1037,7 @@ export default function AdminStaffSchedulePage(_props?: any) {
                         ...configurableRules,
                         frontDesk: { ...configurableRules.frontDesk, night: Number(e.target.value) }
                       })}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      className="w-full bg-white border border-gray-200 rounded-xl h-10 px-2 text-center text-[#1A1D20] font-bold outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent"
                       required
                     />
                   </div>
@@ -1016,14 +1045,14 @@ export default function AdminStaffSchedulePage(_props?: any) {
               </div>
 
               {/* Housekeeping */}
-              <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                <div className="font-bold text-white flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 space-y-2 shadow-sm">
+                <div className="font-bold text-[#1A1D20] flex items-center justify-between">
                   <span>🧹 Housekeeping</span>
-                  <span className="text-[10px] text-emerald-400 font-mono">Turnover &amp; Stayovers</span>
+                  <span className="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Turnover &amp; Stayovers</span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-center">
+                <div className="grid grid-cols-2 gap-3 text-center">
                   <div>
-                    <label className="text-[10px] text-slate-400 block mb-1">Morning Turnarounds (07-15)</label>
+                    <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Morning Turnarounds (07-15)</label>
                     <input
                       type="number"
                       min="1"
@@ -1033,12 +1062,12 @@ export default function AdminStaffSchedulePage(_props?: any) {
                         ...configurableRules,
                         housekeeping: { ...configurableRules.housekeeping, morning: Number(e.target.value) }
                       })}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      className="w-full bg-white border border-gray-200 rounded-xl h-10 px-2 text-center text-[#1A1D20] font-bold outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent"
                       required
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-400 block mb-1">Afternoon Turndown (15-23)</label>
+                    <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Afternoon Turndown (15-23)</label>
                     <input
                       type="number"
                       min="1"
@@ -1048,7 +1077,7 @@ export default function AdminStaffSchedulePage(_props?: any) {
                         ...configurableRules,
                         housekeeping: { ...configurableRules.housekeeping, afternoon: Number(e.target.value) }
                       })}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-center text-white font-bold"
+                      className="w-full bg-white border border-gray-200 rounded-xl h-10 px-2 text-center text-[#1A1D20] font-bold outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent"
                       required
                     />
                   </div>
@@ -1056,12 +1085,12 @@ export default function AdminStaffSchedulePage(_props?: any) {
               </div>
 
               {/* Restaurant & Maintenance */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                  <div className="font-bold text-white">🍳 Restaurant</div>
-                  <div className="grid grid-cols-2 gap-1.5 text-center">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 space-y-2 shadow-sm">
+                  <div className="font-bold text-[#1A1D20]">🍳 Restaurant</div>
+                  <div className="grid grid-cols-2 gap-2 text-center">
                     <div>
-                      <label className="text-[9px] text-slate-400 block mb-1">Morning</label>
+                      <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Morning</label>
                       <input
                         type="number"
                         min="1"
@@ -1071,12 +1100,12 @@ export default function AdminStaffSchedulePage(_props?: any) {
                           ...configurableRules,
                           restaurant: { ...configurableRules.restaurant, morning: Number(e.target.value) }
                         })}
-                        className="w-full bg-slate-800 border border-slate-700 rounded-xl p-1.5 text-center text-white font-bold"
+                        className="w-full bg-white border border-gray-200 rounded-xl h-9 px-2 text-center text-[#1A1D20] font-bold outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent"
                         required
                       />
                     </div>
                     <div>
-                      <label className="text-[9px] text-slate-400 block mb-1">Evening</label>
+                      <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Evening</label>
                       <input
                         type="number"
                         min="1"
@@ -1086,17 +1115,17 @@ export default function AdminStaffSchedulePage(_props?: any) {
                           ...configurableRules,
                           restaurant: { ...configurableRules.restaurant, afternoon: Number(e.target.value) }
                         })}
-                        className="w-full bg-slate-800 border border-slate-700 rounded-xl p-1.5 text-center text-white font-bold"
+                        className="w-full bg-white border border-gray-200 rounded-xl h-9 px-2 text-center text-[#1A1D20] font-bold outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent"
                         required
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                  <div className="font-bold text-white">🔧 Maintenance</div>
+                <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 space-y-2 shadow-sm">
+                  <div className="font-bold text-[#1A1D20]">🔧 Maintenance</div>
                   <div className="text-center">
-                    <label className="text-[9px] text-slate-400 block mb-1">Morning Inspection (07-15)</label>
+                    <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Morning Inspection (07-15)</label>
                     <input
                       type="number"
                       min="1"
@@ -1106,29 +1135,26 @@ export default function AdminStaffSchedulePage(_props?: any) {
                         ...configurableRules,
                         maintenance: { ...configurableRules.maintenance, morning: Number(e.target.value) }
                       })}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-1.5 text-center text-white font-bold"
+                      className="w-full bg-white border border-gray-200 rounded-xl h-9 px-2 text-center text-[#1A1D20] font-bold outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent"
                       required
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">
+              <div className="pt-4 flex justify-end gap-3 border-t border-gray-100">
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => setIsRulesModalOpen(false)}
-                  className="rounded-xl text-xs"
+                  className="rounded-full px-6 border-gray-200 text-gray-600 font-bold hover:bg-gray-50"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  variant="gradient"
-                  size="sm"
                   disabled={savingRules}
-                  className="rounded-xl text-xs font-bold px-4"
+                  className="rounded-full px-6 font-bold bg-[#B8860B] hover:bg-[#996515] text-white shadow-sm"
                 >
                   {savingRules ? 'Saving...' : 'Save & Apply Rules'}
                 </Button>

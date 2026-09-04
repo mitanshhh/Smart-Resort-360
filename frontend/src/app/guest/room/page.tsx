@@ -17,7 +17,11 @@ import {
   Bath,
   Wind,
   Bed,
-  Waves
+  Waves,
+  Monitor,
+  Zap,
+  Archive,
+  Lock
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -43,7 +47,7 @@ export default function GuestRoomPage() {
   }, [roomParam]);
 
   const copyWifi = () => {
-    if (stayInfo?.resort?.wifiPassword) {
+    if (stayInfo?.resort.wifiPassword) {
       navigator.clipboard.writeText(stayInfo.resort.wifiPassword);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -52,13 +56,16 @@ export default function GuestRoomPage() {
 
   const getAmenityIcon = (name: string) => {
     const n = name.toLowerCase();
-    if (n.includes('tv')) return <Tv className="h-3.5 w-3.5" />;
-    if (n.includes('nespresso') || n.includes('coffee')) return <Coffee className="h-3.5 w-3.5" />;
-    if (n.includes('tub') || n.includes('bath')) return <Bath className="h-3.5 w-3.5" />;
-    if (n.includes('ac') || n.includes('air') || n.includes('climate')) return <Wind className="h-3.5 w-3.5" />;
-    if (n.includes('bed')) return <Bed className="h-3.5 w-3.5" />;
-    if (n.includes('ocean') || n.includes('sea') || n.includes('pool')) return <Waves className="h-3.5 w-3.5" />;
-    return <Sparkles className="h-3.5 w-3.5" />;
+    if (n.includes('wifi')) return <Wifi className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
+    if (n.includes('tv') || n.includes('monitor')) return <Monitor className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
+    if (n.includes('ac') || n.includes('air') || n.includes('climate')) return <Zap className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
+    if (n.includes('minibar') || n.includes('bar')) return <Archive className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
+    if (n.includes('safe') || n.includes('lock')) return <Lock className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
+    if (n.includes('nespresso') || n.includes('coffee')) return <Coffee className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
+    if (n.includes('tub') || n.includes('bath')) return <Bath className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
+    if (n.includes('bed')) return <Bed className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
+    if (n.includes('ocean') || n.includes('sea') || n.includes('pool')) return <Waves className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
+    return <Sparkles className="h-6 w-6 text-[#2A2E33]" strokeWidth={1.5} />;
   };
 
   return (
@@ -89,13 +96,13 @@ export default function GuestRoomPage() {
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/90 text-[#111111] text-[10px] font-bold uppercase tracking-wider mb-2 shadow-sm">
                 <Key className="h-3 w-3" strokeWidth={2.5} />
-                Room {stayInfo?.room?.number || '101'}
+                Room {stayInfo?.room.number || '101'}
               </div>
               <h2 className="text-2xl font-bold font-display text-white tracking-wide">
-                {stayInfo?.room?.type || 'Deluxe Room'}
+                {stayInfo?.room.type || 'Deluxe Room'}
               </h2>
               <p className="text-xs text-white/80 mt-1 font-medium tracking-wide">
-                Floor {stayInfo?.room?.floor || '1'} &bull; Capacity {stayInfo?.room?.capacity || '2'} Guests
+                Floor {stayInfo?.room.floor || '1'} &bull; Capacity {stayInfo?.room.capacity || '2'} Guests
               </p>
             </div>
             <span className="px-2.5 py-1 bg-white/20 backdrop-blur-md border border-white/20 text-white text-[10px] font-bold uppercase tracking-widest rounded-lg">
@@ -104,19 +111,23 @@ export default function GuestRoomPage() {
           </div>
         </div>
 
-        <div className="p-6">
-          <h3 className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">
-            Included In-Room Amenities
+        <div className="p-6 pb-8">
+          <h3 className="text-base font-semibold text-[#1A1D20] mb-4">
+            In-Room Amenities
           </h3>
-          <div className="flex flex-wrap gap-2">
-            {(stayInfo?.room?.amenities?.length ? stayInfo.room.amenities : ['KING_BED', 'SMART_TV', 'NESPRESSO', 'SOAKING_TUB', 'OCEAN_VIEW', 'CLIMATE_CONTROL']).map((a, i) => (
-              <span
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
+            {(stayInfo?.room?.amenities?.length ? stayInfo.room.amenities : ['WIFI', 'TV', 'AC', 'MINIBAR', 'SAFE']).map((a, i) => (
+              <div
                 key={i}
-                className="px-3 py-2 rounded-full bg-[#F2EFE9] text-gray-900 text-xs font-bold capitalize flex items-center gap-1.5 shadow-sm border border-transparent hover:border-primary/20 transition-colors"
+                className="flex flex-col items-center justify-center aspect-[1/1.05] rounded-2xl bg-[#FBFBF9] border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
               >
-                <span className="text-primary">{getAmenityIcon(typeof a === 'string' ? a : String(a))}</span>
-                {typeof a === 'string' ? a.replace(/_/g, ' ') : String(a)}
-              </span>
+                <div className="mb-2">
+                  {getAmenityIcon(a)}
+                </div>
+                <span className="text-[11px] font-medium text-[#1A1D20] capitalize tracking-wide text-center">
+                  {a.replace(/_/g, ' ')}
+                </span>
+              </div>
             ))}
           </div>
         </div>
@@ -134,7 +145,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Network SSID</p>
               <p className="font-bold text-gray-900 mt-0.5">
-                {stayInfo?.resort?.wifiSsid || 'Paradise_Guest'}
+                {stayInfo?.resort.wifiSsid || 'Paradise_Guest'}
               </p>
             </div>
           </div>
@@ -143,7 +154,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Password</p>
               <p className="font-mono font-bold text-primary mt-0.5">
-                {stayInfo?.resort?.wifiPassword || 'paradise2024'}
+                {stayInfo?.resort.wifiPassword || 'paradise2024'}
               </p>
             </div>
             <button
@@ -169,7 +180,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="font-bold text-gray-900 text-sm">Check-in &amp; Check-out</p>
               <p className="text-[11px] text-gray-500 mt-0.5">
-                Check-in: {stayInfo?.resort?.checkInTime || '3:00 PM'} &bull; Check-out: {stayInfo?.resort?.checkOutTime || '11:00 AM'}
+                Check-in: {stayInfo?.resort.checkInTime || '3:00 PM'} &bull; Check-out: {stayInfo?.resort.checkOutTime || '11:00 AM'}
               </p>
             </div>
           </div>
@@ -179,7 +190,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="font-bold text-gray-900 text-sm">Front Desk &amp; Concierge</p>
               <p className="text-[11px] text-gray-500 mt-0.5">
-                Dial 0 from in-room phone or call {stayInfo?.resort?.phone || '+1-800-PARADISE'}
+                Dial 0 from in-room phone or call {stayInfo?.resort.phone || '+1-800-PARADISE'}
               </p>
             </div>
           </div>

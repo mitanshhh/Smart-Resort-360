@@ -33,27 +33,31 @@ export default function GuestAndRoomOperationsHub() {
   return (
     <div className="space-y-6 font-sans">
       {/* Unified Top Navigation Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 border-b border-[#E5E1D8] pb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display flex items-center gap-2.5">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#14213D] tracking-tight font-display flex items-center gap-3">
             {activeTab === 'rooms' ? (
-              <>
-                <DoorOpen className="h-7 w-7 text-emerald-400" />
-                Room Inventory &amp; Housekeeping
-              </>
+              <div className="w-12 h-12 rounded-2xl bg-[#FDF7E8] flex items-center justify-center shrink-0 border border-[#F2EFE9]">
+                <DoorOpen className="h-6 w-6 text-[#C89B3C]" strokeWidth={2} />
+              </div>
             ) : activeTab === 'guests' ? (
-              <>
-                <Users className="h-7 w-7 text-emerald-400" />
-                Guest CRM &amp; Loyalty Profiles
-              </>
+              <div className="w-12 h-12 rounded-2xl bg-[#FDF7E8] flex items-center justify-center shrink-0 border border-[#F2EFE9]">
+                <Users className="h-6 w-6 text-[#C89B3C]" strokeWidth={2} />
+              </div>
             ) : (
-              <>
-                <CalendarDays className="h-7 w-7 text-emerald-400" />
-                Bookings &amp; Stay Operations
-              </>
+              <div className="w-12 h-12 rounded-2xl bg-[#FDF7E8] flex items-center justify-center shrink-0 border border-[#F2EFE9]">
+                <CalendarDays className="h-6 w-6 text-[#C89B3C]" strokeWidth={2} />
+              </div>
             )}
+            <span>
+              {activeTab === 'rooms' 
+                ? 'Room Inventory & Housekeeping' 
+                : activeTab === 'guests' 
+                ? 'Guest CRM & Loyalty Profiles' 
+                : 'Bookings & Stay Operations'}
+            </span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-[13px] text-[#647084] mt-2 max-w-2xl">
             {activeTab === 'rooms'
               ? 'Real-time room occupancy, cleaning states, and cryptographically masked QR access placards.'
               : activeTab === 'guests'
@@ -63,7 +67,7 @@ export default function GuestAndRoomOperationsHub() {
         </div>
 
         {/* Pill Tabs */}
-        <div className="flex items-center gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 self-start sm:self-auto overflow-x-auto">
+        <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-[#E5E1D8] shadow-sm self-start sm:self-auto overflow-x-auto shrink-0">
           {[
             { id: 'bookings', label: 'Bookings & Active Stays', icon: CalendarDays },
             { id: 'rooms', label: 'Rooms & QR Codes', icon: DoorOpen },
@@ -75,13 +79,13 @@ export default function GuestAndRoomOperationsHub() {
               <button
                 key={tab.id}
                 onClick={() => setTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-bold whitespace-nowrap transition-all ${
                   isSelected
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'bg-[#B8860B] text-white shadow-sm'
+                    : 'text-[#647084] hover:text-[#14213D] hover:bg-gray-50'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-4 w-4" strokeWidth={isSelected ? 2.5 : 2} />
                 <span>{tab.label}</span>
               </button>
             );

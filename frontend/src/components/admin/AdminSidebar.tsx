@@ -51,18 +51,23 @@ export function AdminSidebar() {
   };
 
   return (
-    <aside className="w-64 shrink-0 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 min-h-screen font-sans">
+    <aside className="w-64 shrink-0 bg-[#FDFBF7] text-[#1A1D20] flex flex-col border-r border-[#E5E2DC] min-h-screen font-sans">
       {/* Brand Header */}
-      <div className="p-6 border-b border-slate-800">
+      <div className="p-6">
         <Link href="/admin" className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white font-bold shadow-md shadow-emerald-500/20">
-            <Building2 className="h-5 w-5" />
+          <div className="w-10 h-10 flex items-center justify-center text-[#C89B3C]">
+            {/* Custom Logo SVG mimicking the reference */}
+            <svg width="32" height="32" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M20 2C10.0589 2 2 10.0589 2 20C2 29.9411 10.0589 38 20 38C29.9411 38 38 29.9411 38 20C38 10.0589 29.9411 2 20 2ZM20 4C28.8366 4 36 11.1634 36 20C36 28.8366 28.8366 36 20 36C11.1634 36 4 28.8366 4 20C4 11.1634 11.1634 4 20 4Z" fill="currentColor"/>
+              <path d="M14 14V26H26V14H14ZM16 16H24V24H16V16Z" fill="currentColor"/>
+              <path d="M20 8V12M20 28V32M8 20H12M28 20H32" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
           </div>
           <div>
-            <h1 className="font-bold text-white text-base tracking-tight font-display">
-              Smart Resort 360
+            <h1 className="font-bold text-[#1A1D20] text-sm tracking-tight font-display">
+              Grand Paradise Resort
             </h1>
-            <p className="text-[11px] text-emerald-400 font-medium">
+            <p className="text-[10px] text-gray-500 font-medium mt-0.5">
               Management Portal
             </p>
           </div>
@@ -70,13 +75,13 @@ export function AdminSidebar() {
       </div>
 
       {/* Primary Operational Hubs Navigation */}
-      <div className="px-4 pt-4 pb-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+      <div className="px-4 pt-4 pb-3">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
           Operational Hubs
         </span>
       </div>
 
-      <nav className="flex-1 px-3 space-y-2 overflow-y-auto">
+      <nav className="flex-1 space-y-1 overflow-y-auto pr-4">
         {navHubs.map((hub) => {
           const isActive = pathname === hub.href || (hub.href !== '/admin' && pathname.startsWith(hub.href));
           const Icon = hub.icon;
@@ -85,23 +90,29 @@ export function AdminSidebar() {
               key={hub.href}
               href={hub.href}
               className={cn(
-                'flex items-start gap-3 p-3 rounded-2xl transition-all group relative',
+                'flex items-center gap-3 py-3 pl-6 pr-4 transition-all group relative rounded-r-3xl',
                 isActive
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-600/20 font-semibold'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                  ? 'bg-[#F8F5EE] text-[#14213D]'
+                  : 'text-[#647084] hover:text-[#14213D] hover:bg-[#F8F5EE]/50'
               )}
             >
+              {isActive && (
+                <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#C89B3C] rounded-r-full"></div>
+              )}
               <div className={cn(
-                'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-colors',
-                isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400 group-hover:text-white'
+                'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors',
+                isActive ? 'text-[#C89B3C]' : 'text-[#647084] group-hover:text-[#C89B3C]'
               )}>
-                <Icon className="h-4 w-4" />
+                <Icon className="h-5 w-5" strokeWidth={1.5} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold leading-snug truncate">{hub.label}</p>
                 <p className={cn(
-                  'text-[10px] mt-0.5 truncate',
-                  isActive ? 'text-emerald-100' : 'text-slate-500 group-hover:text-slate-400'
+                  "text-[13px] leading-snug truncate",
+                  isActive ? "font-bold text-[#14213D]" : "font-medium"
+                )}>{hub.label}</p>
+                <p className={cn(
+                  'text-[10px] mt-0.5 truncate font-medium',
+                  isActive ? 'text-[#C89B3C]' : 'text-[#647084] group-hover:text-[#647084]'
                 )}>
                   {hub.description}
                 </p>
@@ -112,12 +123,12 @@ export function AdminSidebar() {
       </nav>
 
       {/* Footer / Logout */}
-      <div className="p-4 border-t border-slate-800">
+      <div className="p-4 mt-auto mb-4 px-6">
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 transition-colors"
+          className="w-full flex items-center gap-3 text-sm font-bold text-[#14213D] hover:text-[#C89B3C] transition-colors"
         >
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-5 w-5 text-[#C89B3C]" strokeWidth={2} />
           <span>Sign Out</span>
         </button>
       </div>

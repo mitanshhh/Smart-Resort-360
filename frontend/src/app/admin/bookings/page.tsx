@@ -24,8 +24,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent } from '@/components/ui/dialog';
-import { formatDate } from '@/lib/utils/utils';
+import { formatDate, cn } from '@/lib/utils/utils';
 import QRCode from 'qrcode';
+import * as SelectPrimitive from '@radix-ui/react-select';
+import * as PopoverPrimitive from '@radix-ui/react-popover';
+import { format as dfFormat, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isToday, startOfWeek, endOfWeek } from 'date-fns';
+import { ChevronDown, ChevronLeft, ChevronRight, Check, Calendar as CalendarIcon, BedDouble } from 'lucide-react';
 
 export default function AdminBookingsPage(_props?: any) {
   const hideHeader = false;
@@ -257,10 +261,10 @@ export default function AdminBookingsPage(_props?: any) {
       {!hideHeader ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight font-display">
+            <h1 className="text-3xl font-bold text-[#14213D] tracking-tight font-display">
               Bookings &amp; Stay Operations
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-[13px] text-[#647084] mt-1 max-w-2xl">
               Manage reservations, front desk check-ins, masked QR passes, and atomic check-out session revocations.
             </p>
           </div>
@@ -271,29 +275,28 @@ export default function AdminBookingsPage(_props?: any) {
               size="sm"
               onClick={fetchBookings}
               disabled={loading}
-              className="rounded-xl border-slate-700 text-slate-200 gap-2 text-xs"
+              className="rounded-full border-[#E5E1D8] text-[#14213D] gap-2 text-xs font-bold hover:bg-gray-50 shadow-sm"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
 
             <Button
-              variant="gradient"
               size="sm"
               onClick={() => setCreateOpen(true)}
-              className="rounded-xl text-xs gap-1.5 shadow-md shadow-emerald-500/20"
+              className="rounded-full bg-[#B8860B] hover:bg-[#996515] text-white text-xs gap-1.5 font-bold shadow-sm"
             >
               <Plus className="h-4 w-4" /> New Booking &amp; Check-In
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
-              <CalendarDays className="h-3.5 w-3.5 text-emerald-400" /> Active Reservations &amp; Stays
+            <span className="text-[13px] text-[#14213D] font-bold flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-[#C89B3C]" /> Active Reservations &amp; Stays
             </span>
-            <span className="text-[11px] text-slate-500">• {bookings.length} Total Bookings</span>
+            <span className="text-[11px] text-[#647084] font-medium">• {bookings.length} Total Bookings</span>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -302,17 +305,16 @@ export default function AdminBookingsPage(_props?: any) {
               size="sm"
               onClick={fetchBookings}
               disabled={loading}
-              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs h-8 hover:bg-slate-800"
+              className="rounded-full border-[#E5E1D8] text-[#14213D] bg-white gap-1.5 text-xs h-8 font-bold hover:bg-gray-50 shadow-sm"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
 
             <Button
-              variant="gradient"
               size="sm"
               onClick={() => setCreateOpen(true)}
-              className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
+              className="rounded-full bg-[#B8860B] hover:bg-[#996515] text-white text-xs gap-1.5 h-8 font-bold shadow-sm"
             >
               <Plus className="h-3.5 w-3.5" /> New Booking
             </Button>
@@ -321,25 +323,25 @@ export default function AdminBookingsPage(_props?: any) {
       )}
 
       {/* Bookings Table */}
-      <Card className="border-slate-800 bg-slate-900/90 shadow-lg overflow-hidden">
+      <Card className="border-[#E5E1D8] bg-white shadow-sm rounded-2xl overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-950/80 text-slate-400 uppercase font-semibold border-b border-slate-800 text-[11px]">
+            <table className="w-full text-left text-[13px] text-[#14213D]">
+              <thead className="bg-transparent text-[#8A919D] uppercase tracking-wider font-semibold border-b border-[#E5E1D8] text-[10px]">
                 <tr>
-                  <th className="p-4">Guest</th>
-                  <th className="p-4">Room</th>
-                  <th className="p-4">Dates</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4">Total Amount</th>
-                  <th className="p-4 text-right">In-Room Pass</th>
-                  <th className="p-4 text-right">Actions</th>
+                  <th className="px-6 py-4">Guest</th>
+                  <th className="px-6 py-4">Room</th>
+                  <th className="px-6 py-4">Dates</th>
+                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4">Total Amount</th>
+                  <th className="px-6 py-4 text-center">In-Room Pass</th>
+                  <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-[#E5E1D8]">
                 {bookings.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-500 text-xs">
+                    <td colSpan={7} className="p-8 text-center text-[#647084] text-sm">
                       No active bookings found. Click &quot;New Booking &amp; Check-In&quot; to reserve a room.
                     </td>
                   </tr>
@@ -354,47 +356,46 @@ export default function AdminBookingsPage(_props?: any) {
                       const roomId = b.roomId || b.room?.id;
 
                       return (
-                        <tr key={b.id} className="hover:bg-slate-850/50 transition-colors">
-                          <td className="p-4">
-                            <span className="font-bold text-white text-sm">
+                        <tr key={b.id} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-6 py-4">
+                            <span className="font-bold text-[#14213D] text-[13px]">
                               {guestDisplayName}
                             </span>
-                            <p className="text-[11px] text-emerald-400 font-mono">{guestPhone}</p>
+                            <p className="text-[12px] text-[#159A62] font-medium">{guestPhone}</p>
                           </td>
 
-                          <td className="p-4">
-                            <span className="font-semibold text-white">Room {roomNum}</span>
-                            <p className="text-[11px] text-slate-400 capitalize">{roomType.toLowerCase()}</p>
+                          <td className="px-6 py-4">
+                            <span className="font-semibold text-[#14213D] text-[13px]">Room {roomNum}</span>
+                            <p className="text-[11px] text-[#647084] capitalize">{roomType.toLowerCase()}</p>
                           </td>
 
-                          <td className="p-4">
-                            <div className="text-slate-200">
+                          <td className="px-6 py-4">
+                            <div className="text-[#14213D] font-medium text-[13px]">
                               {formatDate(b.checkIn)} &rarr; {formatDate(b.checkOut)}
                             </div>
                           </td>
 
-                          <td className="p-4">
+                          <td className="px-6 py-4">
                             <Badge
-                              variant={
+                              className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
                                 b.status === 'CHECKED_IN'
-                                  ? 'success'
+                                  ? 'bg-[#E8F7EF] text-[#16824B] hover:bg-[#E8F7EF]'
                                   : b.status === 'CONFIRMED'
-                                  ? 'info'
+                                  ? 'bg-[#EAF4FB] text-[#2875A8] hover:bg-[#EAF4FB]'
                                   : b.status === 'CHECKED_OUT'
-                                  ? 'secondary'
-                                  : 'destructive'
-                              }
-                              className="text-[10px] uppercase font-bold"
+                                  ? 'bg-gray-100 text-gray-500 hover:bg-gray-100'
+                                  : 'bg-rose-50 text-rose-600 hover:bg-rose-50'
+                              }`}
                             >
                               {b.status}
                             </Badge>
                           </td>
 
-                          <td className="p-4 font-semibold text-white font-mono">
+                          <td className="px-6 py-4 font-semibold text-[#14213D] font-mono text-[13px]">
                             ₹{b.totalAmount ? Number(b.totalAmount).toLocaleString('en-IN') : '0'}
                           </td>
 
-                          <td className="p-4 text-right">
+                          <td className="px-6 py-4 text-center">
                             {b.status === 'CHECKED_IN' ? (
                               <Button
                                 variant="outline"
@@ -411,26 +412,25 @@ export default function AdminBookingsPage(_props?: any) {
                                     maskedUrl: `${origin}/r/${qrIdentifier}`,
                                   });
                                 }}
-                                className="h-7 text-[11px] gap-1.5 rounded-lg border-slate-700 text-slate-200 hover:text-white"
+                                className="h-8 px-4 text-[12px] font-bold gap-2 rounded-full border-[#E5E1D8] text-[#14213D] hover:bg-gray-50 bg-white"
                               >
-                                <QrCode className="h-3.5 w-3.5 text-emerald-400" />
+                                <QrCode className="h-4 w-4" />
                                 View QR Pass
                               </Button>
                             ) : (
-                              <span className="text-slate-600 text-[11px]">—</span>
+                              <span className="text-[#8A919D] text-[11px] font-medium">—</span>
                             )}
                           </td>
 
-                          <td className="p-4 text-right">
+                          <td className="px-6 py-4 text-right">
                             <div className="flex items-center justify-end gap-2">
                               {b.status === 'CONFIRMED' && (
                                 <Button
                                   size="sm"
-                                  variant="gradient"
                                   onClick={() => handleCheckIn(b.id)}
-                                  className="h-8 rounded-xl text-xs gap-1"
+                                  className="h-8 rounded-full text-xs font-bold gap-1 bg-[#159A62] text-white hover:bg-[#117a4d]"
                                 >
-                                  <LogIn className="h-3 w-3" /> Check In
+                                  <LogIn className="h-3.5 w-3.5" /> Check In
                                 </Button>
                               )}
 
@@ -439,14 +439,14 @@ export default function AdminBookingsPage(_props?: any) {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleCheckOut(stayId, roomId)}
-                                  className="h-8 rounded-xl text-xs gap-1 border-rose-800/80 text-rose-300 hover:bg-rose-950/50 hover:text-rose-200"
+                                  className="h-8 rounded-full text-xs gap-1.5 font-bold border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 bg-white"
                                 >
                                   <LogOut className="h-3 w-3" /> Check Out
                                 </Button>
                               )}
 
                               {b.status === 'CHECKED_OUT' && (
-                                <span className="text-[11px] text-slate-500 font-medium">Checked Out</span>
+                                <span className="text-[11px] text-[#647084] font-medium">Checked Out</span>
                               )}
                             </div>
                           </td>
@@ -462,100 +462,102 @@ export default function AdminBookingsPage(_props?: any) {
 
       {/* New Booking & Check-in Modal */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-md bg-slate-900 border-slate-800 text-white rounded-3xl p-6 shadow-2xl">
+        <DialogContent className="max-w-md bg-white border-[#E5E1D8] rounded-3xl p-6 shadow-xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-white">Create Booking &amp; Check-In</DialogTitle>
-            <DialogDescription className="text-slate-400 text-xs">
+            <DialogTitle className="text-2xl font-bold text-[#14213D] font-display">Create Booking &amp; Check-In</DialogTitle>
+            <DialogDescription className="text-[#647084] text-[13px]">
               Assign guest to room, set calendar stay dates, and generate instant in-room access pass.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCreateBooking} className="space-y-4 mt-4">
+          <form onSubmit={handleCreateBooking} className="space-y-5 mt-5">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-400">Select Registered Guest *</label>
-              <select
+              <label className="text-[11px] font-bold text-[#14213D] uppercase tracking-wider">Select Registered Guest *</label>
+              <CustomSelect
                 value={selectedGuestId}
-                onChange={(e) => setSelectedGuestId(e.target.value)}
-                className="w-full h-10 rounded-xl bg-slate-800 border border-slate-700 text-white px-3 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                onValueChange={setSelectedGuestId}
+                options={guests.map((g) => ({
+                  value: g.id,
+                  label: `${g.firstName} ${g.lastName} (${g.phone})`,
+                  icon: User
+                }))}
+                placeholder="Select a registered guest"
+                icon={User}
                 required
-              >
-                {guests.length === 0 ? (
-                  <option value="">No registered guests found</option>
-                ) : (
-                  guests.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.firstName} {g.lastName} ({g.phone})
-                    </option>
-                  ))
-                )}
-              </select>
+              />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-400">Select Room *</label>
-              <select
+              <label className="text-[11px] font-bold text-[#14213D] uppercase tracking-wider">Select Room *</label>
+              <CustomSelect
                 value={selectedRoomId}
-                onChange={(e) => setSelectedRoomId(e.target.value)}
-                className="w-full h-10 rounded-xl bg-slate-800 border border-slate-700 text-white px-3 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                onValueChange={setSelectedRoomId}
+                options={rooms.map((r) => ({
+                  value: r.id,
+                  label: `Room ${r.number} (${r.type}) • ₹${r.basePrice ? Number(r.basePrice).toLocaleString('en-IN') : '0'}/night • Status: ${r.status}`,
+                  icon: BedDouble
+                }))}
+                placeholder="Select an available room"
+                icon={BedDouble}
                 required
-              >
-                {rooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    Room {r.number} ({r.type}) &bull; ₹{r.basePrice ? Number(r.basePrice).toLocaleString('en-IN') : '0'}/night &bull; Status: {r.status}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             {/* Stay Dates Calendar Selector */}
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
+            <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-[#FDFBF7] border border-[#E5E1D8]">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-slate-400">Check-In Date</label>
-                <Input
-                  type="date"
+                <label className="text-[10px] font-bold text-[#14213D] uppercase tracking-wider">Check-In Date</label>
+                <CustomDatePicker
                   value={checkInDate}
-                  onChange={(e) => setCheckInDate(e.target.value)}
-                  className="bg-slate-800 border-slate-700 text-white rounded-xl text-xs h-9"
+                  onSelect={setCheckInDate}
+                  placeholder="Select Date"
+                  icon={CalendarIcon}
                   required
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-slate-400">Check-Out Date &amp; Time</label>
-                <div className="flex gap-1.5">
-                  <Input
-                    type="date"
-                    value={checkOutDate}
-                    onChange={(e) => setCheckOutDate(e.target.value)}
-                    className="bg-slate-800 border-slate-700 text-white rounded-xl text-xs h-9"
-                    required
-                  />
-                  <select
-                    value={checkOutTime}
-                    onChange={(e) => setCheckOutTime(e.target.value)}
-                    className="h-9 rounded-xl bg-slate-800 border border-slate-700 text-white px-2 text-xs focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="10:00">10:00 AM</option>
-                    <option value="11:00">11:00 AM</option>
-                    <option value="12:00">12:00 PM</option>
-                    <option value="14:00">2:00 PM</option>
-                  </select>
-                </div>
+                <label className="text-[10px] font-bold text-[#14213D] uppercase tracking-wider">Check-Out Date</label>
+                <CustomDatePicker
+                  value={checkOutDate}
+                  onSelect={setCheckOutDate}
+                  placeholder="Select Date"
+                  icon={CalendarIcon}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-[#14213D] uppercase tracking-wider">Time</label>
+                <CustomSelect
+                  value={checkOutTime}
+                  onValueChange={setCheckOutTime}
+                  options={[
+                    { value: "09:00", label: "09:00 AM", icon: Clock },
+                    { value: "09:30", label: "09:30 AM", icon: Clock },
+                    { value: "10:00", label: "10:00 AM", icon: Clock },
+                    { value: "10:30", label: "10:30 AM", icon: Clock },
+                    { value: "11:00", label: "11:00 AM", icon: Clock },
+                    { value: "11:30", label: "11:30 AM", icon: Clock },
+                    { value: "12:00", label: "12:00 PM", icon: Clock },
+                    { value: "14:00", label: "02:00 PM", icon: Clock }
+                  ]}
+                  placeholder="Time"
+                  icon={Clock}
+                />
               </div>
             </div>
 
-            <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-800">
+            <div className="pt-5 flex items-center justify-end gap-3">
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => setCreateOpen(false)}
-                className="text-slate-400 hover:text-white rounded-xl text-xs"
+                className="text-[#647084] hover:text-[#14213D] hover:bg-gray-50 rounded-full text-[13px] font-bold"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                variant="gradient"
-                className="rounded-xl text-xs gap-1.5 font-semibold"
+                className="rounded-full bg-[#C89B3C] hover:bg-[#B8860B] text-white text-[13px] gap-1.5 font-bold shadow-sm px-6 h-10"
               >
                 Confirm &amp; Check In
               </Button>
@@ -567,22 +569,22 @@ export default function AdminBookingsPage(_props?: any) {
       {/* Guest Check-In Pass & Masked QR Modal */}
       {qrPassModal && (
         <Dialog open={qrPassModal.isOpen} onOpenChange={(open) => !open && setQrPassModal(null)}>
-          <DialogContent className="max-w-md bg-slate-900 border-slate-800 text-white rounded-3xl p-6 shadow-2xl text-center space-y-4">
+          <DialogContent className="max-w-md bg-white border-[#E5E1D8] rounded-3xl p-6 shadow-xl text-center space-y-4">
             <DialogHeader>
-              <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-1">
-                <CheckCircle2 className="h-6 w-6" />
+              <div className="w-12 h-12 rounded-full bg-[#E8F7EF] text-[#16824B] flex items-center justify-center mx-auto mb-2">
+                <CheckCircle2 className="h-6 w-6" strokeWidth={2.5} />
               </div>
-              <DialogTitle className="text-xl font-bold text-white">
+              <DialogTitle className="text-2xl font-bold text-[#14213D] font-display">
                 In-Room Key &amp; QR Pass
               </DialogTitle>
-              <DialogDescription className="text-slate-400 text-xs">
+              <DialogDescription className="text-[#647084] text-[13px]">
                 {qrPassModal.guestName} &bull; Room {qrPassModal.roomNumber} &bull; {qrPassModal.phone}
               </DialogDescription>
             </DialogHeader>
 
             {otpSentMsg && (
-              <div className="p-2.5 rounded-xl bg-emerald-950/80 border border-emerald-800 text-emerald-300 text-xs flex items-center justify-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <div className="p-3 rounded-xl bg-[#E8F7EF] border border-[#16824B]/20 text-[#16824B] text-[13px] font-bold flex items-center justify-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{otpSentMsg}</span>
               </div>
             )}
@@ -598,60 +600,58 @@ export default function AdminBookingsPage(_props?: any) {
             </div>
 
             {/* Masked Cryptographic URL */}
-            <div className="space-y-1 text-left bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="space-y-1 text-left bg-[#FDFBF7] p-4 rounded-2xl border border-[#E5E1D8]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#647084]">
                 Secure Masked Access URL:
               </span>
-              <p className="font-mono text-xs text-emerald-400 truncate select-all">
+              <p className="font-mono text-[13px] text-[#159A62] font-semibold truncate select-all">
                 {qrPassModal.maskedUrl}
               </p>
             </div>
 
             {/* Action Buttons */}
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="grid grid-cols-2 gap-3 pt-2">
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(qrPassModal.maskedUrl);
                   setCopied(true);
                   setTimeout(() => setCopied(false), 3000);
                 }}
-                className="rounded-xl border-slate-700 text-slate-200 text-xs gap-1.5"
+                className="rounded-full border-[#E5E1D8] bg-white text-[#14213D] text-[12px] font-bold h-10 gap-2 hover:bg-gray-50"
               >
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-4 w-4 text-[#C89B3C]" />
                 {copied ? 'Copied Link!' : 'Copy Masked Link'}
               </Button>
 
               <a
                 href={bookingQrDataUrl || `/api/admin/rooms/${qrPassModal.roomId || `room_${qrPassModal.roomNumber}`}/qr?download=true`}
                 download={`room_${qrPassModal.roomNumber}_qr_pass.png`}
-                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold px-4 py-2 h-10 rounded-full bg-[#14213D] hover:bg-[#0A1128] text-white shadow-sm transition-colors"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-4 w-4" />
                 Download PNG
               </a>
             </div>
 
-            <div className="flex flex-col gap-2 pt-1">
+            <div className="flex flex-col gap-3 pt-2">
               <a
                 href={qrPassModal.maskedUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-500/20 hover:brightness-110 transition-all"
+                className="w-full inline-flex items-center justify-center gap-2 h-12 rounded-full bg-[#C89B3C] hover:bg-[#B8860B] text-white text-[13px] font-bold shadow-sm transition-all"
               >
-                <ExternalLink className="h-4 w-4" />
+                <ExternalLink className="h-4 w-4" strokeWidth={2.5} />
                 Open In-Room Activation
               </a>
 
               <Button
                 variant="ghost"
-                size="sm"
                 disabled={resendingOtp}
                 onClick={() => handleResendOtp(qrPassModal.phone, qrPassModal.qrIdentifier)}
-                className="text-xs text-slate-400 hover:text-emerald-400 gap-1.5"
+                className="text-[12px] font-bold text-[#647084] hover:text-[#14213D] gap-1.5 rounded-full"
               >
-                {resendingOtp ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                {resendingOtp ? <Loader2 className="h-4 w-4 animate-spin text-[#C89B3C]" /> : <Send className="h-4 w-4 text-[#C89B3C]" />}
                 Resend SMS OTP Code to Mobile
               </Button>
             </div>
@@ -659,5 +659,119 @@ export default function AdminBookingsPage(_props?: any) {
         </Dialog>
       )}
     </div>
+  );
+}
+
+function CustomSelect({ value, onValueChange, options, placeholder, required, icon: Icon }: any) {
+  return (
+    <SelectPrimitive.Root value={value} onValueChange={onValueChange} required={required}>
+      <SelectPrimitive.Trigger className="w-full h-11 rounded-xl bg-white border border-[#E5E1D8] text-[#14213D] px-3 text-[13px] focus:ring-1 focus:ring-[#C89B3C] focus:border-[#C89B3C] focus:outline-none flex items-center justify-between shadow-sm group">
+        <div className="flex items-center gap-2 overflow-hidden">
+          {Icon && <Icon className="h-4 w-4 text-[#C89B3C] shrink-0" />}
+          <SelectPrimitive.Value placeholder={placeholder} className="truncate" />
+        </div>
+        <SelectPrimitive.Icon>
+          <ChevronDown className="h-4 w-4 text-[#647084] group-focus:text-[#C89B3C] transition-colors" />
+        </SelectPrimitive.Icon>
+      </SelectPrimitive.Trigger>
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Content className="z-[100] overflow-hidden bg-white rounded-xl border border-[#E5E1D8] shadow-lg animate-in fade-in-80 zoom-in-95" position="popper" sideOffset={4}>
+          <SelectPrimitive.Viewport className="p-1">
+            {options.length === 0 ? (
+              <div className="p-2 text-[13px] text-[#647084]">No options found</div>
+            ) : (
+              options.map((opt: any) => (
+                <SelectPrimitive.Item 
+                  key={opt.value} 
+                  value={opt.value}
+                  className="relative flex w-full cursor-pointer select-none items-center rounded-lg py-2.5 pl-3 pr-9 text-[13px] text-[#14213D] outline-none focus:bg-[#FDFBF7] focus:text-[#14213D] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 hover:bg-[#FDFBF7]"
+                >
+                  <div className="flex items-center gap-2">
+                    {opt.icon && <opt.icon className="h-4 w-4 text-[#C89B3C]" />}
+                    <SelectPrimitive.ItemText>{opt.label}</SelectPrimitive.ItemText>
+                  </div>
+                  <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
+                    <SelectPrimitive.ItemIndicator>
+                      <Check className="h-4 w-4 text-[#C89B3C]" />
+                    </SelectPrimitive.ItemIndicator>
+                  </span>
+                </SelectPrimitive.Item>
+              ))
+            )}
+          </SelectPrimitive.Viewport>
+        </SelectPrimitive.Content>
+      </SelectPrimitive.Portal>
+    </SelectPrimitive.Root>
+  );
+}
+
+function CustomDatePicker({ value, onSelect, placeholder, icon: Icon }: any) {
+  const [open, setOpen] = React.useState(false);
+  const [currentMonth, setCurrentMonth] = React.useState(() => value ? new Date(value) : new Date());
+
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  
+  const handleSelect = (date: Date) => {
+    onSelect(dfFormat(date, 'yyyy-MM-dd'));
+    setOpen(false);
+  };
+
+  const renderDays = () => {
+    const start = startOfMonth(currentMonth);
+    const end = endOfMonth(currentMonth);
+    const startDate = startOfWeek(start);
+    const endDate = endOfWeek(end);
+    
+    const allDays = eachDayOfInterval({ start: startDate, end: endDate });
+    return allDays.map((d, i) => {
+      const isCurrentMonth = isSameMonth(d, currentMonth);
+      const isSelected = value && isSameDay(d, new Date(value));
+      const today = isToday(d);
+      
+      return (
+        <div 
+          key={i} 
+          onClick={() => isCurrentMonth && handleSelect(d)}
+          className={cn(
+            "h-8 w-8 flex items-center justify-center rounded-full text-[12px] transition-colors",
+            !isCurrentMonth ? "text-gray-300 cursor-default" : "text-[#14213D] hover:bg-[#FDFBF7] cursor-pointer",
+            isSelected ? "bg-[#C89B3C] text-white hover:bg-[#B8860B]" : "",
+            today && !isSelected && isCurrentMonth ? "font-bold text-[#C89B3C]" : ""
+          )}
+        >
+          {dfFormat(d, 'd')}
+        </div>
+      );
+    });
+  };
+
+  return (
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+      <PopoverPrimitive.Trigger asChild>
+        <button type="button" className="w-full h-11 rounded-xl bg-white border border-[#E5E1D8] text-[#14213D] px-3 text-[13px] focus:ring-1 focus:ring-[#C89B3C] focus:border-[#C89B3C] focus:outline-none flex items-center gap-2 shadow-sm whitespace-nowrap text-left">
+          {Icon && <Icon className="h-4 w-4 text-[#C89B3C] shrink-0" />}
+          <span className="truncate">{value ? dfFormat(new Date(value), 'MM-dd-yyyy') : placeholder}</span>
+        </button>
+      </PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content className="z-[100] w-[280px] p-4 bg-white rounded-2xl border border-[#E5E1D8] shadow-xl animate-in fade-in-80 zoom-in-95" align="start" sideOffset={4}>
+          <div className="flex items-center justify-between mb-4">
+            <button type="button" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-1 hover:bg-gray-50 rounded-full text-[#14213D]">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <div className="text-[13px] font-bold text-[#14213D]">{dfFormat(currentMonth, 'MMMM yyyy')}</div>
+            <button type="button" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-1 hover:bg-gray-50 rounded-full text-[#14213D]">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center mb-2">
+            {days.map(d => <div key={d} className="text-[10px] font-bold uppercase text-[#647084]">{d}</div>)}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {renderDays()}
+          </div>
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
   );
 }

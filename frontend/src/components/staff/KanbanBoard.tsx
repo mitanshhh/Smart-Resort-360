@@ -82,47 +82,47 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
   }, [fetchRequests]);
 
   const updateStatus = async (id: string, newStatus: string) => {
-    // 0ms Instant Optimistic UI update
-    setRequests((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: newStatus as any } : r))
-    );
-
     try {
-      await fetch(`/api/staff/requests/${id}`, {
+      const res = await fetch(`/api/staff/requests/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
       });
+      const data = await res.json();
+      if (data.success) {
+        setRequests((prev) =>
+          prev.map((r) => (r.id === id ? { ...r, status: newStatus as any } : r))
+        );
+      }
     } catch (e) {
-      console.error('Task status update error', e);
+      console.error(e);
     }
   };
 
-
   const getIcon = (type: string) => {
     switch (type) {
-      case 'HOUSEKEEPING': return <Sparkles className="h-4 w-4 text-emerald-500" />;
-      case 'MAINTENANCE': return <Wrench className="h-4 w-4 text-amber-500" />;
-      case 'ROOM_SERVICE': return <UtensilsCrossed className="h-4 w-4 text-teal-500" />;
-      case 'RECEPTION': return <PhoneCall className="h-4 w-4 text-cyan-500" />;
-      case 'TRANSPORT': return <Car className="h-4 w-4 text-indigo-500" />;
-      default: return <Clock className="h-4 w-4 text-slate-500" />;
+      case 'HOUSEKEEPING': return <Sparkles className="h-3.5 w-3.5 text-[#C89B3C]" />;
+      case 'MAINTENANCE': return <Wrench className="h-3.5 w-3.5 text-[#C89B3C]" />;
+      case 'ROOM_SERVICE': return <UtensilsCrossed className="h-3.5 w-3.5 text-[#C89B3C]" />;
+      case 'RECEPTION': return <PhoneCall className="h-3.5 w-3.5 text-[#C89B3C]" />;
+      case 'TRANSPORT': return <Car className="h-3.5 w-3.5 text-[#C89B3C]" />;
+      default: return <Clock className="h-3.5 w-3.5 text-[#647084]" />;
     }
   };
 
   const getPriorityBadge = (priority: string) => {
     switch (priority) {
-      case 'URGENT': return <Badge variant="destructive">URGENT</Badge>;
-      case 'HIGH': return <Badge variant="warning">HIGH</Badge>;
-      case 'NORMAL': return <Badge variant="secondary">NORMAL</Badge>;
-      default: return <Badge variant="outline">LOW</Badge>;
+      case 'URGENT': return <Badge variant="destructive" className="bg-rose-500 text-white border-rose-500 rounded-full px-2 py-0 h-5 text-[9px] uppercase tracking-wider font-bold">URGENT</Badge>;
+      case 'HIGH': return <Badge variant="outline" className="bg-amber-100 text-amber-700 border-amber-200 rounded-full px-2 py-0 h-5 text-[9px] uppercase tracking-wider font-bold">HIGH</Badge>;
+      case 'NORMAL': return <Badge variant="secondary" className="bg-[#E5E1D8]/50 text-[#14213D] border-[#E5E1D8] hover:bg-[#E5E1D8] rounded-full px-2 py-0 h-5 text-[9px] uppercase tracking-wider font-bold">NORMAL</Badge>;
+      default: return <Badge variant="outline" className="rounded-full px-2 py-0 h-5 text-[9px] uppercase tracking-wider font-bold text-[#647084]">LOW</Badge>;
     }
   };
 
   const columns = [
-    { id: 'PENDING', title: 'Pending Dispatch', color: 'border-amber-500/40 bg-amber-500/5' },
-    { id: 'IN_PROGRESS', title: 'In Progress / Accepted', color: 'border-blue-500/40 bg-blue-500/5' },
-    { id: 'COMPLETED', title: 'Completed', color: 'border-emerald-500/40 bg-emerald-500/5' },
+    { id: 'PENDING', title: 'Pending Dispatch', color: 'border-[#FDEBC8] bg-[#FFF9F0]' },
+    { id: 'IN_PROGRESS', title: 'In Progress / Accepted', color: 'border-[#D0E2FF] bg-[#F0F5FF]' },
+    { id: 'COMPLETED', title: 'Completed', color: 'border-[#C8E6C9] bg-[#F0FFF4]' },
   ];
 
   const isManagerOrAdmin = currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'ADMIN';
@@ -130,33 +130,35 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
   return (
     <div className="space-y-6">
       {/* Role-Based Department Header & Refresh */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div className="relative flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-[#E5E1D8] shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-              {getIcon(selectedDept)}
+            <div className="w-10 h-10 rounded-full bg-[#F8F5EE] flex items-center justify-center">
+              <div className="text-[#C89B3C]">
+                {getIcon(selectedDept)}
+              </div>
             </div>
             <div>
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
-                {currentUser?.name ? `${currentUser.name} • ` : ''}{currentUser?.department || selectedDept.replace('_', ' ')}
+              <p className="text-sm font-bold text-[#14213D]">
+                {currentUser?.name ? `${currentUser.name} - ` : ''}{currentUser?.department || selectedDept.replace('_', ' ')}
               </p>
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5 mt-0.5">
-                <Clock className="h-3 w-3" />
+              <p className="text-[11px] text-[#2E7D32] font-semibold flex items-center gap-1.5 mt-0.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-[#2E7D32]" />
                 <span>On-Duty Roster • {currentUser?.role || 'Staff'}</span>
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-700/60">
+          <div className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-full border border-[#E5E1D8]">
             {['ALL', 'HOUSEKEEPING', 'MAINTENANCE', 'ROOM_SERVICE', 'RECEPTION', 'TRANSPORT'].map((dept) => (
               <button
                 key={dept}
                 onClick={() => setSelectedDept(dept)}
                 className={cn(
-                  'px-3 py-1.5 rounded-xl text-xs font-semibold transition-all',
+                  'px-4 py-1.5 rounded-full text-[10px] uppercase font-bold tracking-wider transition-all',
                   selectedDept === dept
-                    ? 'bg-slate-900 text-white dark:bg-emerald-600 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-[#C89B3C] text-white shadow-sm'
+                    : 'text-[#647084] hover:bg-[#F8F5EE] hover:text-[#14213D]'
                 )}
               >
                 {dept === 'ALL' ? 'All Work Orders' : dept.replace('_', ' ')}
@@ -165,44 +167,40 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Only Restaurant/Kitchen staff and Admins have procurement authorization */}
-          {['RESTAURANT', 'KITCHEN_STAFF', 'ADMIN', 'SUPER_ADMIN'].includes(String(currentUser?.role || '').toUpperCase()) && (
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={async () => {
-                try {
-                  const res = await fetch('/api/admin/inventory');
-                  const json = await res.json();
-                  if (json.success && json.data?.items) {
-                    setKitchenItems(json.data.items);
-                    if (json.data.items.length > 0 && !selectedItemId) {
-                      setSelectedItemId(json.data.items[0].id);
-                    }
-                  }
-                } catch (e) {}
-                setIsKitchenModalOpen(true);
-              }}
-              className="rounded-xl border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 gap-1.5 text-xs font-semibold"
-            >
-              <UtensilsCrossed className="h-3.5 w-3.5" />
-              <span>Request Kitchen Stock</span>
-            </Button>
-          )}
-
+        <div className="flex items-center gap-2 pr-28">
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchRequests}
-            disabled={loading}
-            className="rounded-xl gap-2 text-xs"
+            onClick={async () => {
+              try {
+                const res = await fetch('/api/admin/inventory');
+                const json = await res.json();
+                if (json.success && json.data?.items) {
+                  setKitchenItems(json.data.items);
+                  if (json.data.items.length > 0 && !selectedItemId) {
+                    setSelectedItemId(json.data.items[0].id);
+                  }
+                }
+              } catch (e) {}
+              setIsKitchenModalOpen(true);
+            }}
+            className="rounded-full border-[#C89B3C] text-[#C89B3C] hover:bg-[#F8F5EE] hover:text-[#C89B3C] gap-1.5 text-xs font-bold px-4 h-9"
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            Refresh
+            <UtensilsCrossed className="h-3.5 w-3.5" />
+            <span>Request Kitchen Stock</span>
           </Button>
         </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={fetchRequests}
+          disabled={loading}
+          className="absolute top-4 right-4 rounded-full border-[#E5E1D8] text-[#14213D] hover:bg-[#F8F5EE] gap-1.5 text-xs font-bold px-4 h-9"
+        >
+          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+          Refresh
+        </Button>
       </div>
 
       {/* 3-Column Kanban Grid */}
@@ -217,17 +215,17 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
           return (
             <div key={col.id} className="space-y-4">
               {/* Column Header */}
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between pb-2 border-b border-[#E5E1D8]">
                 <div className="flex items-center gap-2">
                   <div className={cn('w-2.5 h-2.5 rounded-full', 
-                    col.id === 'PENDING' ? 'bg-amber-500' :
-                    col.id === 'IN_PROGRESS' ? 'bg-blue-500' : 'bg-emerald-500'
+                    col.id === 'PENDING' ? 'bg-[#F59E0B]' :
+                    col.id === 'IN_PROGRESS' ? 'bg-[#2563EB]' : 'bg-[#059669]'
                   )} />
-                  <h3 className="font-semibold text-sm text-slate-900 dark:text-white">
+                  <h3 className="font-bold text-sm text-[#14213D]">
                     {col.title}
                   </h3>
                 </div>
-                <Badge variant="outline" className="text-xs font-mono font-bold">
+                <Badge variant="outline" className="text-xs font-mono font-bold text-[#14213D] border-[#E5E1D8] bg-white rounded-full">
                   {colRequests.length}
                 </Badge>
               </div>
@@ -235,29 +233,31 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
               {/* Cards List */}
               <div className="space-y-3 min-h-[300px]">
                 {colRequests.length === 0 ? (
-                  <div className="p-8 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
-                    <p className="text-xs text-slate-400">No requests in this stage</p>
+                  <div className="p-8 text-center border-2 border-dashed border-[#E5E1D8] rounded-2xl bg-white/50">
+                    <p className="text-xs text-[#647084]">No requests in this stage</p>
                   </div>
                 ) : (
                   colRequests.map((req) => (
-                    <Card key={req.id} className={cn('border transition-all hover:shadow-md', col.color)}>
+                    <Card key={req.id} className={cn('border rounded-2xl transition-all hover:shadow-md shadow-sm', col.color)}>
                       <CardContent className="p-4 space-y-3">
                         <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white text-sm">
-                            {getIcon(req.type)}
+                          <div className="flex items-center gap-2 font-bold text-[#14213D] text-sm">
+                            <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center border border-[#E5E1D8] shadow-sm">
+                              {getIcon(req.type)}
+                            </div>
                             <span>Room {req.roomNumber}</span>
                           </div>
                           {getPriorityBadge(req.priority)}
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
-                          <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Issue / Task:</span>
-                          <p className="text-xs text-slate-900 dark:text-white font-semibold leading-relaxed">
+                        <div className="p-3 rounded-xl bg-white border border-[#E5E1D8] shadow-sm">
+                          <span className="text-[9px] uppercase tracking-wider font-bold text-[#647084] block mb-1">Issue / Task:</span>
+                          <p className="text-[13px] text-[#14213D] font-bold leading-snug">
                             {req.description}
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="flex items-center justify-between pt-1 text-[11px] text-[#647084] font-medium">
                           <span>{req.guestName}</span>
                           <span>{timeAgo(req.createdAt)}</span>
                         </div>
@@ -267,11 +267,11 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
                           {req.status === 'PENDING' && (
                             <Button
                               size="sm"
-                              variant="gradient"
+                              variant="default"
                               onClick={() => updateStatus(req.id, 'IN_PROGRESS')}
-                              className="w-full text-xs h-8 rounded-xl gap-1.5 shadow-sm"
+                              className="w-full text-xs font-bold h-9 rounded-xl gap-1.5 shadow-md shadow-[#C89B3C]/20 bg-[#C89B3C] hover:bg-[#B3872F] text-white border-none"
                             >
-                              <Play className="h-3 w-3" /> Accept Task
+                              <Play className="h-3 w-3 fill-current" /> Accept Task
                             </Button>
                           )}
 
@@ -280,7 +280,7 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ALL' }: Ka
                               size="sm"
                               variant="default"
                               onClick={() => updateStatus(req.id, 'COMPLETED')}
-                              className="w-full text-xs h-8 rounded-xl gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                              className="w-full text-xs font-bold h-9 rounded-xl gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-md shadow-[#2563EB]/20 border-none"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" /> Mark Completed
                             </Button>
