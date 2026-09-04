@@ -1,8 +1,10 @@
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 import enum
+from pydantic import BaseModel
 from sqlmodel import Field, SQLModel, Relationship, Column, String, JSON, DateTime
 from sqlalchemy.dialects.postgresql import ARRAY
+
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -133,7 +135,7 @@ def generate_cuid():
 # Models
 
 class User(SQLModel, table=True):
-    __tablename__ = "User"
+    __tablename__ = "user"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     email: str = Field(unique=True, index=True)
     passwordHash: str
@@ -142,7 +144,7 @@ class User(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class StaffProfile(SQLModel, table=True):
-    __tablename__ = "StaffProfile"
+    __tablename__ = "staffprofile"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     userId: str = Field(unique=True, index=True, foreign_key="User.id")
     name: str
@@ -153,7 +155,7 @@ class StaffProfile(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class UserSession(SQLModel, table=True):
-    __tablename__ = "UserSession"
+    __tablename__ = "usersession"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     userId: str = Field(index=True, foreign_key="User.id")
     tokenHash: str = Field(unique=True, index=True)
@@ -169,7 +171,7 @@ class UserSession(SQLModel, table=True):
     createdAt: datetime = Field(default_factory=utcnow)
 
 class Guest(SQLModel, table=True):
-    __tablename__ = "Guest"
+    __tablename__ = "guest"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     email: str = Field(unique=True, index=True)
     phone: str = Field(unique=True, index=True)
@@ -183,7 +185,7 @@ class Guest(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class Room(SQLModel, table=True):
-    __tablename__ = "Room"
+    __tablename__ = "room"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     number: str = Field(unique=True, index=True)
     floor: int
@@ -201,7 +203,7 @@ class Room(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class Booking(SQLModel, table=True):
-    __tablename__ = "Booking"
+    __tablename__ = "booking"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     guestId: str = Field(index=True, foreign_key="Guest.id")
     roomId: str = Field(index=True, foreign_key="Room.id")
@@ -216,7 +218,7 @@ class Booking(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class Stay(SQLModel, table=True):
-    __tablename__ = "Stay"
+    __tablename__ = "stay"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     bookingId: str = Field(unique=True, index=True, foreign_key="Booking.id")
     roomId: str = Field(index=True, foreign_key="Room.id")
@@ -231,7 +233,7 @@ class Stay(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class GuestSession(SQLModel, table=True):
-    __tablename__ = "GuestSession"
+    __tablename__ = "guestsession"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     stayId: str = Field(index=True, foreign_key="Stay.id")
     tokenHash: str = Field(unique=True, index=True)
@@ -247,7 +249,7 @@ class GuestSession(SQLModel, table=True):
     createdAt: datetime = Field(default_factory=utcnow)
 
 class ServiceRequest(SQLModel, table=True):
-    __tablename__ = "ServiceRequest"
+    __tablename__ = "servicerequest"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     stayId: str = Field(index=True, foreign_key="Stay.id")
     roomId: str = Field(index=True, foreign_key="Room.id")
@@ -268,7 +270,7 @@ class ServiceRequest(SQLModel, table=True):
     cancelledReason: Optional[str] = None
 
 class ChatConversation(SQLModel, table=True):
-    __tablename__ = "ChatConversation"
+    __tablename__ = "chatconversation"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     sessionId: str = Field(index=True, foreign_key="GuestSession.id")
     stayId: str = Field(index=True, foreign_key="Stay.id")
@@ -277,18 +279,18 @@ class ChatConversation(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class ChatMessage(SQLModel, table=True):
-    __tablename__ = "ChatMessage"
+    __tablename__ = "chatmessage"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     conversationId: str = Field(index=True, foreign_key="ChatConversation.id")
     role: MessageRole
     content: str
-    toolCalls: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
-    toolResults: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
+    toolCalls: Optional[List[Dict[str, Any]]] = Field(default=None, sa_column=Column(JSON))
+    toolResults: Optional[List[Dict[str, Any]]] = Field(default=None, sa_column=Column(JSON))
     tokenCount: Optional[int] = None
     createdAt: datetime = Field(default_factory=utcnow)
 
 class AuditLog(SQLModel, table=True):
-    __tablename__ = "AuditLog"
+    __tablename__ = "auditlog"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     actorId: Optional[str] = None
     actorType: str
@@ -302,32 +304,52 @@ class AuditLog(SQLModel, table=True):
     userAgent: Optional[str] = None
 
 class ResortSettings(SQLModel, table=True):
-    __tablename__ = "ResortSettings"
+    __tablename__ = "resortsettings"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    key: str = Field(unique=True, index=True)
-    value: str
-    description: Optional[str] = None
+    name: str = Field(default="Grand Paradise Resort")
+    address: Optional[str] = Field(default="123 Paradise Beach, Tropical Bay")
+    phone: Optional[str] = Field(default="+1-800-PARADISE")
+    email: Optional[str] = Field(default="concierge@paradiseresort.com")
+    wifiSsid: Optional[str] = Field(default="Paradise_Guest_Ultra")
+    wifiPassword: Optional[str] = Field(default="paradise2024!")
+    currency: Optional[str] = Field(default="INR")
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class InventoryItem(SQLModel, table=True):
-    __tablename__ = "InventoryItem"
+    __tablename__ = "inventoryitem"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
+    sku: Optional[str] = None
     name: str
-    category: InventoryCategory
-    currentStock: float
-    unit: str
-    unitCostINR: float
-    batchNumber: str
-    batchExpiryDate: datetime
-    dailyUsagePerGuest: float
-    supplierLeadTimeDays: int
-    minSafetyStock: float
-    menuDishNames: List[str] = Field(default=[], sa_column=Column(JSON))
+    category: str = Field(default="OTHER")
+    quantity: float = Field(default=100.0)
+    unit: str = Field(default="pcs")
+    minThreshold: float = Field(default=20.0)
+    unitCost: float = Field(default=50.0)
+    supplier: Optional[str] = None
+    lastRestockedAt: Optional[datetime] = None
+    createdAt: datetime = Field(default_factory=utcnow)
+    updatedAt: datetime = Field(default_factory=utcnow)
+
+class PurchaseOrder(SQLModel, table=True):
+    __tablename__ = "purchaseorder"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    itemId: str = Field(foreign_key="inventoryitem.id")
+    itemName: str
+    category: str
+    requestedBy: str = Field(default="Executive Head Chef")
+    vendorName: str = Field(default="Resort Wholesalers")
+    quantity: float = Field(default=10.0)
+    unit: str = Field(default="kg")
+    estimatedCostINR: float = Field(default=0.0)
+    status: str = Field(default="PENDING_APPROVAL")
+    notes: Optional[str] = None
     createdAt: datetime = Field(default_factory=utcnow)
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class StaffShiftSchedule(SQLModel, table=True):
-    __tablename__ = "StaffShiftSchedule"
+
+
+    __tablename__ = "staffshiftschedule"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     staffId: Optional[str] = None
     staffName: str
@@ -340,10 +362,10 @@ class StaffShiftSchedule(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class RevenueRateSnapshot(SQLModel, table=True):
-    __tablename__ = "RevenueRateSnapshot"
+    __tablename__ = "revenueratesnapshot"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     date: datetime
-    roomType: RoomType
+    roomType: str
     basePrice: float
     recommendedPrice: float
     demandScore: float
@@ -353,7 +375,7 @@ class RevenueRateSnapshot(SQLModel, table=True):
     createdAt: datetime = Field(default_factory=utcnow)
 
 class ModelTrainingLog(SQLModel, table=True):
-    __tablename__ = "ModelTrainingLog"
+    __tablename__ = "modeltraininglog"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     modelName: str
     version: str
@@ -363,3 +385,31 @@ class ModelTrainingLog(SQLModel, table=True):
     weightsJson: Dict[str, Any] = Field(sa_column=Column(JSON))
     trigger: str
     createdAt: datetime = Field(default_factory=utcnow)
+
+
+# Unified DTOs for Single Source of Truth
+class GuestJourneyDTO(BaseModel):
+    stayId: str
+    bookingId: str
+    guestId: str
+    roomId: str
+    roomNumber: str
+    roomType: str
+    guestName: str
+    guestEmail: str
+    guestPhone: str
+    checkIn: datetime
+    checkOut: datetime
+    stayStatus: str
+    bookingStatus: str
+    totalAmount: float
+    currency: str
+    adults: int
+    children: int
+    specialRequests: Optional[str] = None
+
+class ExtendStayRequest(BaseModel):
+    newCheckOut: datetime
+    notes: Optional[str] = None
+
+

@@ -33,22 +33,16 @@ export default function RoomActivationPage() {
     setError(null);
 
     try {
-      // Check existing guest session for this specific room
-      const sessRes = await fetch(`/api/auth/session?type=guest&roomCode=${encodeURIComponent(roomCode)}`).catch(() => null);
-      if (sessRes && sessRes.ok) {
-        const sessData = await sessRes.json();
-        if (sessData.success && sessData.data?.stay) {
-          setExistingSession(sessData.data);
-        }
-      }
-
       // Fetch room registration details & auto-trigger OTP
       const res = await fetch(`/api/auth/room-info?roomCode=${encodeURIComponent(roomCode)}&autoSendOtp=true`);
       const data = await res.json();
 
+      let targetRoomNum = roomCode;
       if (data.success && data.data) {
         setRoomData(data.data.room);
         setHasActiveStay(data.data.hasActiveStay);
+        targetRoomNum = data.data.room?.number || roomCode;
+
         if (data.data.room?.qrIdentifier && roomCode !== data.data.room.qrIdentifier && typeof window !== 'undefined') {
           window.history.replaceState(null, '', `/r/${data.data.room.qrIdentifier}`);
         }
@@ -66,9 +60,25 @@ export default function RoomActivationPage() {
       } else {
         setError(data.error?.message || 'Unable to load room details.');
       }
+
+      // Check existing guest session - only show if matches THIS scanned room
+      const sessRes = await fetch(`/api/auth/session?type=guest&roomCode=${encodeURIComponent(roomCode)}`).catch(() => null);
+      if (sessRes && sessRes.ok) {
+        const sessData = await sessRes.json();
+        if (sessData.success && sessData.data?.stay) {
+          const sessRoomNum = String(sessData.data.stay?.roomNumber || '');
+          const scannedNum = String(targetRoomNum || '');
+          if (sessRoomNum && scannedNum && sessRoomNum === scannedNum) {
+            setExistingSession(sessData.data);
+          } else {
+            setExistingSession(null);
+          }
+        }
+      }
+
     } catch (err: any) {
       setError(err.message || 'Connection error. Please try again.');
-    } finally {
+    } fontdeskFinally: {
       setLoadingInfo(false);
     }
   }, [roomCode, router]);
@@ -208,7 +218,9 @@ export default function RoomActivationPage() {
               <Button
                 variant="outline"
                 onClick={async () => {
+                  await fetch('/api/auth/guest-logout', { method: 'POST' });
                   await fetch('/api/auth/logout', { method: 'POST' });
+                  sessionStorage.removeItem('resort_guest_token');
                   setExistingSession(null);
                   await loadRoomInfo();
                 }}

@@ -101,7 +101,9 @@ export default function RootHomePage() {
   const handleLogout = async () => {
     setCheckingSession(true);
     try {
+      await fetch('/api/auth/guest-logout', { method: 'POST' });
       await fetch('/api/auth/logout', { method: 'POST' });
+      sessionStorage.removeItem('resort_guest_token');
       setExistingGuestSession(null);
       setExistingStaffSession(null);
     } catch (e) {
@@ -110,6 +112,7 @@ export default function RootHomePage() {
       setCheckingSession(false);
     }
   };
+
 
   // Handle Guest Room Login
   const handleGuestLogin = async (e: React.FormEvent) => {

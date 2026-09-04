@@ -118,6 +118,7 @@ export function ChatInterface() {
   React.useEffect(() => {
     let isMounted = true;
     const fetchPoll = async () => {
+      if (loading) return; // Pause background polling while sending a prompt
       try {
         const roomQ = roomParam ? `&roomCode=${encodeURIComponent(roomParam)}` : '';
         const query = activeConvId 
@@ -135,6 +136,10 @@ export function ChatInterface() {
           const serverMsgs = chatData.data.messages;
           if (serverMsgs.length > 0) {
             setMessages((prev) => {
+              const hasOptimistic = prev.some((m) => m.id.startsWith('user_'));
+              if (hasOptimistic) {
+                return prev;
+              }
               if (
                 prev.length === serverMsgs.length &&
                 prev.every((m, idx) => m.id === serverMsgs[idx]?.id && m.content === serverMsgs[idx]?.content)
@@ -161,7 +166,7 @@ export function ChatInterface() {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [activeConvId, roomParam]);
+  }, [activeConvId, roomParam, loading]);
 
   // Create a new ChatGPT-style chat thread
   const handleNewChat = async () => {
@@ -383,8 +388,9 @@ export function ChatInterface() {
           className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 relative"
         >
           {messages.map((msg) => {
-            const isUser = msg.role === 'USER';
+            const isUser = String(msg.role || '').toUpperCase() === 'USER';
             return (
+
               <div
                 key={msg.id}
                 className={cn('flex gap-3 max-w-[85%] sm:max-w-[80%]', isUser ? 'ml-auto flex-row-reverse' : 'mr-auto')}

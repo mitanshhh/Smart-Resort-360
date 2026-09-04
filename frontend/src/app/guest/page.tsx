@@ -154,7 +154,7 @@ export default function GuestHomePage() {
         roomNumber={stayInfo?.room?.number || '101'}
         roomType={stayInfo?.room?.type || 'STANDARD'}
         guestName={stayInfo?.guest?.firstName || 'Valued Guest'}
-        checkOutDate={stayInfo?.stay?.checkOutAt}
+        checkOutDate={stayInfo?.stay?.checkOutAt || undefined}
         wifiSsid={stayInfo?.resort?.wifiSsid}
         wifiPassword={stayInfo?.resort?.wifiPassword}
       />

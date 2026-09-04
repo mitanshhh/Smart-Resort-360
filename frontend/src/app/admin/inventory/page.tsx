@@ -587,7 +587,10 @@ export default function AdminInventoryPage(_props?: any) {
               </div>
             </CardHeader>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-[480px] overflow-y-auto border-t border-slate-800">
+
+
+
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">

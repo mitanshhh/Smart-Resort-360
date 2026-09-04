@@ -43,7 +43,7 @@ export default function GuestRoomPage() {
   }, [roomParam]);
 
   const copyWifi = () => {
-    if (stayInfo?.resort.wifiPassword) {
+    if (stayInfo?.resort?.wifiPassword) {
       navigator.clipboard.writeText(stayInfo.resort.wifiPassword);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -89,13 +89,13 @@ export default function GuestRoomPage() {
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/90 text-[#111111] text-[10px] font-bold uppercase tracking-wider mb-2 shadow-sm">
                 <Key className="h-3 w-3" strokeWidth={2.5} />
-                Room {stayInfo?.room.number || '101'}
+                Room {stayInfo?.room?.number || '101'}
               </div>
               <h2 className="text-2xl font-bold font-display text-white tracking-wide">
-                {stayInfo?.room.type || 'Deluxe Room'}
+                {stayInfo?.room?.type || 'Deluxe Room'}
               </h2>
               <p className="text-xs text-white/80 mt-1 font-medium tracking-wide">
-                Floor {stayInfo?.room.floor || '1'} &bull; Capacity {stayInfo?.room.capacity || '2'} Guests
+                Floor {stayInfo?.room?.floor || '1'} &bull; Capacity {stayInfo?.room?.capacity || '2'} Guests
               </p>
             </div>
             <span className="px-2.5 py-1 bg-white/20 backdrop-blur-md border border-white/20 text-white text-[10px] font-bold uppercase tracking-widest rounded-lg">
@@ -114,8 +114,8 @@ export default function GuestRoomPage() {
                 key={i}
                 className="px-3 py-2 rounded-full bg-[#F2EFE9] text-gray-900 text-xs font-bold capitalize flex items-center gap-1.5 shadow-sm border border-transparent hover:border-primary/20 transition-colors"
               >
-                <span className="text-primary">{getAmenityIcon(a)}</span>
-                {a.replace(/_/g, ' ')}
+                <span className="text-primary">{getAmenityIcon(typeof a === 'string' ? a : String(a))}</span>
+                {typeof a === 'string' ? a.replace(/_/g, ' ') : String(a)}
               </span>
             ))}
           </div>
@@ -134,7 +134,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Network SSID</p>
               <p className="font-bold text-gray-900 mt-0.5">
-                {stayInfo?.resort.wifiSsid || 'Paradise_Guest'}
+                {stayInfo?.resort?.wifiSsid || 'Paradise_Guest'}
               </p>
             </div>
           </div>
@@ -143,7 +143,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Password</p>
               <p className="font-mono font-bold text-primary mt-0.5">
-                {stayInfo?.resort.wifiPassword || 'paradise2024'}
+                {stayInfo?.resort?.wifiPassword || 'paradise2024'}
               </p>
             </div>
             <button
@@ -169,7 +169,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="font-bold text-gray-900 text-sm">Check-in &amp; Check-out</p>
               <p className="text-[11px] text-gray-500 mt-0.5">
-                Check-in: {stayInfo?.resort.checkInTime || '3:00 PM'} &bull; Check-out: {stayInfo?.resort.checkOutTime || '11:00 AM'}
+                Check-in: {stayInfo?.resort?.checkInTime || '3:00 PM'} &bull; Check-out: {stayInfo?.resort?.checkOutTime || '11:00 AM'}
               </p>
             </div>
           </div>
@@ -179,7 +179,7 @@ export default function GuestRoomPage() {
             <div>
               <p className="font-bold text-gray-900 text-sm">Front Desk &amp; Concierge</p>
               <p className="text-[11px] text-gray-500 mt-0.5">
-                Dial 0 from in-room phone or call {stayInfo?.resort.phone || '+1-800-PARADISE'}
+                Dial 0 from in-room phone or call {stayInfo?.resort?.phone || '+1-800-PARADISE'}
               </p>
             </div>
           </div>
