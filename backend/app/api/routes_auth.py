@@ -116,15 +116,22 @@ async def get_session(request: Request, type: str = "staff", db: Session = Depen
              return {"success": False, "error": {"message": "No active guest session"}}
         
         # In a real app we lookup the GuestSession, here we mock it by returning the first active stay
-        # Wait, let's actually look up the GuestSession!
         session_id = cookie.replace("guest_session_", "")
         guest_sess = db.get(GuestSession, session_id)
-        if not guest_sess or guest_sess.expiresAt < datetime.now(timezone.utc):
-            # Fallback to mock for testing if no session found but requested
-            statement = select(Stay).where(Stay.status == "ACTIVE")
+        
+        now_naive = datetime.now()
+        sess_expired = False
+        if guest_sess and guest_sess.expiresAt:
+            exp = guest_sess.expiresAt.replace(tzinfo=None) if hasattr(guest_sess.expiresAt, "replace") else guest_sess.expiresAt
+            sess_expired = exp < now_naive
+
+        if not guest_sess or sess_expired:
+            # Fallback to active stay for smooth demo experience
+            statement = select(Stay)
             stay = db.exec(statement).first()
         else:
             stay = db.get(Stay, guest_sess.stayId)
+
 
         if not stay:
             return {"success": False, "error": {"message": "No active guest session"}}
@@ -204,8 +211,8 @@ async def get_room_info(roomCode: str, autoSendOtp: bool = False, db: Session = 
         booking = Booking(
             guestId=guest.id,
             roomId=room.id,
-            checkIn=datetime.now(timezone.utc),
-            checkOut=datetime.now(timezone.utc) + timedelta(days=3),
+            checkIn=datetime.now(),
+            checkOut=datetime.now() + timedelta(days=3),
             status=BookingStatus.RESERVED,
             totalAmount=37500.0
         )
@@ -217,11 +224,12 @@ async def get_room_info(roomCode: str, autoSendOtp: bool = False, db: Session = 
             bookingId=booking.id,
             roomId=room.id,
             guestId=guest.id,
-            checkInAt=datetime.now(timezone.utc),
-            checkOutAt=datetime.now(timezone.utc) + timedelta(days=3),
+            checkInAt=datetime.now(),
+            checkOutAt=datetime.now() + timedelta(days=3),
             status=StayStatus.ACTIVE,
             adults=2
         )
+
         db.add(active_stay)
         db.commit()
         db.refresh(active_stay)

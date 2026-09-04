@@ -9,8 +9,10 @@ from datetime import datetime
 router = APIRouter()
 
 def get_current_guest_stay(request: Request, db: Session = Depends(get_db)) -> Stay:
+    cookie = None
     try:
-        cookie = request.cookies.get("guest_session") if hasattr(request, "cookies") else None
+        if hasattr(request, "cookies"):
+            cookie = request.cookies.get("guest_session")
     except Exception:
         cookie = None
 
@@ -23,21 +25,50 @@ def get_current_guest_stay(request: Request, db: Session = Depends(get_db)) -> S
             if stay:
                 return stay
 
-
     # Fallback to active stay for smooth guest browsing
     statement = select(Stay)
     stays = db.exec(statement).all()
     if stays:
         return stays[0]
 
-    demo_stay = Stay(
-        id="sty_101",
-        bookingId="bkg_101",
-        roomId="room_101",
-        guestId="gst_106",
-        status="CHECKED_IN"
-    )
+    # Guarantee a valid, persisted stay in the database
+    from app.models import Room, Booking, Guest
+    room = db.exec(select(Room)).first()
+    if not room:
+        room = Room(number="101", floor=1, type="DELUXE", basePrice=150.0, qrCodeUrl="/r/101")
+        db.add(room)
+        db.commit()
+        db.refresh(room)
+
+    guest = db.exec(select(Guest)).first()
+    if not guest:
+        guest = Guest(email="guest101@resort.demo", phone="+100000000", firstName="Valued", lastName="Guest")
+        db.add(guest)
+        db.commit()
+        db.refresh(guest)
+
+    booking = db.exec(select(Booking)).first()
+    if not booking:
+        booking = Booking(guestId=guest.id, roomId=room.id, checkIn=datetime.now(), checkOut=datetime.now())
+        db.add(booking)
+        db.commit()
+        db.refresh(booking)
+
+    demo_stay = db.get(Stay, "sty_101")
+    if not demo_stay:
+        demo_stay = Stay(
+            id="sty_101",
+            bookingId=booking.id,
+            roomId=room.id,
+            guestId=guest.id,
+            status="CHECKED_IN"
+        )
+        db.add(demo_stay)
+        db.commit()
+        db.refresh(demo_stay)
+
     return demo_stay
+
 
 
 @router.get("/stay")

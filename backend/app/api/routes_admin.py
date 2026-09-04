@@ -399,44 +399,45 @@ async def get_admin_settings(db: Session = Depends(get_db)):
 
 @router.get("/bookings")
 async def get_admin_bookings(db: Session = Depends(get_db)):
-    try:
-        stays = db.exec(select(Stay)).all()
-    except Exception:
-        stays = []
+    from app.api.routes_guest_journey import build_guest_journey_dto
+    statement = select(Stay, Booking, Guest, Room).join(
+        Booking, Stay.bookingId == Booking.id
+    ).join(
+        Guest, Stay.guestId == Guest.id
+    ).join(
+        Room, Stay.roomId == Room.id
+    )
 
+    results = db.exec(statement).all()
     bookings_data = []
-    for s in stays:
-        guest = db.get(Guest, s.guestId) if getattr(s, 'guestId', None) else None
-        room = db.get(Room, s.roomId) if getattr(s, 'roomId', None) else None
-        booking = db.get(Booking, s.bookingId) if getattr(s, 'bookingId', None) else None
 
-        check_in_str = s.checkInAt.isoformat() if getattr(s, 'checkInAt', None) and hasattr(s.checkInAt, 'isoformat') else str(getattr(s, 'checkInAt', '2026-08-28T14:00:00'))
-        check_out_str = s.checkOutAt.isoformat() if getattr(s, 'checkOutAt', None) and hasattr(s.checkOutAt, 'isoformat') else str(getattr(s, 'checkOutAt', '2026-09-03T11:00:00'))
-
+    for stay, booking, guest, room in results:
+        dto = build_guest_journey_dto(stay, booking, guest, room)
         bookings_data.append({
-            "id": s.id,
-            "bookingId": getattr(s, 'bookingId', s.id),
+            "id": dto.stayId,
+            "stayId": dto.stayId,
+            "bookingId": dto.bookingId,
             "guest": {
-                "id": guest.id if guest else "gst_101",
-                "firstName": guest.firstName if guest else "Alex",
-                "lastName": guest.lastName if guest else "Rivera",
-                "email": guest.email if guest else "alex.rivera@demo.com",
-                "phone": guest.phone if guest else "+919876543210",
-                "name": f"{guest.firstName} {guest.lastName}" if guest else "Alex Rivera"
+                "id": dto.guestId,
+                "firstName": guest.firstName,
+                "lastName": guest.lastName,
+                "email": dto.guestEmail,
+                "phone": dto.guestPhone,
+                "name": dto.guestName
             },
             "room": {
-                "id": room.id if room else "room_101",
-                "number": room.number if room else "101",
-                "type": room.type.value if room and hasattr(room.type, 'value') else (str(room.type) if room else "DELUXE"),
-                "qrIdentifier": room.qrIdentifier if room else "qr_sec_r101_e94a821f"
+                "id": dto.roomId,
+                "number": dto.roomNumber,
+                "type": dto.roomType,
+                "qrIdentifier": room.qrIdentifier
             },
-            "checkInAt": check_in_str,
-            "checkOutAt": check_out_str,
-            "status": s.status.value if hasattr(s.status, 'value') else str(s.status),
-            "adults": getattr(s, 'adults', 2),
-            "children": getattr(s, 'children', 0),
-            "totalAmount": booking.totalAmount if booking else 37500.0,
-            "currency": "INR"
+            "checkInAt": dto.checkIn.isoformat() if hasattr(dto.checkIn, 'isoformat') else str(dto.checkIn),
+            "checkOutAt": dto.checkOut.isoformat() if hasattr(dto.checkOut, 'isoformat') else str(dto.checkOut),
+            "status": dto.stayStatus,
+            "adults": dto.adults,
+            "children": dto.children,
+            "totalAmount": dto.totalAmount,
+            "currency": dto.currency
         })
 
     return {
@@ -445,6 +446,7 @@ async def get_admin_bookings(db: Session = Depends(get_db)):
             "bookings": bookings_data
         }
     }
+
 
 @router.get("/guests")
 async def get_admin_guests(db: Session = Depends(get_db)):

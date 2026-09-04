@@ -109,23 +109,31 @@ async def get_active_chat_history(request: Request, db: Session = Depends(get_db
 
 @router.post("")
 async def send_chat_message(request: Request, req: ChatMessageRequest, db: Session = Depends(get_db)):
-    # Auto-resolve stay from cookie or database fallback
     stay = get_current_guest_stay(request, db)
 
-    from app.models import MessageRole, GuestSession
-    session_id = f"sess_{stay.id}"
+    from app.models import MessageRole, GuestSession, SessionStatus
+
+    # Ensure stay is in DB
+    db_stay = db.get(Stay, stay.id)
+    if not db_stay:
+        db.add(stay)
+        db.commit()
+        db.refresh(stay)
+        db_stay = stay
 
     conv_id = req.conversationId
     if not conv_id:
-        # Get or create GuestSession dynamically to guarantee FK constraint
-        sess_stmt = select(GuestSession).where(GuestSession.stayId == stay.id)
-        guest_sess = db.exec(sess_stmt).first()
+        sess_id_val = f"sess_{db_stay.id}"
+        guest_sess = db.get(GuestSession, sess_id_val)
         if not guest_sess:
-            from app.models import SessionStatus
+            sess_stmt = select(GuestSession).where(GuestSession.stayId == db_stay.id)
+            guest_sess = db.exec(sess_stmt).first()
+            
+        if not guest_sess:
             guest_sess = GuestSession(
-                id=f"sess_{stay.id}",
-                stayId=stay.id,
-                tokenHash=f"hash_{stay.id}",
+                id=sess_id_val,
+                stayId=db_stay.id,
+                tokenHash=f"hash_{db_stay.id}",
                 deviceInfo="Web Concierge Client",
                 ipAddress="127.0.0.1",
                 status=SessionStatus.ACTIVE,
@@ -135,11 +143,9 @@ async def send_chat_message(request: Request, req: ChatMessageRequest, db: Sessi
             db.commit()
             db.refresh(guest_sess)
 
-        sess_id_val = guest_sess.id
-
         new_conv = ChatConversation(
-            sessionId=sess_id_val,
-            stayId=stay.id,
+            sessionId=guest_sess.id,
+            stayId=db_stay.id,
             title=req.message[:30] + "..."
         )
         db.add(new_conv)
@@ -147,7 +153,6 @@ async def send_chat_message(request: Request, req: ChatMessageRequest, db: Sessi
         db.refresh(new_conv)
         conv_id = new_conv.id
 
-        
     # Save user message
     user_msg = ChatMessage(
         conversationId=conv_id,
@@ -166,7 +171,7 @@ async def send_chat_message(request: Request, req: ChatMessageRequest, db: Sessi
 
     # Process AI reply with Groq tool calling or graceful fallback
     try:
-        groq_res = await process_groq_chat(db, stay, req.message, history)
+        groq_res = await process_groq_chat(db, db_stay, req.message, history)
         ai_content = groq_res["content"]
         tool_calls = groq_res.get("tool_calls", [])
     except Exception as err:
@@ -205,6 +210,8 @@ async def send_chat_message(request: Request, req: ChatMessageRequest, db: Sessi
             "toolCalls": tool_calls
         }
     }
+
+
 
 
 

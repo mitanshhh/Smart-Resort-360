@@ -373,15 +373,20 @@ async def process_groq_chat(db: Session, stay: Stay, user_message: str, history:
         "towel", "towels", "clean", "cleaning", "housekeeping", "linen", "sheet", "sheets", "bedsheet",
         "soap", "shampoo", "conditioner", "lotion", "pillow", "blanket", "bed", "duvet",
         "fly", "flies", "mosquito", "mosquitoes", "bug", "bugs", "insect", "insects", "pest", "pests",
-        "dirty", "dust", "dusty", "smell", "stain", "spill", "trash", "bin", "waste", "toiletries", "mop"
+        "dirty", "dust", "dusty", "smell", "stain", "spill", "trash", "bin", "waste", "toiletries", "mop",
+        "cup", "cups", "glass", "glasses", "mug", "mugs", "plate", "plates", "spoon", "spoons", "fork", "forks",
+        "cutlery", "crockery", "dishware", "utensil", "utensils", "kettle", "pitcher", "tray", "bucket", "ice bucket",
+        "hanger", "hangers", "iron", "ironing board", "robe", "bathrobe", "slippers"
     ]
 
     maint_keywords = [
         "ac", "aircon", "cooling", "cool", "heating", "tv", "television", "remote", "wifi", "internet",
         "light", "bulb", "switch", "power", "socket", "geyser", "shower", "drain", "clogged",
         "tap", "faucet", "leak", "leaking", "repair", "maintenance", "broken", "work", "working",
-        "dripping", "door", "lock", "keycard", "flush", "water", "plumbing"
+        "dripping", "door", "lock", "keycard", "flush", "water", "plumbing", "pressure", "low pressure",
+        "fan", "curtain", "window", "sink", "bathtub"
     ]
+
 
     dining_keywords = [
         "food", "order", "dining", "menu", "dish", "dishes", "burger", "pizza", "paneer", "chicken",
@@ -434,10 +439,11 @@ async def process_groq_chat(db: Session, stay: Stay, user_message: str, history:
         }
 
     models_to_try = [
-        settings.GROQ_MODEL or "llama-3.3-70b-versatile",
-        "llama3-8b-8192",
-        "mixtral-8x7b-32768"
+        settings.GROQ_MODEL if settings.GROQ_MODEL and "compound" not in settings.GROQ_MODEL and "8b-8192" not in settings.GROQ_MODEL else "llama-3.3-70b-versatile",
+        "llama-3.3-70b-versatile",
+        "llama-3.1-8b-instant"
     ]
+
 
     for model_candidate in models_to_try:
         try:

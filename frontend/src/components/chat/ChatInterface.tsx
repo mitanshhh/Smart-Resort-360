@@ -115,6 +115,7 @@ export function ChatInterface() {
   React.useEffect(() => {
     let isMounted = true;
     const fetchPoll = async () => {
+      if (loading) return; // Pause background polling while sending a prompt
       try {
         const query = activeConvId ? `?conversationId=${activeConvId}` : '';
         const [chatRes, reqRes] = await Promise.all([
@@ -127,6 +128,10 @@ export function ChatInterface() {
           const serverMsgs = chatData.data.messages;
           if (serverMsgs.length > 0) {
             setMessages((prev) => {
+              const hasOptimistic = prev.some((m) => m.id.startsWith('user_'));
+              if (hasOptimistic) {
+                return prev;
+              }
               if (
                 prev.length === serverMsgs.length &&
                 prev.every((m, idx) => m.id === serverMsgs[idx]?.id && m.content === serverMsgs[idx]?.content)
@@ -153,7 +158,8 @@ export function ChatInterface() {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [activeConvId]);
+  }, [activeConvId, loading]);
+
 
   // Create a new ChatGPT-style chat thread
   const handleNewChat = async () => {

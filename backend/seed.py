@@ -26,10 +26,61 @@ def parse_datetime(dt_str: Any) -> datetime:
     except Exception:
         return datetime.now()
 
+def migrate_and_cleanup_legacy_pascal_tables(db: Session):
+    table_mappings = [
+        ('"User"', 'user'),
+        ('"StaffProfile"', 'staffprofile'),
+        ('"Guest"', 'guest'),
+        ('"Room"', 'room'),
+        ('"Booking"', 'booking'),
+        ('"Stay"', 'stay'),
+        ('"GuestSession"', 'guestsession'),
+        ('"ServiceRequest"', 'servicerequest'),
+        ('"ChatConversation"', 'chatconversation'),
+        ('"ChatMessage"', 'chatmessage'),
+        ('"AuditLog"', 'auditlog'),
+        ('"ResortSettings"', 'resortsettings'),
+        ('"InventoryItem"', 'inventoryitem'),
+        ('"ModelTrainingLog"', 'modeltraininglog'),
+        ('"RevenueRateSnapshot"', 'revenueratesnapshot'),
+        ('"StaffShiftSchedule"', 'staffshiftschedule'),
+        ('"UserSession"', 'usersession'),
+        ('"users"', 'user'),
+        ('"conversations"', 'chatconversation'),
+        ('"messages"', 'chatmessage'),
+    ]
+
+
+    for pascal_tbl, lower_tbl in table_mappings:
+        try:
+            check_res = db.exec(text(f"SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = '{pascal_tbl.replace('\"', '')}');")).first()
+            exists = check_res[0] if check_res else False
+            if exists:
+                print(f"Migrating data from legacy table {pascal_tbl} to {lower_tbl}...")
+                try:
+                    db.exec(text(f"INSERT INTO {lower_tbl} SELECT * FROM {pascal_tbl} ON CONFLICT DO NOTHING;"))
+                    db.commit()
+                except Exception as e:
+                    print(f"Data copy note for {pascal_tbl} -> {lower_tbl}: {e}")
+                    db.rollback()
+                
+                print(f"Dropping legacy redundant table {pascal_tbl}...")
+                try:
+                    db.exec(text(f"DROP TABLE IF EXISTS {pascal_tbl} CASCADE;"))
+                    db.commit()
+                except Exception as e:
+                    print(f"Drop note for {pascal_tbl}: {e}")
+                    db.rollback()
+        except Exception as ex:
+            db.rollback()
+
 def seed_database():
     print("Creating SQLModel database tables...")
     SQLModel.metadata.create_all(engine)
     print("Tables initialized.")
+
+    with Session(engine) as db:
+        migrate_and_cleanup_legacy_pascal_tables(db)
 
     # Locate resort_db.json
     db_json_path = os.path.join(os.path.dirname(__file__), "..", "data", "resort_db.json")
@@ -106,11 +157,15 @@ def seed_database():
                 db.add(room_obj)
             db.commit()
 
-        # 4. Seed Guests & Stays
-        db.exec(text("DELETE FROM stay"))
-        db.exec(text("DELETE FROM booking"))
-        db.exec(text("DELETE FROM guest"))
-        db.commit()
+        # 4. Safe Child Cascade Deletion for Clean Reseeding
+        child_tables = ["chatmessage", "chatconversation", "servicerequest", "guestsession", "stay", "booking", "guest"]
+        for tbl in child_tables:
+            try:
+                db.exec(text(f"DELETE FROM {tbl}"))
+                db.commit()
+            except Exception as e:
+                db.rollback()
+
 
         full_guests = [
             {"id": "gst_101", "firstName": "John", "lastName": "Doe", "email": "john.doe@email.com", "phone": "+919876543210", "nationality": "India"},

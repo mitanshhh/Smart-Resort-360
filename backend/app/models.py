@@ -1,7 +1,9 @@
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 import enum
+from pydantic import BaseModel
 from sqlmodel import Field, SQLModel, Relationship, Column, String, JSON, DateTime
+
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -281,8 +283,8 @@ class ChatMessage(SQLModel, table=True):
     conversationId: str = Field(index=True, foreign_key="chatconversation.id")
     role: MessageRole
     content: str
-    toolCalls: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
-    toolResults: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
+    toolCalls: Optional[List[Dict[str, Any]]] = Field(default=None, sa_column=Column(JSON))
+    toolResults: Optional[List[Dict[str, Any]]] = Field(default=None, sa_column=Column(JSON))
     tokenCount: Optional[int] = None
     createdAt: datetime = Field(default_factory=utcnow)
 
@@ -382,4 +384,31 @@ class ModelTrainingLog(SQLModel, table=True):
     weightsJson: Dict[str, Any] = Field(sa_column=Column(JSON))
     trigger: str
     createdAt: datetime = Field(default_factory=utcnow)
+
+
+# Unified DTOs for Single Source of Truth
+class GuestJourneyDTO(BaseModel):
+    stayId: str
+    bookingId: str
+    guestId: str
+    roomId: str
+    roomNumber: str
+    roomType: str
+    guestName: str
+    guestEmail: str
+    guestPhone: str
+    checkIn: datetime
+    checkOut: datetime
+    stayStatus: str
+    bookingStatus: str
+    totalAmount: float
+    currency: str
+    adults: int
+    children: int
+    specialRequests: Optional[str] = None
+
+class ExtendStayRequest(BaseModel):
+    newCheckOut: datetime
+    notes: Optional[str] = None
+
 
