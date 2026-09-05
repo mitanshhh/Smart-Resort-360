@@ -46,9 +46,10 @@ export function AdminSidebar() {
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/admin/login');
+    router.push('/');
     router.refresh();
   };
+
 
   return (
     <aside className="w-64 shrink-0 bg-[#FDFBF7] text-[#1A1D20] flex flex-col border-r border-[#E5E2DC] min-h-screen font-sans">

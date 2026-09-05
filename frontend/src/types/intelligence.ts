@@ -27,7 +27,10 @@ export interface FBInventoryItem {
   spoilageRiskAmountINR: number;
   spoilageAlertText?: string;
   spoilageActionableRecommendation?: string;
+  isCritical?: boolean;
+  suggestedOrderQty?: number;
 }
+
 
 export interface InventoryIntelligenceMetrics {
   totalSkus: number;
@@ -61,6 +64,7 @@ export interface InventoryIntelligenceMetrics {
 export interface DailyRateProjection {
   date: string;
   dayOfWeek: string;
+  month?: string;
   occupancyRate: number;
   demandScore: number;
   demandLevel: 'LOW' | 'NORMAL' | 'HIGH' | 'SURGE';
@@ -103,5 +107,7 @@ export interface RevenueMetrics {
   currency: string;
   executiveSummary: string;
   dailyProjections: DailyRateProjection[];
+  monthlyProjections?: any[];
   modelTelemetry: ModelTelemetry;
 }
+

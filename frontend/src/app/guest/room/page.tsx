@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
+
 import { 
   Wifi, 
   Copy, 
@@ -21,8 +23,10 @@ import {
   Monitor,
   Zap,
   Archive,
-  Lock
+  Lock,
+  Receipt
 } from 'lucide-react';
+
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { GuestStayInfo } from '@/types';
@@ -70,14 +74,24 @@ export default function GuestRoomPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 font-display">
-          Room &amp; Resort Guide
-        </h1>
-        <p className="text-sm text-gray-500 mt-1 font-medium">
-          Everything you need to know during your stay.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 font-display">
+            Room &amp; Resort Guide
+          </h1>
+          <p className="text-sm text-gray-500 mt-1 font-medium">
+            Everything you need to know during your stay.
+          </p>
+        </div>
+
+        <Link href={roomParam ? `/guest/bill?room=${encodeURIComponent(roomParam)}` : '/guest/bill'}>
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-2xl shadow-md hover:bg-slate-800 transition-all text-xs font-semibold">
+            <Receipt className="h-4 w-4 text-emerald-400" />
+            View Room Folio &amp; Invoice
+          </button>
+        </Link>
       </div>
+
 
       {/* Room Overview Card */}
       <div className="bg-white rounded-3xl shadow-soft overflow-hidden">

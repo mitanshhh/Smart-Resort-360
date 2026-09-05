@@ -474,16 +474,60 @@ async def get_admin_bookings(db: Session = Depends(get_db)):
 
 @router.get("/guests")
 async def get_admin_guests(db: Session = Depends(get_db)):
+    from app.models import GuestBill
     try:
         guests = db.exec(select(Guest)).all()
     except Exception:
         guests = []
 
+    # Single-pass pre-fetch to avoid N+1 queries and SQLite DB locks
+    try:
+        all_stays = db.exec(select(Stay)).all()
+    except Exception:
+        all_stays = []
+
+    stays_by_guest = {}
+    for s in all_stays:
+        if s.guestId:
+            stays_by_guest.setdefault(s.guestId, []).append(s)
+
+    try:
+        all_bills = db.exec(select(GuestBill)).all()
+    except Exception:
+        all_bills = []
+
+    bills_by_stay = {}
+    bills_by_guest = {}
+    for b in all_bills:
+        if b.stayId:
+            bills_by_stay.setdefault(b.stayId, []).append(b)
+        if b.guestId:
+            bills_by_guest.setdefault(b.guestId, []).append(b)
+
+    try:
+        all_rooms = db.exec(select(Room)).all()
+    except Exception:
+        all_rooms = []
+    rooms_by_id = {r.id: r for r in all_rooms}
+
     guests_data = []
     for g in guests:
-        stay_stmt = select(Stay).where(Stay.guestId == g.id)
-        active_stay = db.exec(stay_stmt).first()
-        room = db.get(Room, active_stay.roomId) if active_stay else None
+        guest_stays = stays_by_guest.get(g.id, [])
+        active_stay = next((s for s in guest_stays if s.status in ["CHECKED_IN", "ACTIVE"]), None)
+        if not active_stay and guest_stays:
+            active_stay = guest_stays[0]
+
+        room = rooms_by_id.get(active_stay.roomId) if (active_stay and active_stay.roomId) else None
+
+        # Gather unique bills for guest
+        guest_bills_list = list(bills_by_guest.get(g.id, []))
+        for s in guest_stays:
+            for b in bills_by_stay.get(s.id, []):
+                if b not in guest_bills_list:
+                    guest_bills_list.append(b)
+
+        total_spent = sum(b.grandTotal for b in guest_bills_list)
+        invoice_count = len(guest_bills_list)
 
         guests_data.append({
             "id": g.id,
@@ -493,9 +537,29 @@ async def get_admin_guests(db: Session = Depends(get_db)):
             "email": g.email,
             "phone": g.phone,
             "nationality": g.nationality or "Indian",
-            "activeRoomNumber": room.number if room else "101",
-            "status": "ACTIVE" if active_stay else "CHECKED_OUT"
+            "activeRoomNumber": room.number if room else getattr(g, 'currentRoom', None),
+            "currentRoom": room.number if room else getattr(g, 'currentRoom', None),
+            "qrIdentifier": room.qrIdentifier if room else None,
+            "status": "ACTIVE" if active_stay else "CHECKED_OUT",
+            "totalSpent": round(total_spent, 2),
+            "invoiceCount": invoice_count,
+            "currentStayId": active_stay.id if active_stay else None
         })
+
+    # Run K-Means ML Customer Segmentation
+    try:
+        from app.ai.customer_segmentation import perform_guest_segmentation
+        segmentation_map = perform_guest_segmentation(db)
+        for g_data in guests_data:
+            seg = segmentation_map.get(g_data["id"], {})
+            g_data["customerTier"] = seg.get("tier", "STANDARD")
+            g_data["tierLabel"] = seg.get("tierLabel", "Standard Guest")
+            g_data["tierColor"] = seg.get("tierColor", "Slate")
+    except Exception:
+        for g_data in guests_data:
+            g_data["customerTier"] = "STANDARD"
+            g_data["tierLabel"] = "Standard Guest"
+            g_data["tierColor"] = "Slate"
 
     return {
         "success": True,
@@ -503,5 +567,104 @@ async def get_admin_guests(db: Session = Depends(get_db)):
             "guests": guests_data
         }
     }
+
+
+@router.get("/guests/{guest_id}/bills")
+async def get_admin_guest_bills(guest_id: str, db: Session = Depends(get_db)):
+    from app.models import GuestBill, ResortSettings
+    from app.core.billing import create_or_get_bill_for_stay
+
+    guest = db.get(Guest, guest_id)
+    if not guest:
+        raise HTTPException(status_code=404, detail="Guest profile not found")
+
+    stays = db.exec(select(Stay).where(Stay.guestId == guest.id)).all()
+    for s in stays:
+        try:
+            create_or_get_bill_for_stay(s.id, db)
+        except Exception:
+            pass
+
+    stay_ids = [s.id for s in stays]
+    bills = []
+    if stay_ids:
+        bills = db.exec(select(GuestBill).where((GuestBill.guestId == guest.id) | (GuestBill.stayId.in_(stay_ids)))).all()
+    else:
+        bills = db.exec(select(GuestBill).where(GuestBill.guestId == guest.id)).all()
+
+    unique_bills = list({b.id: b for b in bills}.values())
+    unique_bills.sort(key=lambda b: b.generatedAt or datetime.min, reverse=True)
+
+    settings_rows = db.exec(select(ResortSettings)).all()
+    settings_dict = {}
+    for s in settings_rows:
+        if hasattr(s, 'key') and hasattr(s, 'value'):
+            settings_dict[s.key] = s.value
+        elif hasattr(s, 'name'):
+            settings_dict['resort_name'] = getattr(s, 'name', 'Celestial Resort & Spa')
+            settings_dict['resort_address'] = getattr(s, 'address', '')
+            settings_dict['resort_phone'] = getattr(s, 'phone', '')
+            settings_dict['resort_email'] = getattr(s, 'email', '')
+
+    formatted_bills = []
+    for bill in unique_bills:
+        stay = db.get(Stay, bill.stayId) if bill.stayId else None
+        room = db.get(Room, bill.roomId or (stay.roomId if stay else None)) if (bill.roomId or (stay and stay.roomId)) else None
+        booking = db.get(Booking, bill.bookingId or (stay.bookingId if stay else None)) if (bill.bookingId or (stay and stay.bookingId)) else None
+
+        formatted_bills.append({
+            "id": bill.id,
+            "invoiceNumber": bill.invoiceNumber,
+            "stayId": bill.stayId,
+            "lineItems": bill.lineItems or [],
+            "subtotal": bill.subtotal,
+            "serviceChargeRate": bill.serviceChargeRate,
+            "serviceCharge": bill.serviceCharge,
+            "taxRate": bill.taxRate,
+            "tax": bill.tax,
+            "taxLabel": bill.taxLabel,
+            "tip": bill.tip,
+            "grandTotal": bill.grandTotal,
+            "currency": bill.currency,
+            "paymentStatus": bill.paymentStatus,
+            "notes": bill.notes,
+            "generatedAt": bill.generatedAt.isoformat() if bill.generatedAt else None,
+            "guest": {
+                "firstName": guest.firstName,
+                "lastName": guest.lastName,
+                "email": guest.email,
+                "phone": guest.phone
+            },
+            "room": {
+                "number": room.number if room else "101",
+                "type": room.type.value if hasattr(room.type, "value") else str(room.type) if room else "DELUXE"
+            },
+            "stay": {
+                "checkIn": (stay.checkInAt or (booking.checkIn if booking else stay.createdAt)).isoformat() if stay else None,
+                "checkOut": (stay.checkOutAt or datetime.utcnow()).isoformat() if stay else None
+            },
+            "resort": {
+                "name": settings_dict.get("resort_name", "Celestial Resort & Spa"),
+                "address": settings_dict.get("resort_address", "108 Coastal Ocean Drive, Goa"),
+                "phone": settings_dict.get("resort_phone", "+91 832 987 6543"),
+                "email": settings_dict.get("resort_email", "concierge@celestialresort.com"),
+                "logoUrl": settings_dict.get("bill_logo_url", "")
+            }
+        })
+
+    return {
+        "success": True,
+        "data": {
+            "guest": {
+                "id": guest.id,
+                "name": f"{guest.firstName} {guest.lastName}",
+                "email": guest.email,
+                "phone": guest.phone
+            },
+            "bills": formatted_bills
+        }
+    }
+
+
 
 

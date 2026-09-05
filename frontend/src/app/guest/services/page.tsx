@@ -13,8 +13,11 @@ import {
   CheckCircle2, 
   AlertCircle,
   Plus,
-  Loader2
+  Loader2,
+  Compass
 } from 'lucide-react';
+import ResortExperiencesModal from '@/components/guest/ResortExperiencesModal';
+
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -117,15 +120,40 @@ function ServicesContent() {
     }
   };
 
+  const [isExperiencesModalOpen, setIsExperiencesModalOpen] = React.useState(false);
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 font-display">
-          Resort Services
+          Resort Guest Services
         </h1>
         <p className="text-sm text-gray-500 mt-1 font-medium">
-          Anything you need, delivered.
+          Order 1-click service requests or custom room requests.
         </p>
+      </div>
+
+      {/* Resort Experiences & Spa Featured Banner */}
+      <div 
+        onClick={() => setIsExperiencesModalOpen(true)}
+        className="p-5 rounded-3xl bg-slate-900 border border-slate-800 text-white cursor-pointer hover:border-teal-500/50 transition-all flex items-center justify-between group shadow-lg"
+      >
+        <div className="flex items-center gap-4">
+          <div className="p-3 rounded-2xl bg-teal-500/20 text-teal-400 border border-teal-500/30 group-hover:scale-105 transition-transform">
+            <Compass className="h-6 w-6" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-white group-hover:text-teal-400 transition-colors">
+              Resort Experiences &amp; Spa
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Book private beachfront cabanas, spa treatments &amp; sunset cruises
+            </p>
+          </div>
+        </div>
+        <span className="text-xs font-semibold text-teal-400 group-hover:translate-x-1 transition-transform">
+          Explore &rarr;
+        </span>
       </div>
 
       {successMsg && (
@@ -239,9 +267,20 @@ function ServicesContent() {
           </div>
         </div>
       </div>
+
+      <ResortExperiencesModal
+        isOpen={isExperiencesModalOpen}
+        onClose={() => setIsExperiencesModalOpen(false)}
+        roomCode={roomParam || undefined}
+        onBookingSuccess={() => {
+          setIsExperiencesModalOpen(false);
+          setSuccessMsg('Experience successfully booked and added to your room folio!');
+        }}
+      />
     </div>
   );
 }
+
 
 export default function ServicesPage() {
   return (

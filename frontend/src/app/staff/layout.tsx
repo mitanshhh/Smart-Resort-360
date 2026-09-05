@@ -17,21 +17,22 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
       .then((res) => res.json())
       .then((data) => {
         if (!data.success || !data.data?.user) {
-          router.push('/admin/login');
+          router.push('/');
         } else {
           setStaffUser(data.data.user);
           setLoading(false);
         }
       })
       .catch(() => {
-        router.push('/admin/login');
+        router.push('/');
       });
   }, [router]);
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/admin/login');
+    router.push('/');
   };
+
 
   if (loading) {
     return (

@@ -61,6 +61,8 @@ class ServiceRequestType(str, enum.Enum):
     RECEPTION = "RECEPTION"
     TRANSPORT = "TRANSPORT"
     OTHER = "OTHER"
+    SPA = "SPA"
+
 
 class Priority(str, enum.Enum):
     LOW = "LOW"
@@ -411,5 +413,46 @@ class GuestJourneyDTO(BaseModel):
 class ExtendStayRequest(BaseModel):
     newCheckOut: datetime
     notes: Optional[str] = None
+
+class GuestBill(SQLModel, table=True):
+    __tablename__ = "guestbill"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    stayId: str = Field(unique=True, index=True)
+    bookingId: Optional[str] = Field(default=None, index=True)
+    guestId: Optional[str] = Field(default=None, index=True)
+    roomId: Optional[str] = Field(default=None, index=True)
+    invoiceNumber: str = Field(unique=True, index=True)
+    lineItems: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
+    subtotal: float = Field(default=0.0)
+    serviceChargeRate: float = Field(default=0.10)
+    serviceCharge: float = Field(default=0.0)
+    taxRate: float = Field(default=0.18)
+    tax: float = Field(default=0.0)
+    taxLabel: str = Field(default="GST (18%)")
+    tip: float = Field(default=0.0)
+    grandTotal: float = Field(default=0.0)
+    currency: str = Field(default="INR")
+    paymentStatus: str = Field(default="PAID")
+    notes: Optional[str] = None
+    generatedAt: datetime = Field(default_factory=utcnow)
+    paidAt: Optional[datetime] = None
+
+class ResortFeature(SQLModel, table=True):
+    __tablename__ = "resortfeature"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    name: str
+    category: str = Field(default="EXPERIENCE")
+    description: str
+    price: float = Field(default=0.0)
+    currency: str = Field(default="INR")
+    capacity: int = Field(default=2)
+    duration: Optional[str] = Field(default="60 mins")
+    images: List[str] = Field(default=[], sa_column=Column(JSON))
+    isPaid: bool = Field(default=False)
+    isActive: bool = Field(default=True)
+    availabilitySchedule: Optional[str] = Field(default="Daily 8:00 AM - 8:00 PM")
+    createdAt: datetime = Field(default_factory=utcnow)
+    updatedAt: datetime = Field(default_factory=utcnow)
+
 
 

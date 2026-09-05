@@ -287,7 +287,74 @@ def seed_database():
                 db.add(snapshot)
             db.commit()
 
+        # 9. Seed Resort Features (Experiences & Spa)
+        from app.models import ResortFeature
+        existing_features = db.exec(select(ResortFeature)).all()
+        if not existing_features:
+            print("Seeding Resort Features...")
+            demo_features = [
+                ResortFeature(
+                    id="feat_spa_couple",
+                    name="Couple Aromatherapy Relaxing Massage",
+                    category="SPA",
+                    description="90-minute full body massage with warm botanical oils in private couple suite.",
+                    price=5000.0,
+                    capacity=2,
+                    duration="90 mins",
+                    isPaid=True,
+                    isActive=True
+                ),
+                ResortFeature(
+                    id="feat_spa_abhyanga",
+                    name="Ayurvedic Abhyanga Deep Tissue Treatment",
+                    category="SPA",
+                    description="Traditional 60-minute therapeutic herbal oil massage designed for deep muscular rejuvenation.",
+                    price=3500.0,
+                    capacity=1,
+                    duration="60 mins",
+                    isPaid=True,
+                    isActive=True
+                ),
+                ResortFeature(
+                    id="feat_cabana",
+                    name="Sunset Beachfront Luxury Cabana Rental",
+                    category="EXPERIENCE",
+                    description="Exclusive private beachfront cabana rental with dedicated beach butler service & tropical fruit basket.",
+                    price=2000.0,
+                    capacity=4,
+                    duration="4 Hours",
+                    isPaid=True,
+                    isActive=True
+                ),
+                ResortFeature(
+                    id="feat_dinner",
+                    name="Private Candlelight Beachside 4-Course Dinner",
+                    category="EXPERIENCE",
+                    description="Romantic private dining setup on white sands with oceanfront 4-course menu and sommelier wine pairing.",
+                    price=6500.0,
+                    capacity=2,
+                    duration="3 Hours",
+                    isPaid=True,
+                    isActive=True
+                ),
+                ResortFeature(
+                    id="feat_jetski",
+                    name="Jet Ski Water Sports Safari",
+                    category="EXPERIENCE",
+                    description="Guided 45-minute coastal water adventure safari with professional safety marshal.",
+                    price=2800.0,
+                    capacity=2,
+                    duration="45 mins",
+                    isPaid=True,
+                    isActive=True
+                )
+            ]
+            for f in demo_features:
+                db.add(f)
+            db.commit()
+
         print("Database seeding completed successfully!")
 
 if __name__ == "__main__":
     seed_database()
+

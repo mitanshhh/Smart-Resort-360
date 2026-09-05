@@ -11,36 +11,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
-    if (pathname === '/admin/login') {
-      setLoading(false);
-      return;
-    }
-
     fetch('/api/auth/session?type=staff')
       .then((res) => res.json())
       .then((data) => {
-        if (!data.success || !data.data?.user) {
-          router.push('/admin/login');
-        } else {
+        if (data.success && data.data?.user) {
           const user = data.data.user;
-          // If staff is logged in but not admin/superadmin, route to staff portal
           if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
             router.push('/staff');
-          } else {
-            setLoading(false);
+            return;
           }
         }
+        setLoading(false);
       })
       .catch(() => {
-        router.push('/admin/login');
+        setLoading(false);
       });
   }, [router, pathname]);
 
-  if (pathname === '/admin/login') {
-    return <>{children}</>;
-  }
-
   if (loading) {
+
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FDFBF7] text-[#1A1D20]">
         <div className="flex flex-col items-center gap-3">

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, User, LayoutGrid, CheckCircle, Info } from 'lucide-react';
+import { Home, User, LayoutGrid, CheckCircle, Info, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils/utils';
 import { useRoomParam } from '@/lib/utils/room';
 
@@ -16,11 +16,12 @@ export function GuestBottomNav() {
 
   const navItems = [
     { label: 'Home', href: '/guest', icon: Home },
-    { label: 'Concierge', href: '/guest/chat', icon: User },
     { label: 'Services', href: '/guest/services', icon: LayoutGrid },
     { label: 'Requests', href: '/guest/requests', icon: CheckCircle },
+    { label: 'Folio Bill', href: '/guest/bill', icon: Receipt },
     { label: 'Room', href: '/guest/room', icon: Info },
   ];
+
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#FBFBF9] border-t border-gray-200 px-6 py-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.03)] rounded-t-2xl font-sans">

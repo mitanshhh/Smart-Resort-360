@@ -48,7 +48,9 @@ export type ServiceRequestType =
   | 'ROOM_SERVICE' 
   | 'RECEPTION' 
   | 'TRANSPORT' 
-  | 'OTHER';
+  | 'OTHER'
+  | 'SPA';
+
 
 export type Priority = 
   | 'LOW' 
@@ -220,3 +222,76 @@ export interface DashboardStats {
   inProgressRequests: number;
   completedRequestsToday: number;
 }
+
+export interface BillLineItem {
+  id: string;
+  category: string;
+  description: string;
+  date?: string;
+  orderedAt?: string | null;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  details?: string;
+}
+
+export interface GuestBillData {
+  id: string;
+  invoiceNumber: string;
+  stayId: string;
+  guestId?: string;
+  roomId?: string;
+  lineItems: BillLineItem[];
+  subtotal: number;
+  serviceChargeRate: number;
+  serviceCharge: number;
+  taxRate: number;
+  tax: number;
+  taxLabel: string;
+  tip: number;
+  grandTotal: number;
+  currency: string;
+  paymentStatus: string;
+  notes?: string;
+  generatedAt?: string;
+  paidAt?: string;
+  guest?: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  };
+  room?: {
+    number: string;
+    type: string;
+  };
+  stay?: {
+    checkIn: string | null;
+    checkOut: string | null;
+  };
+  resort?: {
+    name: string;
+    address: string;
+    phone: string;
+    email: string;
+    logoUrl?: string;
+  };
+}
+
+export interface ResortFeatureItem {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  price: number;
+  currency?: string;
+  capacity: number;
+  duration?: string;
+  images: string[];
+  isPaid: boolean;
+  isActive?: boolean;
+  availabilitySchedule?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+

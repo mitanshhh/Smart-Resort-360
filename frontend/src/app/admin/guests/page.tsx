@@ -17,8 +17,16 @@ import {
   ExternalLink, 
   Copy, 
   Download, 
-  Send 
+  Send,
+  Receipt,
+  FileText,
+  ChevronUp,
+  Printer,
+  Eye,
+  Sparkles
 } from 'lucide-react';
+import GuestBill from '@/components/guest/GuestBill';
+
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -33,7 +41,7 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { format as dfFormat, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isToday, startOfWeek, endOfWeek } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight, Check, Calendar as CalendarIcon, BedDouble, Clock } from 'lucide-react';
 
-export default function AdminGuestsPage(props?: { hideHeader?: boolean }) {
+export default function AdminGuestsPage(props: any) {
   const hideHeader = props?.hideHeader ?? false;
   const [guests, setGuests] = React.useState<any[]>([]);
   const [rooms, setRooms] = React.useState<any[]>([]);
@@ -41,6 +49,39 @@ export default function AdminGuestsPage(props?: { hideHeader?: boolean }) {
   const [isAddOpen, setIsAddOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
+
+  // Guest Folio Invoices state
+  const [expandedGuestId, setExpandedGuestId] = React.useState<string | null>(null);
+  const [guestBills, setGuestBills] = React.useState<Record<string, any[]>>({});
+  const [loadingBills, setLoadingBills] = React.useState<Record<string, boolean>>({});
+  const [selectedBillForModal, setSelectedBillForModal] = React.useState<any | null>(null);
+
+  const fetchGuestBills = React.useCallback(async (guestId: string) => {
+    setLoadingBills((prev) => ({ ...prev, [guestId]: true }));
+    try {
+      const res = await fetch(`/api/admin/guests/${guestId}/bills`);
+      const data = await res.json();
+      if (res.ok && data.success && data.data?.bills) {
+        setGuestBills((prev) => ({ ...prev, [guestId]: data.data.bills }));
+      }
+    } catch (e) {
+      console.error('Failed to fetch bills for guest:', e);
+    } finally {
+      setLoadingBills((prev) => ({ ...prev, [guestId]: false }));
+    }
+  }, []);
+
+  const toggleGuestInvoices = (guestId: string) => {
+    if (expandedGuestId === guestId) {
+      setExpandedGuestId(null);
+    } else {
+      setExpandedGuestId(guestId);
+      if (!guestBills[guestId]) {
+        fetchGuestBills(guestId);
+      }
+    }
+  };
+
 
   // Check-In QR Pass Modal state
   const [qrPassModal, setQrPassModal] = React.useState<{
@@ -287,6 +328,7 @@ export default function AdminGuestsPage(props?: { hideHeader?: boolean }) {
               <thead className="bg-transparent text-[#8A919D] uppercase tracking-wider font-semibold border-b border-[#E5E1D8] text-[10px]">
                 <tr>
                   <th className="px-6 py-4">Name</th>
+                  <th className="px-6 py-4">Customer Tier</th>
                   <th className="px-6 py-4">Mobile / Phone (OTP)</th>
                   <th className="px-6 py-4">Email</th>
                   <th className="px-6 py-4">Nationality</th>
@@ -298,75 +340,223 @@ export default function AdminGuestsPage(props?: { hideHeader?: boolean }) {
               <tbody className="divide-y divide-[#E5E1D8]">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-[#647084] text-sm">
+                    <td colSpan={8} className="p-8 text-center text-[#647084] text-sm">
                       No guests found. Click &quot;Check-In New Guest&quot; to add a customer.
                     </td>
                   </tr>
                 ) : (
-                  filtered.map((g) => (
-                    <tr key={g.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 font-bold text-[#14213D] text-[13px]">
-                        {g.firstName} {g.lastName}
-                      </td>
-                      <td className="px-6 py-4 font-mono font-medium text-[#159A62]">
-                        {g.phone}
-                      </td>
-                      <td className="px-6 py-4 text-[#647084]">
-                        {g.email}
-                      </td>
-                      <td className="px-6 py-4 text-[#14213D]">
-                        {g.nationality || 'Indian'}
-                      </td>
-                      <td className="px-6 py-4">
-                        {g.currentRoom ? (
-                          <Badge className="bg-[#E8F7EF] text-[#16824B] hover:bg-[#E8F7EF] text-[10px] uppercase font-bold px-2 py-0.5 rounded-full">
-                            Room {g.currentRoom}
-                          </Badge>
-                        ) : (
-                          <span className="text-[#8A919D] text-[11px] font-medium">No active stay</span>
+                  filtered.map((g) => {
+                    const isExpanded = expandedGuestId === g.id;
+                    const billsList = guestBills[g.id] || [];
+                    const isLoading = loadingBills[g.id];
+
+                    return (
+                      <React.Fragment key={g.id}>
+                        <tr className={`hover:bg-gray-50 transition-colors ${isExpanded ? 'bg-[#FDF7E8]/50' : ''}`}>
+                          <td className="px-6 py-4 font-bold text-[#14213D] text-[13px]">
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => toggleGuestInvoices(g.id)}
+                                className="flex items-center gap-2 group text-left hover:text-[#B8860B] transition-colors"
+                              >
+                                {isExpanded ? (
+                                  <ChevronUp className="h-4 w-4 text-[#B8860B]" />
+                                ) : (
+                                  <ChevronDown className="h-4 w-4 text-[#8A919D] group-hover:text-[#B8860B]" />
+                                )}
+                                <span>{g.firstName} {g.lastName}</span>
+                              </button>
+
+                              {g.invoiceCount > 0 && (
+                                <button
+                                  onClick={() => toggleGuestInvoices(g.id)}
+                                  className="px-2 py-0.5 rounded-full bg-[#FDF7E8] text-[#B8860B] border border-[#F2EFE9] text-[10px] font-bold flex items-center gap-1 hover:bg-[#F9EFCF] transition-colors"
+                                >
+                                  <Receipt className="h-3 w-3" />
+                                  <span>{g.invoiceCount} Bill{g.invoiceCount > 1 ? 's' : ''} &bull; ₹{(g.totalSpent || 0).toLocaleString()}</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+
+                          <td className="px-6 py-4">
+                            {g.customerTier === 'VIP' ? (
+                              <Badge className="bg-[#FFF8E7] text-[#B8860B] border border-[#F2EFE9] text-[10px] uppercase font-bold px-2.5 py-1 rounded-full flex items-center gap-1 w-fit shadow-xs">
+                                <Sparkles className="h-3 w-3 text-[#B8860B]" />
+                                VIP Customer
+                              </Badge>
+                            ) : g.customerTier === 'MID_TIER' ? (
+                              <Badge className="bg-[#EBF3FF] text-[#1E6091] border border-[#D0E2FF] text-[10px] uppercase font-bold px-2.5 py-1 rounded-full flex items-center gap-1 w-fit">
+                                Mid-Tier
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="bg-gray-50 text-slate-600 border-slate-200 text-[10px] uppercase font-bold px-2.5 py-1 rounded-full w-fit">
+                                Standard
+                              </Badge>
+                            )}
+                          </td>
+
+                          <td className="px-6 py-4 font-mono font-medium text-[#159A62]">
+                            {g.phone}
+                          </td>
+
+                          <td className="px-6 py-4 text-[#647084]">
+                            {g.email}
+                          </td>
+
+                          <td className="px-6 py-4 text-[#14213D]">
+                            {g.nationality || 'Indian'}
+                          </td>
+
+                          <td className="px-6 py-4">
+                            {g.currentRoom || g.activeRoomNumber ? (
+                              <Badge className="bg-[#E8F7EF] text-[#16824B] hover:bg-[#E8F7EF] text-[10px] uppercase font-bold px-2 py-0.5 rounded-full">
+                                Room {g.currentRoom || g.activeRoomNumber}
+                              </Badge>
+                            ) : (
+                              <span className="text-[#8A919D] text-[11px] font-medium">No active stay</span>
+                            )}
+                          </td>
+
+                          <td className="px-6 py-4 text-center">
+                            {(g.currentRoom || g.activeRoomNumber) && (g.qrIdentifier || g.activeRoomNumber) ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+                                  const qrId = g.qrIdentifier || `qr_${g.currentRoom || g.activeRoomNumber}`;
+                                  setQrPassModal({
+                                    isOpen: true,
+                                    guestName: `${g.firstName} ${g.lastName || ''}`.trim(),
+                                    phone: g.phone,
+                                    roomNumber: g.currentRoom || g.activeRoomNumber,
+                                    roomId: `room_${g.currentRoom || g.activeRoomNumber}`,
+                                    qrIdentifier: qrId,
+                                    maskedUrl: `${origin}/r/${qrId}`,
+                                  });
+                                }}
+                                className="h-8 px-4 text-[12px] font-bold gap-2 rounded-full border-[#E5E1D8] text-[#14213D] hover:bg-gray-50 bg-white"
+                              >
+                                <QrCode className="h-4 w-4 text-[#159A62]" />
+                                View QR Pass
+                              </Button>
+                            ) : (
+                              <span className="text-[#8A919D] text-[11px] font-medium">—</span>
+                            )}
+                          </td>
+
+                          <td className="px-6 py-4 text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => toggleGuestInvoices(g.id)}
+                                className="h-8 px-2 text-[#B8860B] hover:text-[#996515] hover:bg-[#FDF7E8] text-[12px] font-semibold gap-1 rounded-lg"
+                                title="View Guest Bills & Invoices"
+                              >
+                                <Receipt className="h-4 w-4" />
+                                <span className="hidden sm:inline">Bills</span>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteGuest(g.id, `${g.firstName} ${g.lastName}`)}
+                                className="h-8 w-8 p-0 text-rose-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                                title="Remove Guest Profile"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+
+                        {/* Expanded Invoices Accordion / Drawer */}
+                        {isExpanded && (
+                          <tr className="bg-[#FAF9F5] border-b border-[#E5E1D8]">
+                            <td colSpan={8} className="p-4 sm:p-6">
+                              <div className="space-y-4 max-w-4xl">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <Receipt className="h-4 w-4 text-[#B8860B]" />
+                                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#14213D]">
+                                      Guest Invoices &amp; Folios ({g.firstName} {g.lastName})
+                                    </h4>
+                                  </div>
+                                  <button
+                                    onClick={() => setExpandedGuestId(null)}
+                                    className="text-[11px] font-bold text-[#8A919D] hover:text-[#14213D]"
+                                  >
+                                    Close &times;
+                                  </button>
+                                </div>
+
+                                {isLoading ? (
+                                  <div className="p-6 text-center text-xs text-[#647084] flex items-center justify-center gap-2">
+                                    <Loader2 className="h-4 w-4 animate-spin text-[#B8860B]" />
+                                    <span>Fetching guest invoices &amp; billing history...</span>
+                                  </div>
+                                ) : billsList.length === 0 ? (
+                                  <div className="p-6 rounded-2xl bg-white border border-[#E5E1D8] text-center text-xs text-[#647084]">
+                                    No invoices generated yet for this guest. Charges will appear here automatically when services or room rates are recorded.
+                                  </div>
+                                ) : (
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {billsList.map((bill) => (
+                                      <div
+                                        key={bill.id}
+                                        className="p-4 rounded-2xl bg-white border border-[#E5E1D8] shadow-sm hover:border-[#C89B3C] transition-all space-y-3 flex flex-col justify-between"
+                                      >
+                                        <div className="space-y-1.5">
+                                          <div className="flex items-center justify-between">
+                                            <span className="font-mono font-bold text-xs text-[#14213D]">
+                                              {bill.invoiceNumber}
+                                            </span>
+                                            <Badge className="bg-[#E8F7EF] text-[#16824B] border-none text-[9px] uppercase font-bold px-2 py-0.5">
+                                              {bill.paymentStatus || 'PAID'}
+                                            </Badge>
+                                          </div>
+
+                                          <p className="text-[11px] text-[#647084]">
+                                            Room #{bill.room?.number || '101'} ({bill.room?.type || 'DELUXE'}) &bull; Stay #{bill.stayId?.slice(0, 8)}
+                                          </p>
+
+                                          <div className="text-[11px] text-[#8A919D] pt-1">
+                                            {bill.lineItems?.length || 0} line items &bull; Generated: {bill.generatedAt ? new Date(bill.generatedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent'}
+                                          </div>
+                                        </div>
+
+                                        <div className="pt-3 border-t border-[#F2EFE9] flex items-center justify-between">
+                                          <div>
+                                            <span className="text-[10px] uppercase font-bold text-[#8A919D]">Grand Total</span>
+                                            <p className="text-sm font-bold text-[#14213D]">
+                                              ₹{bill.grandTotal?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </p>
+                                          </div>
+
+                                          <Button
+                                            size="sm"
+                                            onClick={() => setSelectedBillForModal(bill)}
+                                            className="bg-[#14213D] hover:bg-[#203158] text-white text-[11px] font-bold h-8 rounded-xl gap-1.5 px-3"
+                                          >
+                                            <Eye className="h-3.5 w-3.5" />
+                                            View &amp; Print Invoice
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
                         )}
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        {g.currentRoom && g.qrIdentifier ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
-                              setQrPassModal({
-                                isOpen: true,
-                                guestName: `${g.firstName} ${g.lastName || ''}`.trim(),
-                                phone: g.phone,
-                                roomNumber: g.currentRoom,
-                                roomId: `room_${g.currentRoom}`,
-                                qrIdentifier: g.qrIdentifier,
-                                maskedUrl: `${origin}/r/${g.qrIdentifier}`,
-                              });
-                            }}
-                            className="h-8 px-4 text-[12px] font-bold gap-2 rounded-full border-[#E5E1D8] text-[#14213D] hover:bg-gray-50 bg-white"
-                          >
-                            <QrCode className="h-4 w-4 text-[#159A62]" />
-                            View QR Pass
-                          </Button>
-                        ) : (
-                          <span className="text-[#8A919D] text-[11px] font-medium">—</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteGuest(g.id, `${g.firstName} ${g.lastName}`)}
-                          className="h-8 w-8 p-0 text-rose-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
-                          title="Remove Guest Profile"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))
+                      </React.Fragment>
+                    );
+                  })
                 )}
               </tbody>
+
             </table>
           </div>
         </CardContent>
@@ -609,9 +799,33 @@ export default function AdminGuestsPage(props?: { hideHeader?: boolean }) {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Admin Invoice Preview Modal */}
+      {selectedBillForModal && (
+        <Dialog open={!!selectedBillForModal} onOpenChange={() => setSelectedBillForModal(null)}>
+          <DialogContent className="max-w-2xl bg-[#FAF9F5] border border-[#E5E1D8] text-[#14213D] rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="flex flex-row items-center justify-between pb-2 border-b border-[#E5E1D8]">
+              <div>
+                <DialogTitle className="text-lg font-bold text-[#14213D] flex items-center gap-2">
+                  <Receipt className="h-5 w-5 text-[#C89B3C]" />
+                  Invoice {selectedBillForModal.invoiceNumber}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-[#647084] mt-0.5">
+                  Guest Folio Billing Record for {selectedBillForModal.guest?.firstName} {selectedBillForModal.guest?.lastName}
+                </DialogDescription>
+              </div>
+            </DialogHeader>
+
+            <div className="py-4">
+              <GuestBill bill={selectedBillForModal} allowTipEditing={false} theme="resort" />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
+
 
 function CustomSelect({ value, onValueChange, options, placeholder, required, icon: Icon }: any) {
   return (
