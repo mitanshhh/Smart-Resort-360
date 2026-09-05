@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,9 +9,9 @@ import {
   Building2 
 } from 'lucide-react';
 
-import AdminBookingsPage from '@/app/admin/bookings/page';
-import AdminRoomsPage from '@/app/admin/rooms/page';
-import AdminGuestsPage from '@/app/admin/guests/page';
+import { AdminBookingsView } from '@/app/admin/bookings/AdminBookingsView';
+import { AdminRoomsView } from '@/app/admin/rooms/AdminRoomsView';
+import { AdminGuestsView } from '@/app/admin/guests/AdminGuestsView';
 
 export default function GuestAndRoomOperationsHub() {
   const router = useRouter();
@@ -96,19 +96,19 @@ export default function GuestAndRoomOperationsHub() {
       {/* Tab Contents */}
       {activeTab === 'bookings' && (
         <div className="animate-in fade-in duration-300">
-          <AdminBookingsPage hideHeader={true} />
+          <AdminBookingsView hideHeader={true} />
         </div>
       )}
 
       {activeTab === 'rooms' && (
         <div className="animate-in fade-in duration-300">
-          <AdminRoomsPage hideHeader={true} />
+          <AdminRoomsView hideHeader={true} />
         </div>
       )}
 
       {activeTab === 'guests' && (
         <div className="animate-in fade-in duration-300">
-          <AdminGuestsPage hideHeader={true} />
+          <AdminGuestsView hideHeader={true} />
         </div>
       )}
     </div>

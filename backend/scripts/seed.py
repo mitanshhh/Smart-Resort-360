@@ -1,10 +1,29 @@
-import json
+"""
+Smart Resort 360 — Database Seed Script
+=========================================
+Run this ONCE to populate the database with demo data for development/hackathon demos.
+
+    cd backend
+    python scripts/seed.py
+
+This script is intentionally NOT called on server startup (see app/main.py).
+Production servers should only apply migrations via Alembic, not re-seed.
+"""
+
 import os
+import sys
+
+# Allow running from within the backend/ directory
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from dotenv import load_dotenv
+load_dotenv()
+
+import json
 from datetime import datetime, timedelta
 from typing import Dict, Any
 from sqlmodel import SQLModel, Session, select
 from sqlalchemy import text
-
 
 from app.database import engine
 from app.core.security import get_password_hash
@@ -16,6 +35,7 @@ from app.models import (
     RevenueRateSnapshot, AuditLog
 )
 
+
 def parse_datetime(dt_str: Any) -> datetime:
     if isinstance(dt_str, datetime):
         return dt_str
@@ -26,8 +46,6 @@ def parse_datetime(dt_str: Any) -> datetime:
     except Exception:
         return datetime.now()
 
-def migrate_and_cleanup_legacy_pascal_tables(db: Session):
-    pass
 
 def seed_database():
     print("Creating SQLModel database tables...")
@@ -65,17 +83,16 @@ def seed_database():
         existing_settings = db.exec(select(ResortSettings)).first()
         if not existing_settings:
             print("Seeding ResortSettings...")
-            json_settings = data.get("settings", {})
-            settings = ResortSettings(
-                name=json_settings.get("resort_name", "Grand Paradise Resort"),
-                address=json_settings.get("resort_address", "123 Paradise Beach, Tropical Bay"),
-                phone=json_settings.get("resort_phone", "+1-800-PARADISE"),
-                email=json_settings.get("resort_email", "concierge@paradiseresort.com"),
-                wifiSsid=json_settings.get("wifi_ssid", "Paradise_Guest_Ultra"),
-                wifiPassword=json_settings.get("wifi_password", "paradise2024!"),
-                currency=json_settings.get("currency", "INR")
+            settings_obj = ResortSettings(
+                name="Celestial Resort",
+                address="1 Celestial Drive, Paradise Beach",
+                phone="+1-800-CELESTIAL",
+                email="concierge@celestialresort.com",
+                wifiSsid="CelestialGuest_Ultra",
+                wifiPassword="CelestialStay2026!",
+                currency="INR"
             )
-            db.add(settings)
+            db.add(settings_obj)
             db.commit()
 
         # 4. Seed Rooms
@@ -103,11 +120,10 @@ def seed_database():
                 qrIdentifier=f"qr_{dr['number']}",
                 qrCodeUrl=f"/r/{dr['number']}",
                 status=dr["status"],
-                description="Luxury Ocean View Villa & Suite"
+                description="Luxury Ocean View Room"
             )
             db.merge(r_obj)
         db.commit()
-
 
         full_guests = [
             {"id": "gst_101", "firstName": "John", "lastName": "Doe", "email": "john.doe@email.com", "phone": "+919876543210", "nationality": "India"},
@@ -130,7 +146,6 @@ def seed_database():
             )
             db.merge(guest_obj)
         db.commit()
-
 
         # 5. Seed Bookings & Stays
         now = datetime.now()
@@ -157,9 +172,6 @@ def seed_database():
                 currency="INR"
             )
             db.merge(bkg_obj)
-
-
-
             stay_obj = Stay(
                 id=s["id"],
                 bookingId=s["bookingId"],
@@ -174,55 +186,34 @@ def seed_database():
             db.merge(stay_obj)
         db.commit()
 
-        # Purge legacy fnb_ items from InventoryItem table
-        legacy_items = db.exec(select(InventoryItem).where(InventoryItem.id.like("fnb_%"))).all()
-        for item in legacy_items:
-            db.delete(item)
-        db.commit()
-
-
-        # 6. Seed Inventory Items (Clean Raw Materials)
+        # 6. Seed Inventory Items
         existing_inventory = db.exec(select(InventoryItem)).all()
         if not existing_inventory or len(existing_inventory) < 15:
-            print("Seeding Clean Raw Material F&B Inventory Items...")
+            print("Seeding F&B Inventory Items...")
             raw_materials = [
-                # DAIRY
                 {"id": "inv_raw_101", "name": "Milk", "category": "DAIRY", "quantity": 45.0, "unit": "L", "minThreshold": 20.0, "unitCost": 65.0, "supplier": "Amul Dairy Fresh"},
                 {"id": "inv_raw_102", "name": "Cheese", "category": "DAIRY", "quantity": 15.0, "unit": "kg", "minThreshold": 8.0, "unitCost": 450.0, "supplier": "Amul Dairy Fresh"},
                 {"id": "inv_raw_103", "name": "Ghee", "category": "DAIRY", "quantity": 12.0, "unit": "kg", "minThreshold": 5.0, "unitCost": 620.0, "supplier": "Desi Dairy Farms"},
                 {"id": "inv_raw_104", "name": "Butter", "category": "DAIRY", "quantity": 18.0, "unit": "kg", "minThreshold": 6.0, "unitCost": 380.0, "supplier": "Amul Dairy Fresh"},
                 {"id": "inv_raw_105", "name": "Cream", "category": "DAIRY", "quantity": 10.0, "unit": "L", "minThreshold": 4.0, "unitCost": 220.0, "supplier": "Amul Dairy Fresh"},
                 {"id": "inv_raw_106", "name": "Yogurt", "category": "DAIRY", "quantity": 25.0, "unit": "kg", "minThreshold": 10.0, "unitCost": 90.0, "supplier": "Desi Dairy Farms"},
-
-                # PROTEINS
                 {"id": "inv_raw_107", "name": "Chicken", "category": "PROTEINS", "quantity": 35.0, "unit": "kg", "minThreshold": 15.0, "unitCost": 240.0, "supplier": "Fresh Poultry Supplies"},
                 {"id": "inv_raw_108", "name": "Prawns", "category": "PROTEINS", "quantity": 8.0, "unit": "kg", "minThreshold": 12.0, "unitCost": 850.0, "supplier": "Coastal Seafood Direct"},
                 {"id": "inv_raw_109", "name": "Fish", "category": "PROTEINS", "quantity": 14.0, "unit": "kg", "minThreshold": 10.0, "unitCost": 550.0, "supplier": "Coastal Seafood Direct"},
                 {"id": "inv_raw_110", "name": "Mutton", "category": "PROTEINS", "quantity": 16.0, "unit": "kg", "minThreshold": 8.0, "unitCost": 780.0, "supplier": "Prime Meats"},
                 {"id": "inv_raw_111", "name": "Eggs", "category": "PROTEINS", "quantity": 180.0, "unit": "pcs", "minThreshold": 50.0, "unitCost": 7.0, "supplier": "Fresh Poultry Supplies"},
                 {"id": "inv_raw_112", "name": "Paneer", "category": "PROTEINS", "quantity": 20.0, "unit": "kg", "minThreshold": 8.0, "unitCost": 320.0, "supplier": "Desi Dairy Farms"},
-
-                # PRODUCE
                 {"id": "inv_raw_113", "name": "Tomatoes", "category": "PRODUCE", "quantity": 40.0, "unit": "kg", "minThreshold": 15.0, "unitCost": 40.0, "supplier": "Green Valley Organics"},
                 {"id": "inv_raw_114", "name": "Onions", "category": "PRODUCE", "quantity": 55.0, "unit": "kg", "minThreshold": 20.0, "unitCost": 35.0, "supplier": "Green Valley Organics"},
                 {"id": "inv_raw_115", "name": "Potatoes", "category": "PRODUCE", "quantity": 60.0, "unit": "kg", "minThreshold": 25.0, "unitCost": 28.0, "supplier": "Green Valley Organics"},
-                {"id": "inv_raw_116", "name": "Garlic", "category": "PRODUCE", "quantity": 8.0, "unit": "kg", "minThreshold": 3.0, "unitCost": 180.0, "supplier": "Green Valley Organics"},
-                {"id": "inv_raw_117", "name": "Ginger", "category": "PRODUCE", "quantity": 6.0, "unit": "kg", "minThreshold": 2.0, "unitCost": 160.0, "supplier": "Green Valley Organics"},
-
-                # BEVERAGES & BAR
                 {"id": "inv_raw_118", "name": "Coffee Beans", "category": "BEVERAGES", "quantity": 14.0, "unit": "kg", "minThreshold": 5.0, "unitCost": 950.0, "supplier": "Blue Tokai Coffee Roasters"},
                 {"id": "inv_raw_119", "name": "Tea Leaves", "category": "BEVERAGES", "quantity": 10.0, "unit": "kg", "minThreshold": 3.0, "unitCost": 650.0, "supplier": "Darjeeling Tea Estate"},
                 {"id": "inv_raw_120", "name": "Red Wine", "category": "BEVERAGES", "quantity": 16.0, "unit": "btl", "minThreshold": 6.0, "unitCost": 1800.0, "supplier": "Sula Vineyards"},
-                {"id": "inv_raw_121", "name": "White Wine", "category": "BEVERAGES", "quantity": 12.0, "unit": "btl", "minThreshold": 5.0, "unitCost": 1750.0, "supplier": "Sula Vineyards"},
-                {"id": "inv_raw_122", "name": "Whiskey", "category": "BEVERAGES", "quantity": 10.0, "unit": "btl", "minThreshold": 4.0, "unitCost": 3200.0, "supplier": "Global Beverage Distributors"},
-
-                # STAPLES & SPICES
                 {"id": "inv_raw_123", "name": "Basmati Rice", "category": "STAPLES", "quantity": 80.0, "unit": "kg", "minThreshold": 30.0, "unitCost": 120.0, "supplier": "India Gate Wholesale"},
                 {"id": "inv_raw_124", "name": "Wheat Flour", "category": "STAPLES", "quantity": 70.0, "unit": "kg", "minThreshold": 25.0, "unitCost": 45.0, "supplier": "India Gate Wholesale"},
                 {"id": "inv_raw_125", "name": "Cooking Oil", "category": "STAPLES", "quantity": 50.0, "unit": "L", "minThreshold": 20.0, "unitCost": 140.0, "supplier": "Sunpure Foods"},
                 {"id": "inv_raw_126", "name": "Spices", "category": "STAPLES", "quantity": 15.0, "unit": "kg", "minThreshold": 5.0, "unitCost": 480.0, "supplier": "Kerala Spice Co"},
             ]
-
             for inv in raw_materials:
                 inv_obj = InventoryItem(
                     id=inv["id"],
@@ -238,7 +229,6 @@ def seed_database():
                 )
                 db.merge(inv_obj)
             db.commit()
-
 
         # 7. Seed Service Requests
         demo_requests = [
@@ -273,7 +263,6 @@ def seed_database():
                 is_weekend = target_date.weekday() in [4, 5, 6]
                 occ = 85.0 if is_weekend else 62.0
                 demand = 88.0 if is_weekend else 60.0
-
                 snapshot = RevenueRateSnapshot(
                     date=target_date,
                     roomType="DELUXE",
@@ -353,7 +342,8 @@ def seed_database():
                 db.add(f)
             db.commit()
 
-        print("Database seeding completed successfully!")
+        print("✅ Database seeding completed successfully!")
+
 
 if __name__ == "__main__":
     seed_database()

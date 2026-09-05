@@ -1,33 +1,95 @@
-# Node
+# ================================================
+# Node / JavaScript
+# ================================================
 node_modules/
-npm-debug.log
-yarn-error.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
 
+# ================================================
 # Next.js
+# ================================================
 .next/
 out/
 build/
+.turbo/
 
+# ================================================
 # Python
+# ================================================
 __pycache__/
 *.py[cod]
 *$py.class
+*.pyc
 venv/
 env/
 .venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+*.so
 
-# Environment Variables
+# ================================================
+# Environment & Secrets — NEVER commit these
+# ================================================
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+!.env.*.example
+*.env
 
-# Databases
+# Private keys, certificates, tokens
+*.pem
+*.key
+*.cert
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+credentials.json
+client_secret*.json
+service-account*.json
+token.json
+
+# ================================================
+# Databases & Local Storage
+# ================================================
 *.db
 *.sqlite3
 *.sqlite
+resort.db
+postgres_data/
+redis_data/
+data/*.json
+!data/.gitkeep
 
-# OS
+# ================================================
+# Credentials / Demo files
+# ================================================
+dummy-login.txt
+
+# ================================================
+# Build outputs & caches
+# ================================================
+*.tsbuildinfo
+*.log
+.cache/
+coverage/
+.nyc_output/
+
+# ================================================
+# OS / Editor
+# ================================================
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ================================================
+# Miscellaneous
+# ================================================
+Others/
