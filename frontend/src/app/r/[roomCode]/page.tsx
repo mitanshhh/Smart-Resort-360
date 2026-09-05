@@ -294,7 +294,7 @@ export default function RoomActivationPage() {
                   </div>
                   <div className="text-center pt-2">
                     <div className="text-[10px] font-medium text-gray-500">
-                      Testing locally without Twilio SMS? (123456)
+                      OTP (123456)
                     </div>
                   </div>
                 </div>
