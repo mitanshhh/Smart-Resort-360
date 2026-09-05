@@ -85,8 +85,8 @@ export default function GuestRoomPage() {
         </div>
 
         <Link href={roomParam ? `/guest/bill?room=${encodeURIComponent(roomParam)}` : '/guest/bill'}>
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-2xl shadow-md hover:bg-slate-800 transition-all text-xs font-semibold">
-            <Receipt className="h-4 w-4 text-emerald-400" />
+          <button className="flex items-center gap-2.5 px-4 py-2.5 bg-white border border-[#E5E1D8] text-[#14213D] rounded-2xl shadow-sm hover:shadow-md hover:border-[#C89B3C]/50 transition-all text-[12px] font-bold">
+            <Receipt className="h-4 w-4 text-[#C89B3C]" />
             View Room Folio &amp; Invoice
           </button>
         </Link>

@@ -136,22 +136,22 @@ function ServicesContent() {
       {/* Resort Experiences & Spa Featured Banner */}
       <div 
         onClick={() => setIsExperiencesModalOpen(true)}
-        className="p-5 rounded-3xl bg-slate-900 border border-slate-800 text-white cursor-pointer hover:border-teal-500/50 transition-all flex items-center justify-between group shadow-lg"
+        className="p-5 rounded-3xl bg-[#14213D] border border-transparent text-white cursor-pointer hover:shadow-xl hover:shadow-[#14213D]/20 transition-all flex items-center justify-between group shadow-lg"
       >
         <div className="flex items-center gap-4">
-          <div className="p-3 rounded-2xl bg-teal-500/20 text-teal-400 border border-teal-500/30 group-hover:scale-105 transition-transform">
+          <div className="p-3 rounded-2xl bg-[#C89B3C]/10 text-[#C89B3C] border border-[#C89B3C]/20 group-hover:scale-105 transition-transform">
             <Compass className="h-6 w-6" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white group-hover:text-teal-400 transition-colors">
+            <h3 className="text-[15px] font-bold text-white group-hover:text-[#C89B3C] transition-colors leading-snug">
               Resort Experiences &amp; Spa
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-[12px] text-gray-400 mt-0.5 font-medium max-w-[200px] leading-tight">
               Book private beachfront cabanas, spa treatments &amp; sunset cruises
             </p>
           </div>
         </div>
-        <span className="text-xs font-semibold text-teal-400 group-hover:translate-x-1 transition-transform">
+        <span className="text-[12px] font-bold text-[#C89B3C] group-hover:translate-x-1 transition-transform tracking-wide uppercase shrink-0">
           Explore &rarr;
         </span>
       </div>

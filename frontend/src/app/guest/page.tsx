@@ -159,21 +159,6 @@ export default function GuestHomePage() {
         wifiPassword={stayInfo?.resort?.wifiPassword}
       />
 
-      {/* AI Concierge Banner */}
-      <Link href="/guest/chat" className="block group">
-        <div className="bg-gradient-to-r from-[#111111] to-[#2a241c] rounded-2xl p-4 flex items-center justify-between shadow-dark border border-primary/20 relative z-10 transition-transform hover:scale-[1.01] mt-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center border border-primary/30">
-              <Bot className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <h4 className="font-display text-lg text-primary font-medium">AI Digital Concierge</h4>
-              <p className="text-xs text-white/70">Your personal assistant 24/7</p>
-            </div>
-          </div>
-          <ChevronRight className="w-5 h-5 opacity-70 text-primary group-hover:translate-x-1 transition-all" />
-        </div>
-      </Link>
 
       {/* Live Requests Tracker */}
       {activeRequests.length > 0 && (
@@ -371,6 +356,17 @@ export default function GuestHomePage() {
           router.push(`/guest/chat?initialMsg=${encodeURIComponent(bookingText)}`);
         }}
       />
+
+      {/* Floating Copilot Button */}
+      <div className="fixed bottom-[90px] sm:bottom-24 right-4 sm:right-6 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
+        {/* Circular Action Button */}
+        <Link 
+          href="/guest/chat" 
+          className="relative w-14 h-14 sm:w-16 sm:h-16 bg-[#C89B3C] rounded-full flex items-center justify-center shadow-2xl shadow-[#C89B3C]/30 text-white hover:bg-[#B8860B] hover:-translate-y-1 transition-all active:scale-95 pointer-events-auto border-2 border-[#FDFBF7]"
+        >
+          <Bot className="w-6 h-6 sm:w-7 sm:h-7" />
+        </Link>
+      </div>
     </div>
   );
 }
