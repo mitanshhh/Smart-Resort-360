@@ -111,7 +111,7 @@ export function AdminSessionsView({ hideHeader = false }: { hideHeader?: boolean
             <span className="text-xs text-[#14213D] font-bold flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-[#C89B3C]" /> Authenticated Tokens
             </span>
-            <span className="text-[11px] text-[#647084]">â€¢ {sessions.length} Active Sessions</span>
+            <span className="text-[11px] text-[#647084]">• {sessions.length} Active Sessions</span>
           </div>
 
           <Button

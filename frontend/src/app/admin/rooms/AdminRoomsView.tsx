@@ -174,7 +174,7 @@ export function AdminRoomsView({ hideHeader = false }: { hideHeader?: boolean })
             <span className="text-[13px] text-[#14213D] font-bold flex items-center gap-2">
               <DoorOpen className="h-4 w-4 text-[#C89B3C]" /> Room Occupancy &amp; QR Placards
             </span>
-            <span className="text-[11px] text-[#647084] font-medium">â€¢ {rooms.length} Active Units</span>
+            <span className="text-[11px] text-[#647084] font-medium">• {rooms.length} Active Units</span>
           </div>
 
           <div className="flex items-center gap-2.5">

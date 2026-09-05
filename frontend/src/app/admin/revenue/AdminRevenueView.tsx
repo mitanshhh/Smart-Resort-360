@@ -243,11 +243,11 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
             <div className="flex justify-between items-end">
               <div className="z-10">
                 <div className="text-3xl font-bold text-[#1A1D20] font-display flex items-baseline">
-                  <span className="text-xl mr-0.5">â‚¹</span>{metrics?.projectedRevPAR?.toLocaleString('en-IN') || 'â€”'}
+                  <span className="text-xl mr-0.5">₹</span>{metrics?.projectedRevPAR?.toLocaleString('en-IN') || '—'}
                 </div>
                 <div className="flex items-center gap-2 mt-1">
                   <p className="text-[11px] text-gray-500 font-medium">
-                    Base: â‚¹{metrics?.currentRevPAR?.toLocaleString('en-IN') || 'â€”'}
+                    Base: ₹{metrics?.currentRevPAR?.toLocaleString('en-IN') || '—'}
                   </p>
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E6F4EA] text-[#137333] flex items-center gap-0.5 border border-[#A5D8A9]">
                     <ArrowUpRight className="h-3 w-3" strokeWidth={2.5} /> +{metrics?.estimatedLiftPercent || 0}%
@@ -285,11 +285,11 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
             <div className="flex justify-between items-end">
               <div className="z-10">
                 <div className="text-3xl font-bold text-[#1A1D20] font-display flex items-baseline">
-                  <span className="text-xl mr-0.5">â‚¹</span>{metrics?.projectedADR?.toLocaleString('en-IN') || 'â€”'}
+                  <span className="text-xl mr-0.5">₹</span>{metrics?.projectedADR?.toLocaleString('en-IN') || '—'}
                 </div>
                 <div className="flex items-center gap-2 mt-1">
                   <p className="text-[11px] text-gray-500 font-medium">
-                    Base ADR: â‚¹{metrics?.currentADR?.toLocaleString('en-IN') || 'â€”'}
+                    Base ADR: ₹{metrics?.currentADR?.toLocaleString('en-IN') || '—'}
                   </p>
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-100">
                     Optimized
@@ -375,11 +375,11 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
             <div className="flex justify-between items-end">
               <div className="z-10">
                 <div className="text-3xl font-bold text-[#1A1D20] font-display flex items-baseline">
-                  <span className="text-xl mr-0.5 text-gray-400">+â‚¹</span>{metrics?.estimatedMonthlyLiftAmount?.toLocaleString('en-IN') || '0'}
+                  <span className="text-xl mr-0.5 text-gray-400">+₹</span>{metrics?.estimatedMonthlyLiftAmount?.toLocaleString('en-IN') || '0'}
                 </div>
                 <div className="flex items-center gap-2 mt-1">
                   <p className="text-[11px] text-gray-500 font-medium">
-                    Total Projected: â‚¹{metrics?.projectedMonthlyRevenue?.toLocaleString('en-IN') || 'â€”'}
+                    Total Projected: ₹{metrics?.projectedMonthlyRevenue?.toLocaleString('en-IN') || '—'}
                   </p>
                 </div>
               </div>
@@ -418,10 +418,10 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
             </div>
             <div className="flex items-center gap-4 text-xs font-bold">
               <span className="flex items-center gap-1.5 text-emerald-600">
-                <span className="w-3 h-3 rounded bg-emerald-500 inline-block" /> RevPAR (â‚¹)
+                <span className="w-3 h-3 rounded bg-emerald-500 inline-block" /> RevPAR (₹)
               </span>
               <span className="flex items-center gap-1.5 text-blue-600">
-                <span className="w-3 h-3 rounded bg-blue-500 inline-block" /> ADR (â‚¹)
+                <span className="w-3 h-3 rounded bg-blue-500 inline-block" /> ADR (₹)
               </span>
               <span className="flex items-center gap-1.5 text-[#D4AF37]">
                 <span className="w-3 h-3 rounded-full bg-[#D4AF37] inline-block" /> Occupancy %
@@ -638,11 +638,11 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
                         </div>
                       </td>
                       <td className="py-4 px-6 text-gray-500 font-medium">
-                        â‚¹{rate.basePrice.toLocaleString('en-IN')}
+                        ₹{rate.basePrice.toLocaleString('en-IN')}
                       </td>
                       <td className="py-4 px-6">
                         <span className="text-[#B8860B] font-bold text-sm bg-[#FDF8E7] px-3 py-1 rounded-lg border border-[#F2EFE9]">
-                          â‚¹{rate.recommendedPrice.toLocaleString('en-IN')}
+                          ₹{rate.recommendedPrice.toLocaleString('en-IN')}
                         </span>
                       </td>
                       <td className="py-4 px-6">
@@ -650,7 +650,7 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
                           rate.delta >= 0 ? 'text-[#137333]' : 'text-amber-600'
                         }`}>
                           <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.5} />
-                          {rate.delta >= 0 ? 'â‚¹' : '-â‚¹'}{Math.abs(rate.delta).toLocaleString('en-IN')} ({rate.deltaPercent >= 0 ? '+' : ''}{rate.deltaPercent}%)
+                          {rate.delta >= 0 ? '₹' : '-₹'}{Math.abs(rate.delta).toLocaleString('en-IN')} ({rate.deltaPercent >= 0 ? '+' : ''}{rate.deltaPercent}%)
                         </span>
                       </td>
                       <td className="py-4 px-6">

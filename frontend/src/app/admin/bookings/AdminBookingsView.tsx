@@ -297,7 +297,7 @@ export function AdminBookingsView({ hideHeader = false }: { hideHeader?: boolean
             <span className="text-[13px] text-[#14213D] font-bold flex items-center gap-2">
               <CalendarDays className="h-4 w-4 text-[#C89B3C]" /> Active Reservations &amp; Stays
             </span>
-            <span className="text-[11px] text-[#647084] font-medium">â€¢ {bookings.length} Total Bookings</span>
+            <span className="text-[11px] text-[#647084] font-medium">• {bookings.length} Total Bookings</span>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -393,7 +393,7 @@ export function AdminBookingsView({ hideHeader = false }: { hideHeader?: boolean
                           </td>
 
                           <td className="px-6 py-4 font-semibold text-[#14213D] font-mono text-[13px]">
-                            â‚¹{b.totalAmount ? Number(b.totalAmount).toLocaleString('en-IN') : '0'}
+                            ₹{b.totalAmount ? Number(b.totalAmount).toLocaleString('en-IN') : '0'}
                           </td>
 
                           <td className="px-6 py-4 text-center">
@@ -419,7 +419,7 @@ export function AdminBookingsView({ hideHeader = false }: { hideHeader?: boolean
                                 View QR Pass
                               </Button>
                             ) : (
-                              <span className="text-[#8A919D] text-[11px] font-medium">â€”</span>
+                              <span className="text-[#8A919D] text-[11px] font-medium">—</span>
                             )}
                           </td>
 
@@ -495,7 +495,7 @@ export function AdminBookingsView({ hideHeader = false }: { hideHeader?: boolean
                 onValueChange={setSelectedRoomId}
                 options={rooms.map((r) => ({
                   value: r.id,
-                  label: `Room ${r.number} (${r.type}) â€¢ â‚¹${r.basePrice ? Number(r.basePrice).toLocaleString('en-IN') : '0'}/night â€¢ Status: ${r.status}`,
+                  label: `Room ${r.number} (${r.type}) • ₹${r.basePrice ? Number(r.basePrice).toLocaleString('en-IN') : '0'}/night • Status: ${r.status}`,
                   icon: BedDouble
                 }))}
                 placeholder="Select an available room"

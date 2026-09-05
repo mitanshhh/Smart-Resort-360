@@ -67,7 +67,7 @@ export function AdminAuditLogsView({ hideHeader = false }: { hideHeader?: boolea
             <span className="text-xs text-[#14213D] font-bold flex items-center gap-1.5">
               <History className="h-4 w-4 text-[#C89B3C]" /> Audit Log Stream
             </span>
-            <span className="text-[11px] text-[#647084]">â€¢ {logs.length} Recorded Events</span>
+            <span className="text-[11px] text-[#647084]">• {logs.length} Recorded Events</span>
           </div>
 
           <Button

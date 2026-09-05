@@ -293,13 +293,9 @@ export default function RoomActivationPage() {
                     </button>
                   </div>
                   <div className="text-center pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setOtp('123456')}
-                      className="text-[10px] font-medium text-gray-500 hover:text-primary transition-colors"
-                    >
-                      Testing locally without Twilio SMS? <span className="underline font-bold text-primary">Auto-fill Demo Code (123456)</span>
-                    </button>
+                    <div className="text-[10px] font-medium text-gray-500">
+                      Testing locally without Twilio SMS? (123456)
+                    </div>
                   </div>
                 </div>
 

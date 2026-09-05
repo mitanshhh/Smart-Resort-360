@@ -385,7 +385,7 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
             <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 text-emerald-400" /> Weekly Roster Matrix
             </span>
-            <span className="text-[11px] text-slate-500">â€¢ {staffMembers.length} Active Staff</span>
+            <span className="text-[11px] text-slate-500">• {staffMembers.length} Active Staff</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -623,7 +623,7 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                                     <div className="text-[10px] font-medium opacity-80">11pm - 7am</div>
                                   </div>
                                 ) : (
-                                  <span className="text-gray-400">â€” Off</span>
+                                  <span className="text-gray-400">— Off</span>
                                 )}
                               </button>
                             </td>
@@ -666,7 +666,7 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
         {/* Right Column: AI Insights & Tomorrow's Coverage Health (4 cols on XL) */}
         <div className="xl:col-span-4 space-y-4">
           
-          {/* Card 1: Operations Briefing â€” Tomorrow */}
+          {/* Card 1: Operations Briefing — Tomorrow */}
           <Card className={`border shadow-sm overflow-hidden rounded-3xl ${
             nextDayHealth?.isUnderstaffed 
               ? 'border-[#FAD2CF] bg-white' 
@@ -901,7 +901,7 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
               <div>
                 <h3 className="text-[15px] font-bold text-[#1A1D20]">Assign Shift</h3>
                 <p className="text-[12px] font-medium text-gray-500 mt-0.5">
-                  {editingCell.staff.name} â€¢ {editingCell.dateItem.label}
+                  {editingCell.staff.name} • {editingCell.dateItem.label}
                 </p>
               </div>
               <button onClick={() => setEditingCell(null)} className="text-gray-400 hover:text-[#1A1D20]">

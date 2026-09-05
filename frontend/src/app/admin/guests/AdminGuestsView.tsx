@@ -259,7 +259,7 @@ export function AdminGuestsView({ hideHeader = false }: { hideHeader?: boolean }
             <span className="text-[13px] text-[#14213D] font-bold flex items-center gap-2">
               <Users className="h-4 w-4 text-[#C89B3C]" /> Guest CRM Directory
             </span>
-            <span className="text-[11px] text-[#647084] font-medium">â€¢ {guests.length} Profiles</span>
+            <span className="text-[11px] text-[#647084] font-medium">• {guests.length} Profiles</span>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -350,7 +350,7 @@ export function AdminGuestsView({ hideHeader = false }: { hideHeader?: boolean }
                             View QR Pass
                           </Button>
                         ) : (
-                          <span className="text-[#8A919D] text-[11px] font-medium">â€”</span>
+                          <span className="text-[#8A919D] text-[11px] font-medium">—</span>
                         )}
                       </td>
                       <td className="px-6 py-4 text-right">
@@ -432,7 +432,7 @@ export function AdminGuestsView({ hideHeader = false }: { hideHeader?: boolean }
                   onValueChange={setRoomNumber}
                   options={rooms.map((r) => ({
                     value: r.number,
-                    label: `Room ${r.number} (${r.type}) â€” $${r.basePrice}/night`,
+                    label: `Room ${r.number} (${r.type}) — $${r.basePrice}/night`,
                     icon: BedDouble
                   }))}
                   placeholder="Select an available room"

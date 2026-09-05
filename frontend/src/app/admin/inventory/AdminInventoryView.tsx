@@ -86,7 +86,7 @@ const CustomIngredientSelect = ({
                 className="text-xs text-[#14213D] flex items-center p-2 rounded-lg cursor-pointer outline-none hover:bg-[#FDFBF7] focus:bg-[#FEF5E5] focus:text-[#D08112] data-[state=checked]:bg-[#FEF5E5] data-[state=checked]:text-[#D08112] font-medium transition-colors"
               >
                 <Select.ItemText>
-                  {opt.name} &bull; â‚¹{opt.cost}/{opt.unit} ({opt.stock} {opt.unit} in stock)
+                  {opt.name} &bull; ₹{opt.cost}/{opt.unit} ({opt.stock} {opt.unit} in stock)
                 </Select.ItemText>
               </Select.Item>
             ))}
@@ -356,7 +356,7 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
               F&amp;B Kitchen Inventory &amp; Stock Optimization
             </span>
             <span className="text-[11px] text-[#647084] hidden sm:inline">
-              â€¢ {(data?.items || []).length} Tracked Consumables
+              • {(data?.items || []).length} Tracked Consumables
             </span>
           </div>
 
@@ -396,7 +396,7 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
               Total Inventory Value
             </span>
             <div className="text-3xl font-bold text-[#14213D] font-display mt-2">
-              â‚¹{(data?.totalInventoryValueINR || 142850).toLocaleString('en-IN')}
+              ₹{(data?.totalInventoryValueINR || 142850).toLocaleString('en-IN')}
             </div>
             <p className="text-[11px] text-[#647084] mt-1">{(data?.items || []).length} active ingredient batches</p>
           </CardContent>
@@ -408,7 +408,7 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
               Wastage Cost (This Week)
             </span>
             <div className="text-3xl font-bold text-[#14213D] font-display mt-2 flex items-baseline gap-2">
-              <span>â‚¹{Math.round((data?.potentialSpoilageLossINR || 4960) / 4).toLocaleString('en-IN')}</span>
+              <span>₹{Math.round((data?.potentialSpoilageLossINR || 4960) / 4).toLocaleString('en-IN')}</span>
               <span className="text-xs text-[#046C4E] font-semibold flex items-center gap-0.5">
                 <TrendingUp className="h-3 w-3" /> -12% vs last week
               </span>
@@ -511,14 +511,14 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
                         <div className="text-[10px] text-[#C89B3C] mt-0.5 space-y-0.5">
                           {po.items.map((it, idx) => (
                             <span key={idx} className="inline-block mr-2">
-                              â€¢ {it.itemName} ({it.quantity} {it.unit})
+                              • {it.itemName} ({it.quantity} {it.unit})
                             </span>
                           ))}
                         </div>
                       )}
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-[#14213D]">
-                      â‚¹{po.estimatedCostINR.toLocaleString('en-IN')}
+                      ₹{po.estimatedCostINR.toLocaleString('en-IN')}
                     </td>
                     <td className="py-3 px-4">
                       {po.status === 'APPROVED' ? (
@@ -562,7 +562,7 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
               {selectedItemIds.size} ingredient(s) selected for bulk replenishment
             </span>
             <span className="text-xs text-[#C89B3C] font-mono font-bold">
-              (Est: â‚¹{calculateSelectedTotal()})
+              (Est: ₹{calculateSelectedTotal()})
             </span>
           </div>
 
@@ -692,14 +692,14 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
                         <td className="py-3 px-3">
                           <div className="font-semibold text-[#14213D]">{item.name}</div>
                           <div className="text-[10px] text-[#647084] font-mono">
-                            Batch: {item.batchNumber} â€¢ Min: {item.minSafetyStock} {item.unit}
+                            Batch: {item.batchNumber} • Min: {item.minSafetyStock} {item.unit}
                           </div>
                         </td>
                         <td className="py-3 px-3 font-mono font-bold text-[#14213D]">
                           {item.currentStock} {item.unit}
                         </td>
                         <td className="py-3 px-3 font-mono text-[#647084]">
-                          â‚¹{item.unitCostINR}/{item.unit}
+                          ₹{item.unitCostINR}/{item.unit}
                         </td>
                         <td className="py-3 px-3">
                           {getStockBadge(item)}
@@ -828,7 +828,7 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
                   </div>
                   <div className="text-right">
                     <span className="font-bold text-[#046C4E] block">{dish.marginPct}% Margin</span>
-                    <span className="text-[10px] text-[#647084]">â‚¹{dish.profitPerDish} Profit/dish</span>
+                    <span className="text-[10px] text-[#647084]">₹{dish.profitPerDish} Profit/dish</span>
                   </div>
                 </div>
               ))}
@@ -927,7 +927,7 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
 
                       <div className="w-20 text-right pt-4">
                         <span className="text-[11px] font-mono text-[#046C4E] font-bold block">
-                          â‚¹{lineCost.toLocaleString('en-IN')}
+                          ₹{lineCost.toLocaleString('en-IN')}
                         </span>
                       </div>
 
@@ -976,7 +976,7 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
               <div className="p-3 rounded-2xl bg-[#FDFBF7] border border-[#E5E1D8] flex items-center justify-between">
                 <span className="text-xs text-[#647084] font-semibold">Total Order Cost:</span>
                 <span className="text-lg font-bold font-mono text-[#14213D]">
-                  â‚¹{calculateModalTotal().toLocaleString('en-IN')}
+                  ₹{calculateModalTotal().toLocaleString('en-IN')}
                 </span>
               </div>
 
