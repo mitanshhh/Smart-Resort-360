@@ -27,6 +27,10 @@ export interface FBInventoryItem {
   spoilageRiskAmountINR: number;
   spoilageAlertText?: string;
   spoilageActionableRecommendation?: string;
+  /** True when stockStatus is CRITICAL_REORDER — convenience flag used by the UI */
+  isCritical?: boolean;
+  /** AI-suggested reorder quantity based on live guest demand */
+  suggestedOrderQty?: number;
 }
 
 export interface InventoryIntelligenceMetrics {
@@ -104,4 +108,11 @@ export interface RevenueMetrics {
   executiveSummary: string;
   dailyProjections: DailyRateProjection[];
   modelTelemetry: ModelTelemetry;
+  /** Optional 12-month forward projection data, populated by the revenue engine */
+  monthlyProjections?: Array<{
+    month: string;
+    revPAR: number;
+    occupancy: number;
+    revenue: number;
+  }>;
 }

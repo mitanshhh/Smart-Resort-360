@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
@@ -20,7 +20,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { timeAgo } from '@/lib/utils/utils';
-import AdminInventoryPage from '@/app/admin/inventory/page';
+import { AdminInventoryView } from '@/app/admin/inventory/AdminInventoryView';
 
 export default function ServiceAndFBHubPage() {
   const router = useRouter();
@@ -225,7 +225,7 @@ export default function ServiceAndFBHubPage() {
       {/* Tab 2: F&B Inventory & Replenishment */}
       {activeTab === 'inventory' && (
         <div className="animate-in fade-in duration-300">
-          <AdminInventoryPage hideHeader={true} />
+          <AdminInventoryView hideHeader={true} />
         </div>
       )}
     </div>

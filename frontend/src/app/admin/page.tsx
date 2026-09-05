@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import Link from 'next/link';
@@ -32,8 +32,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { timeAgo } from '@/lib/utils/utils';
 import type { DashboardStats } from '@/types';
-import AdminRevenuePage from '@/app/admin/revenue/page';
-import AdminStaffSchedulePage from '@/app/admin/staff-schedule/page';
+import { AdminRevenueView } from '@/app/admin/revenue/AdminRevenueView';
+import { AdminStaffScheduleView } from '@/app/admin/staff-schedule/AdminStaffScheduleView';
 
 export default function ExecutiveCommandCenterPage() {
   const router = useRouter();
@@ -444,14 +444,14 @@ export default function ExecutiveCommandCenterPage() {
       {/* Tab 2: Revenue Intelligence */}
       {activeTab === 'revenue' && (
         <div className="animate-in fade-in duration-300">
-          <AdminRevenuePage hideHeader={true} />
+          <AdminRevenueView hideHeader={true} />
         </div>
       )}
 
       {/* Tab 3: Staff Scheduling */}
       {activeTab === 'staff' && (
         <div className="animate-in fade-in duration-300">
-          <AdminStaffSchedulePage hideHeader={true} />
+          <AdminStaffScheduleView hideHeader={true} />
         </div>
       )}
     </div>

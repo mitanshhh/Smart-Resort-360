@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
@@ -18,8 +18,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-import AdminSessionsPage from '@/app/admin/sessions/page';
-import AdminAuditLogsPage from '@/app/admin/audit-logs/page';
+import { AdminSessionsView } from '@/app/admin/sessions/AdminSessionsView';
+import { AdminAuditLogsView } from '@/app/admin/audit-logs/AdminAuditLogsView';
 
 export default function SystemAndSecurityHubPage() {
   const router = useRouter();
@@ -255,14 +255,14 @@ export default function SystemAndSecurityHubPage() {
       {/* Tab 2: Active Guest Sessions */}
       {activeTab === 'sessions' && (
         <div className="animate-in fade-in duration-300">
-          <AdminSessionsPage hideHeader={true} />
+          <AdminSessionsView hideHeader={true} />
         </div>
       )}
 
       {/* Tab 3: Security Audit Logs */}
       {activeTab === 'audit' && (
         <div className="animate-in fade-in duration-300">
-          <AdminAuditLogsPage hideHeader={true} />
+          <AdminAuditLogsView hideHeader={true} />
         </div>
       )}
     </div>
