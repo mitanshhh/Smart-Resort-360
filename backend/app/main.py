@@ -12,6 +12,8 @@ from app.api.routes_health import router as health_router
 from app.api.routes_guest_journey import router as guest_journey_router
 from app.api.routes_revenue import router as revenue_router
 from app.api.routes_staff_schedule import router as staff_schedule_router
+from app.database import engine
+from sqlmodel import SQLModel
 
 app = FastAPI(title="Smart Resort 360 Backend", version="2.0.1")
 
@@ -35,15 +37,24 @@ app.include_router(guest_journey_router, prefix="/api/v1/guest-journey", tags=["
 app.include_router(revenue_router, prefix="/api/revenue", tags=["revenue"])
 app.include_router(staff_schedule_router, prefix="/api/staff-schedule", tags=["staff-schedule"])
 
-from seed import seed_database
 
 @app.on_event("startup")
 def on_startup():
+    """
+    Production-safe startup: only ensures all database tables exist.
+    Does NOT wipe or re-seed data on every restart.
+
+    To seed the database for the first time, run:
+        python scripts/seed.py
+    """
+    import app.models  # noqa: F401 — register all models with SQLModel metadata
     try:
-        seed_database()
+        SQLModel.metadata.create_all(engine)
+        print("Database tables verified / created.")
     except Exception as err:
-        print(f"Notice during startup seeding: {err}")
+        print(f"Warning: could not create tables on startup: {err}")
+
 
 @app.get("/")
 async def root():
-    return {"message": "Smart Resort 360 API v2 is running with seeded database."}
+    return {"message": "Smart Resort 360 API v2.0.1 is running."}
