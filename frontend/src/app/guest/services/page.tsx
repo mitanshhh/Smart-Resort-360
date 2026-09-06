@@ -346,7 +346,10 @@ function ServicesContent() {
         </div>
 
         {/* Compact, UX-Friendly Category Pill Selector */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar -mx-1 px-1">
+        <div 
+          className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide hide-scrollbar -mx-1 px-1"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
           {SERVICE_CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             const isActive = activeCategory === cat.id;
