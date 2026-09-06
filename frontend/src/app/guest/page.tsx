@@ -176,6 +176,22 @@ export default function GuestHomePage() {
       />
 
 
+      {/* Tally Guest Feedback Banner */}
+      <a href="https://tally.so/r/rj4oXM" target="_blank" rel="noopener noreferrer" className="block group">
+        <div className="bg-gradient-to-r from-[#FDFBF7] to-[#FAF5E6] rounded-2xl p-4 flex items-center justify-between border border-[#D4AF37]/30 shadow-xs transition-transform hover:scale-[1.01]">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/15 flex items-center justify-center border border-[#D4AF37]/30">
+              <Sparkles className="w-6 h-6 text-[#D4AF37]" />
+            </div>
+            <div>
+              <h4 className="font-display text-base text-[#1A1D20] font-bold">Share Your Experience</h4>
+              <p className="text-xs text-gray-500 font-medium">Help us craft your perfect stay (1-min survey)</p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 opacity-70 text-[#D4AF37] group-hover:translate-x-1 transition-all" />
+        </div>
+      </a>
+
       {/* Active Service Orders */}
       {activeRequests.length > 0 && (
         <div className="space-y-2">

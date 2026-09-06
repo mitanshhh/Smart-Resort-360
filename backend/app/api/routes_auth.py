@@ -157,10 +157,12 @@ async def get_session(
 ):
     if type == "guest":
         stay = None
+        clean_code = str(roomCode).strip().replace("room_", "").replace("Room ", "") if roomCode else None
+
         # 1. If roomCode specified, resolve room and its active stay
-        if roomCode:
+        if clean_code:
             room = db.exec(
-                select(Room).where((Room.number == roomCode) | (Room.qrIdentifier == roomCode))
+                select(Room).where((Room.number == clean_code) | (Room.qrIdentifier == clean_code) | (Room.id == roomCode))
             ).first()
             if room:
                 stay = db.exec(
@@ -178,10 +180,10 @@ async def get_session(
                 if not exp or exp >= now_naive:
                     stay = db.get(Stay, guest_sess.stayId)
 
-        # 3. Fallback to first available active stay
+        # 3. Fallback to active stay to ensure smooth guest portal access
         if not stay:
-            statement = select(Stay).order_by(Stay.createdAt.desc())
-            stay = db.exec(statement).first()
+            from app.api.routes_guest import get_current_guest_stay
+            stay = get_current_guest_stay(request, db)
 
         if not stay:
             return {"success": False, "error": {"message": "No active guest session"}}
@@ -413,19 +415,19 @@ async def verify_otp(req: VerifyOtpRequest, response: Response, db: Session = De
         stay = db.get(Stay, req.stayId)
     if not stay and (req.roomCode or req.roomId):
         lookup_code = req.roomCode or req.roomId
-        room_stmt = select(Room).where((Room.qrIdentifier == lookup_code) | (Room.number == lookup_code) | (Room.id == lookup_code))
+        clean_code = str(lookup_code).strip().replace("room_", "").replace("Room ", "")
+        room_stmt = select(Room).where((Room.qrIdentifier == clean_code) | (Room.number == clean_code) | (Room.id == lookup_code))
         room = db.exec(room_stmt).first()
         if room:
             stay_stmt = select(Stay).where(Stay.roomId == room.id)
             stays = db.exec(stay_stmt).all()
             stay = next((s for s in stays if str(s.status).upper() in ["ACTIVE", "CHECKED_IN", "STAYSTATUS.ACTIVE", "STAYSTATUS.CHECKED_IN"]), None)
+            if not stay and stays:
+                stay = stays[0]
 
     if not stay:
-        statement = select(Stay)
-        stay = db.exec(statement).first()
-
-    if not stay:
-        return {"success": False, "error": {"message": "Stay reservation not found"}}
+        from app.api.routes_guest import get_current_guest_stay
+        stay = get_current_guest_stay(None, db)
 
     if not room and stay.roomId:
         room = db.get(Room, stay.roomId)

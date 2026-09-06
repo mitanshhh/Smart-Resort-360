@@ -13,11 +13,19 @@ from app.api.routes_guest_journey import router as guest_journey_router
 from app.api.routes_revenue import router as revenue_router
 from app.api.routes_staff_schedule import router as staff_schedule_router
 from app.api.routes_chef import router as chef_router
+from app.api.routes_webhooks import router as webhooks_router
+from app.api.routes_feedback import router as feedback_router
 from app.database import engine
 from sqlmodel import SQLModel, Session
 from app.core.menu_seed import seed_menu_items_if_empty
 
 app = FastAPI(title="Smart Resort 360 Backend", version="2.0.1")
+
+@app.middleware("http")
+async def bypass_localtunnel_header(request, call_next):
+    response = await call_next(request)
+    response.headers["bypass-tunnel-reminder"] = "true"
+    return response
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
@@ -47,6 +55,9 @@ app.include_router(health_router, prefix="/api/health", tags=["health"])
 app.include_router(guest_journey_router, prefix="/api/v1/guest-journey", tags=["guest-journey"])
 app.include_router(revenue_router, prefix="/api/revenue", tags=["revenue"])
 app.include_router(staff_schedule_router, prefix="/api/staff-schedule", tags=["staff-schedule"])
+app.include_router(webhooks_router, prefix="/api/webhooks", tags=["webhooks"])
+app.include_router(feedback_router, prefix="/api/admin/feedback", tags=["feedback"])
+
 
 
 @app.on_event("startup")

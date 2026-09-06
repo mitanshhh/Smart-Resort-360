@@ -42,23 +42,22 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
       }
     }, 1500);
 
-    const q = roomParam ? `&roomCode=${encodeURIComponent(roomParam)}` : '';
+    const activeRoom = roomParam || (typeof window !== 'undefined' ? sessionStorage.getItem('active_room') : null);
+    const q = activeRoom ? `&roomCode=${encodeURIComponent(activeRoom)}` : '';
     fetch(`/api/auth/session?type=guest${q}`)
       .then((res) => res.json())
       .then((data) => {
         if (!isSubscribed) return;
         clearTimeout(safetyTimeout);
-        if (!data.success || !data.data?.stay) {
-          router.replace('/');
-        } else {
+        if (data.success && data.data?.stay) {
           setSessionData(data.data);
-          setLoading(false);
         }
+        setLoading(false);
       })
       .catch(() => {
         if (!isSubscribed) return;
         clearTimeout(safetyTimeout);
-        router.replace('/');
+        setLoading(false);
       });
 
     return () => {

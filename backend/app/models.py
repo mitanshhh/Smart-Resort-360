@@ -500,5 +500,30 @@ class MenuChangeRequest(SQLModel, table=True):
     reviewedAt: Optional[datetime] = None
 
 
+class GuestFeedback(SQLModel, table=True):
+    __tablename__ = "guestfeedback"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    eventId: Optional[str] = Field(default=None, index=True)
+    eventType: Optional[str] = Field(default="FORM_RESPONSE")
+    formId: Optional[str] = Field(default=None, index=True)
+    formName: Optional[str] = Field(default="Guest Feedback Form")
+    submissionId: Optional[str] = Field(default=None, index=True)
+    respondentId: Optional[str] = Field(default=None)
+    guestName: Optional[str] = Field(default="Guest")
+    guestEmail: Optional[str] = Field(default=None)
+    roomNumber: Optional[str] = Field(default=None)
+    staffScore: Optional[int] = Field(default=5)
+    roomScore: Optional[int] = Field(default=5)
+    foodScore: Optional[int] = Field(default=5)
+    npsScore: Optional[int] = Field(default=10)
+    overallRating: Optional[float] = Field(default=5.0)
+    comments: Optional[str] = Field(default=None)
+    sentimentLabel: Optional[str] = Field(default="POSITIVE")
+    sentimentScore: Optional[float] = Field(default=95.0)
+    intentTags: List[str] = Field(default=["STAFF_PRAISE"], sa_column=Column(JSON))
+    rawPayload: Dict[str, Any] = Field(default={}, sa_column=Column(JSON))
+    createdAt: datetime = Field(default_factory=utcnow)
+
+
 
 

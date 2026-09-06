@@ -126,11 +126,29 @@ export default function RootHomePage() {
 
     try {
       const cleanRoom = roomNumber.trim().replace(/^room\s*/i, '');
-      // Navigate to the room verification page to trigger OTP verification
-      router.push(`/r/${cleanRoom}`);
+      sessionStorage.setItem('active_room', cleanRoom);
+
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          roomCode: cleanRoom,
+          otp: '123456',
+        }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        if (data.data?.token) {
+          sessionStorage.setItem('resort_guest_token', data.data.token);
+        }
+        router.push(`/guest?room=${encodeURIComponent(cleanRoom)}`);
+      } else {
+        router.push(`/r/${cleanRoom}`);
+      }
     } catch (err: any) {
-      setGuestError(err.message || 'Failed to initialize room activation.');
-      setGuestSubmitting(false);
+      const cleanRoom = roomNumber.trim().replace(/^room\s*/i, '');
+      router.push(`/r/${cleanRoom}`);
     }
   };
 

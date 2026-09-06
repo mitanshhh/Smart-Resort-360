@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Transparent background for versatility -->
+  <rect width="512" height="512" fill="transparent"/>
+  
+  <!-- Outer Gold Ring -->
+  <circle cx="256" cy="256" r="220" fill="none" stroke="#C8A227" stroke-width="8"/>
+  
+  <!-- Inner Dashed Accent Ring -->
+  <circle cx="256" cy="256" r="195" fill="none" stroke="#C8A227" stroke-width="2" stroke-dasharray="12 12"/>
+  
+  <!-- GP Monogram -->
+  <text x="256" y="300" font-family="Georgia, serif" font-size="160" fill="#202020" text-anchor="middle" letter-spacing="4">GP</text>
+  
+  <!-- Resort Text -->
+  <text x="256" y="400" font-family="Arial, sans-serif" font-size="28" fill="#C8A227" text-anchor="middle" letter-spacing="10">RESORT</text>
+  
+  <!-- Small Decorative Stars -->
+  <path d="M256 80 L262 100 L282 100 L266 112 L272 132 L256 120 L240 132 L246 112 L230 100 L250 100 Z" fill="#C8A227"/>
+</svg>

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import * as React from 'react';
 import Link from 'next/link';
@@ -25,7 +25,8 @@ import {
   LayoutDashboard,
   RefreshCw,
   LogIn,
-  ClipboardList
+  ClipboardList,
+  MessageSquareHeart
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -34,6 +35,7 @@ import { timeAgo } from '@/lib/utils/utils';
 import type { DashboardStats } from '@/types';
 import { AdminRevenueView } from '@/app/admin/revenue/AdminRevenueView';
 import { AdminStaffScheduleView } from '@/app/admin/staff-schedule/AdminStaffScheduleView';
+import { AdminFeedbackAnalyticsView } from '@/components/admin/AdminFeedbackAnalyticsView';
 
 export default function ExecutiveCommandCenterPage() {
   const router = useRouter();
@@ -97,6 +99,8 @@ export default function ExecutiveCommandCenterPage() {
                 ? 'Staff Scheduling'
                 : activeTab === 'revenue'
                 ? 'Revenue Intelligence'
+                : activeTab === 'feedback'
+                ? 'Guest Feedback Analytics'
                 : 'Executive Command Center'}
             </h1>
             <p className="text-sm text-gray-500 mt-2 font-medium">
@@ -104,6 +108,8 @@ export default function ExecutiveCommandCenterPage() {
                 ? "Interactive weekly schedule grid with 1-click AI auto-assignment, instant shift editing, and tomorrow's coverage health monitor."
                 : activeTab === 'revenue'
                 ? 'Algorithmic demand scoring, RevPAR optimization, and 1-click dynamic rate deployment across room inventory.'
+                : activeTab === 'feedback'
+                ? 'Live Tally webhook submissions, CSAT scores, Net Promoter Score (NPS), and staff hospitality ratings.'
                 : 'Real-time resort operations, revenue intelligence, and staff workload forecaster.'}
             </p>
           </div>
@@ -114,6 +120,7 @@ export default function ExecutiveCommandCenterPage() {
           <div className="flex items-center gap-1.5 bg-[#F2EFE9] p-1.5 rounded-full border border-transparent self-start xl:self-auto overflow-x-auto">
             {[
               { id: 'overview', label: 'Overview Dashboard', icon: LayoutDashboard },
+              { id: 'feedback', label: 'Feedback Analytics', icon: MessageSquareHeart },
               { id: 'revenue', label: 'Revenue Intelligence', icon: TrendingUp },
               { id: 'staff', label: 'Staff Scheduling', icon: Clock },
             ].map((tab) => {
@@ -151,7 +158,7 @@ export default function ExecutiveCommandCenterPage() {
               </Button>
             )}
 
-            {activeTab !== 'revenue' && (
+            {activeTab === 'overview' && (
               <Link href="/admin/operations?tab=bookings">
                 <Button size="sm" className="rounded-full bg-[#D4AF37] hover:bg-[#B8860B] text-white border-none gap-2 text-sm font-bold h-10 px-6 shadow-sm">
                   <LogIn className="h-4 w-4" strokeWidth={2} /> Check-in Guest
@@ -198,8 +205,8 @@ export default function ExecutiveCommandCenterPage() {
                       <path d="M0,30 Q10,30 20,25 T40,15 T60,20 T80,5 T100,10" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" />
                       <defs>
                         <linearGradient id="gradient-emerald" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#10b981" />
-                          <stop offset="100%" stopColor="transparent" />
+                          <stop offset="0%" stopColor="#10b981" stopOpacity="0.8" />
+                          <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
                         </linearGradient>
                       </defs>
                     </svg>
@@ -216,11 +223,11 @@ export default function ExecutiveCommandCenterPage() {
                     <div className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
                       <Users className="h-4 w-4" />
                     </div>
-                    <span className="text-[13px] font-bold text-[#1A1D20]">Active Stays</span>
+                    <span className="text-[13px] font-bold text-[#1A1D20]">Active In-House Guests</span>
                   </div>
-                  <div className="w-6 h-6 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <ArrowRight className="h-3 w-3" />
-                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-600 flex items-center gap-0.5 border border-blue-100">
+                    <Activity className="h-3 w-3" strokeWidth={3} /> Live
+                  </span>
                 </div>
                 <div className="flex justify-between items-end">
                   <div>
@@ -441,14 +448,21 @@ export default function ExecutiveCommandCenterPage() {
         </div>
       )}
 
-      {/* Tab 2: Revenue Intelligence */}
+      {/* Tab 2: Feedback Analytics */}
+      {activeTab === 'feedback' && (
+        <div className="animate-in fade-in duration-300">
+          <AdminFeedbackAnalyticsView />
+        </div>
+      )}
+
+      {/* Tab 3: Revenue Intelligence */}
       {activeTab === 'revenue' && (
         <div className="animate-in fade-in duration-300">
           <AdminRevenueView hideHeader={true} />
         </div>
       )}
 
-      {/* Tab 3: Staff Scheduling */}
+      {/* Tab 4: Staff Scheduling */}
       {activeTab === 'staff' && (
         <div className="animate-in fade-in duration-300">
           <AdminStaffScheduleView hideHeader={true} />
