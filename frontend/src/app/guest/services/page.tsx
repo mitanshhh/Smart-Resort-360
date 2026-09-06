@@ -132,9 +132,8 @@ function ServicesContent() {
       try {
         const res = await fetch('/api/guest/features');
         const data = await res.json();
-        if (data.features) {
-          setFeatures(data.features);
-        }
+        const loadedFeatures = data.data?.features || data.features || [];
+        setFeatures(loadedFeatures);
       } catch (err) {
         console.error('Failed to load resort features:', err);
       } finally {
@@ -208,9 +207,13 @@ function ServicesContent() {
                       feat.images?.[0] ||
                       (feat.category === 'SPA'
                         ? 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=300&auto=format&fit=crop'
-                        : feat.category === 'WATERSPORTS'
+                        : feat.name.toLowerCase().includes('ski') || feat.name.toLowerCase().includes('water')
                         ? 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=300&auto=format&fit=crop'
-                        : 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?q=80&w=300&auto=format&fit=crop')
+                        : feat.name.toLowerCase().includes('cabana')
+                        ? 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?q=80&w=300&auto=format&fit=crop'
+                        : feat.name.toLowerCase().includes('cruise') || feat.name.toLowerCase().includes('catamaran')
+                        ? 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=300&auto=format&fit=crop'
+                        : 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=300&auto=format&fit=crop')
                     } 
                   />
                   <div className="flex-1 min-w-0">

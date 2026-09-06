@@ -154,16 +154,6 @@ export default function GuestScheduleCard({
               </div>
             );
           })}
-
-          {scheduledBookings.length > 4 && (
-            <Link
-              href="/guest/requests"
-              className="text-center py-2 bg-white rounded-2xl text-[11px] font-bold text-primary hover:underline shadow-sm border border-gray-100 flex items-center justify-center gap-1.5 transition-colors mt-1"
-            >
-              <span>View all {scheduledBookings.length} scheduled reservations</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-          )}
         </div>
       )}
     </div>

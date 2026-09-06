@@ -222,15 +222,6 @@ export default function GuestHomePage() {
                 </div>
               </div>
             ))}
-
-            {activeRequests.length > 4 && (
-              <Link
-                href="/guest/requests"
-                className="p-2 text-center text-xs font-bold text-primary hover:underline bg-gray-50/80 rounded-xl transition-colors mt-0.5"
-              >
-                + View {activeRequests.length - 4} more active order{activeRequests.length - 4 > 1 ? 's' : ''}
-              </Link>
-            )}
           </div>
         </div>
       )}
