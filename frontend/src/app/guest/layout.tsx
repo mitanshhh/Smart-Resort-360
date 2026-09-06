@@ -4,7 +4,8 @@ import * as React from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { GuestBottomNav } from '@/components/guest/GuestBottomNav';
 import { GuestNotificationToast } from '@/components/guest/GuestNotificationToast';
-import { LogOut, Bell, Shield, Sparkles, Loader2, ChevronDown } from 'lucide-react';
+import { LogOut, Bell, Shield, Sparkles, Loader2, ChevronDown, MessageCircle } from 'lucide-react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils/utils';
 import { useRoomParam } from '@/lib/utils/room';
 
@@ -111,14 +112,16 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
     );
   }
 
+  const isChat = pathname === '/guest/chat';
+
   return (
-    <div className="min-h-screen bg-[#FDFBF7] pb-24 text-[#14213D] flex flex-col font-sans">
+    <div className={cn("min-h-[100dvh] text-[#14213D] flex flex-col font-sans", isChat ? "bg-[#0A0A0A]" : "bg-[#FDFBF7] pb-24")}>
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-[#FDFBF7]/90 backdrop-blur-xl border-b border-[#E5E1D8] px-4 py-3 sm:px-6">
+      <header className={cn("sticky top-0 z-30 bg-[#FDFBF7]/90 backdrop-blur-xl border-b border-[#E5E1D8] px-4 py-3 sm:px-6", isChat ? "hidden" : "block")}>
         <div className="max-w-md mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[12px] bg-[#C89B3C] flex items-center justify-center text-white font-bold shadow-sm">
-              <Sparkles className="h-5 w-5" />
+            <div className="w-10 h-10 shrink-0">
+              <img src="/grand-paradise-logo.png" alt="Grand Paradise Resort Logo" className="w-full h-full object-contain drop-shadow-sm" />
             </div>
             <div>
               <p className="text-[14px] font-bold text-[#14213D] leading-none">
@@ -172,12 +175,26 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
 
       {/* Main Page Content */}
       <GuestNotificationToast />
-      <main className={cn("flex-1 w-full mx-auto p-2 sm:p-4", pathname === '/guest/chat' ? 'max-w-6xl pt-1 sm:pt-2' : 'max-w-md')}>
+      <main className={cn("flex-1 w-full mx-auto", isChat ? 'p-0' : 'max-w-md p-2 sm:p-4')}>
         {children}
       </main>
 
       {/* Bottom PWA Navigation */}
-      <GuestBottomNav />
+      <div className={cn(isChat ? "hidden" : "block")}>
+        <GuestBottomNav />
+      </div>
+
+      {/* Floating Copilot Button */}
+      {!isChat && (
+        <div className="fixed bottom-[90px] sm:bottom-24 right-4 sm:right-6 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
+          <Link 
+            href={roomParam ? `/guest/chat?room=${encodeURIComponent(roomParam)}` : '/guest/chat'}
+            className="relative w-14 h-14 sm:w-16 sm:h-16 bg-[#C89B3C] rounded-full flex items-center justify-center shadow-2xl shadow-[#C89B3C]/30 text-white hover:bg-[#B8860B] hover:-translate-y-1 transition-all active:scale-95 pointer-events-auto border-2 border-[#FDFBF7]"
+          >
+            <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7" />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

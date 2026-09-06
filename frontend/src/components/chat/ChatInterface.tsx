@@ -18,8 +18,11 @@ import {
   PanelLeftOpen,
   History,
   Trash2,
-  ArrowDown
+  ArrowDown,
+  Menu,
+  MoreVertical
 } from 'lucide-react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -70,6 +73,7 @@ export function ChatInterface() {
   const [conversations, setConversations] = React.useState<ConversationItem[]>([]);
   const [activeConvId, setActiveConvId] = React.useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = React.useState(false);
   const [input, setInput] = React.useState('');
   const [loading, setLoading] = React.useState(false);
   const [creatingChat, setCreatingChat] = React.useState(false);
@@ -300,93 +304,82 @@ export function ChatInterface() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-170px)] max-w-6xl mx-auto rounded-3xl bg-white shadow-soft overflow-hidden font-sans border border-transparent">
-      {/* ChatGPT-Style Sidebar */}
-      <div
-        className={cn(
-          "transition-all duration-300 ease-in-out border-r border-gray-100 bg-gray-50 flex flex-col",
-          sidebarOpen ? "w-64 sm:w-72" : "w-0 overflow-hidden border-none"
-        )}
-      >
-        <div className="p-4 space-y-3">
-          <Button
-            onClick={handleNewChat}
-            disabled={creatingChat}
-            className="w-full bg-primary hover:bg-primary/90 text-white rounded-2xl h-11 font-semibold flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(212,175,55,0.3)] transition-transform active:scale-95"
-          >
-            {creatingChat ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" strokeWidth={2.5} />}
-            + New Chat
-          </Button>
-
-          <div className="flex items-center justify-between text-[10px] font-bold text-gray-400 px-2 pt-2 uppercase tracking-widest">
-            <span className="flex items-center gap-1.5"><History className="h-3.5 w-3.5" /> Chat History</span>
-          </div>
-        </div>
-
-        {/* Conversations History List */}
-        <div className="flex-1 overflow-y-auto px-3 space-y-1">
-          {conversations.length === 0 ? (
-            <div className="p-4 text-center text-xs text-slate-400">
-              No saved chats yet
+    <div className="flex flex-col sm:flex-row w-full h-[100dvh] bg-[#0A0A0A] overflow-hidden font-sans border-none">
+      
+      {/* Universal Sidebar Overlay */}
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-[100] flex">
+          {/* Backdrop */}
+          <div 
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+          {/* Sidebar Content */}
+          <div className="relative w-[280px] h-full bg-[#111111] border-r border-[#222] shadow-2xl flex flex-col transform transition-transform duration-300 ease-out">
+            <div className="p-6 pb-4">
+              <Link href={`/guest${roomParam ? `?room=${roomParam}` : ''}`} className="block mb-8 w-max">
+                <img src="/grand-paradise-logo.png" alt="Grand Paradise Resort Logo" className="w-14 h-14 object-contain drop-shadow-md" />
+              </Link>
+              <Button onClick={() => { handleNewChat(); setMobileSidebarOpen(false); }} disabled={creatingChat} className="w-full bg-transparent border border-[#333] hover:bg-[#222] text-[#F2EFE9] rounded-xl h-12 font-medium flex items-center justify-start px-4 gap-3">
+                {creatingChat ? <Loader2 className="h-4 w-4 animate-spin text-[#C89B3C]" /> : <Plus className="h-4 w-4 text-[#C89B3C]" />} 
+                New Chat
+              </Button>
             </div>
-          ) : (
-            conversations.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => selectConversation(c.id)}
-                className={cn(
-                  "w-full text-left p-3 rounded-2xl transition-all text-xs flex items-start gap-2.5 group border",
-                  activeConvId === c.id
-                    ? "bg-white border-primary/40 text-gray-900 shadow-sm font-semibold"
-                    : "border-transparent text-gray-500 hover:bg-gray-200/60 font-medium"
-                )}
-              >
-                <MessageSquare className={cn("h-4 w-4 shrink-0 mt-0.5", activeConvId === c.id ? "text-primary" : "text-gray-400")} strokeWidth={2} />
-                <div className="flex-1 overflow-hidden">
-                  <div className="truncate font-bold text-gray-900">{c.title}</div>
-                  <div className="truncate text-[10px] text-gray-400 mt-0.5">{c.lastMessage}</div>
-                </div>
-              </button>
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* Main Chat Main Window */}
-      <div className="flex-1 flex flex-col h-full bg-white min-w-0">
-        {/* Top Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 bg-white/70 backdrop-blur z-10">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="h-9 w-9 rounded-xl text-gray-500 hover:bg-gray-100"
-            >
-              {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-            </Button>
-
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#111111] to-[#2a241c] flex items-center justify-center text-primary shadow-sm border border-primary/20">
-              <Sparkles className="h-5 w-5" strokeWidth={1.5} />
+            <div className="px-6 py-2 text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+              Chat History
             </div>
-
-            <div>
-              <h2 className="font-bold text-gray-900 text-sm flex items-center gap-2">
-                Digital Concierge
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-              </h2>
-              <p className="text-[10px] font-medium text-gray-500 uppercase tracking-widest mt-0.5">
-                Always at your service
-              </p>
+            <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-1">
+              {conversations.length === 0 ? (
+                <div className="p-4 text-center text-xs text-gray-600">No saved chats yet</div>
+              ) : (
+                conversations.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => { selectConversation(c.id); setMobileSidebarOpen(false); }}
+                    className={cn(
+                      "w-full text-left p-3 rounded-xl transition-all text-xs flex items-start gap-2.5 group",
+                      activeConvId === c.id
+                        ? "bg-[#222] text-[#F2EFE9] font-semibold"
+                        : "text-gray-400 hover:bg-[#1A1A1A] hover:text-gray-300 font-medium"
+                    )}
+                  >
+                    <MessageSquare className={cn("h-4 w-4 shrink-0 mt-0.5", activeConvId === c.id ? "text-[#C89B3C]" : "text-gray-500")} strokeWidth={2} />
+                    <div className="flex-1 overflow-hidden">
+                      <div className="truncate">{c.title}</div>
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Main Chat Window */}
+      <div className="flex-1 flex flex-col h-full bg-[#0A0A0A] min-w-0 mx-auto w-full">
+        
+        {/* Universal Header */}
+        <div className="flex items-center justify-between px-4 py-3 bg-[#0A0A0A] border-b border-[#1A1A1A] z-20 shrink-0">
+          <button onClick={() => setMobileSidebarOpen(true)} className="p-2 -ml-2 text-gray-400 hover:text-white transition-colors">
+            <Menu className="w-6 h-6" strokeWidth={1.5} />
+          </button>
+          
+          <div className="text-center flex flex-col items-center">
+            <h1 className="text-[17px] sm:text-xl font-serif text-[#F2EFE9] tracking-wide leading-none">AI Concierge</h1>
+            <div className="flex items-center gap-1.5 mt-1 sm:mt-1.5">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+              <span className="text-[9px] uppercase tracking-[0.15em] text-gray-400 font-bold leading-none mt-[1px]">Online</span>
+            </div>
+          </div>
+          
+          <div className="w-10"></div>
         </div>
 
         {/* Message Feed */}
         <div
           ref={chatContainerRef}
           onScroll={handleScroll}
-          className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 relative"
+          className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 relative max-w-4xl w-full mx-auto dark-scrollbar"
         >
           {messages.map((msg) => {
             const isUser = String(msg.role || '').toUpperCase() === 'USER';
@@ -398,19 +391,19 @@ export function ChatInterface() {
               >
                 <div
                   className={cn(
-                    'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-sm border border-transparent',
-                    isUser ? 'bg-[#111111] text-white' : 'bg-primary/10 text-primary border-primary/20'
+                    'w-8 h-8 rounded-xl items-center justify-center shrink-0 shadow-sm border border-transparent',
+                    isUser ? 'hidden' : 'flex bg-[#181818] text-[#C89B3C] border-[#303030]'
                   )}
                 >
-                  {isUser ? <User className="h-4 w-4" strokeWidth={2} /> : <Bot className="h-4 w-4" strokeWidth={1.5} />}
+                  {isUser ? null : <Bot className="h-4 w-4" strokeWidth={1.5} />}
                 </div>
 
                 <div
                   className={cn(
-                    'rounded-3xl p-4 text-xs sm:text-sm font-medium leading-relaxed shadow-soft border',
+                    'rounded-[20px] p-3.5 sm:p-4 text-[14.5px] sm:text-sm font-medium leading-[1.5] sm:leading-relaxed shadow-soft border',
                     isUser
-                      ? 'bg-[#111111] text-white rounded-tr-none border-transparent'
-                      : 'bg-[#F2EFE9] text-gray-900 rounded-tl-none border-transparent'
+                      ? 'bg-[#302B35] text-[#FDFBF7] rounded-br-sm border-transparent'
+                      : 'bg-[#181818] text-[#F2EFE9] rounded-tl-sm border-[#303030]'
                   )}
                 >
                   <FormattedMessage content={msg.content} />
@@ -422,7 +415,7 @@ export function ChatInterface() {
                     if (validWorkTools.length === 0) return null;
 
                     return (
-                      <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
+                      <div className="mt-3 pt-3 border-t border-[#303030] space-y-2">
                         {validWorkTools.map((tc: any, idx: number) => {
                           const toolResult = msg.toolResults?.[idx]?.result || msg.toolResults?.find((tr: any) => tr.name === tc.name)?.result;
                           const targetReqId = toolResult?.requestId;
@@ -455,13 +448,13 @@ export function ChatInterface() {
                           return (
                               <div
                                 key={idx}
-                                className="flex items-center gap-2 p-3 rounded-2xl bg-white border border-gray-100 text-xs text-gray-700 font-mono shadow-sm mt-2"
+                                className="flex items-center gap-2 p-3 rounded-2xl bg-[#0A0A0A] border border-[#303030] text-xs text-[#E5E1D8] font-mono shadow-sm mt-2"
                               >
                                 {getToolIcon(tc.name)}
-                                <span className="font-bold text-gray-900 font-sans text-[11px]">
+                                <span className="font-bold text-[#E5E1D8] font-sans text-[11px]">
                                   {tc.name.replace(/_/g, ' ').toUpperCase()}
                                 </span>
-                                <span className={cn("text-[10px] ml-auto px-2.5 py-1 rounded-md font-sans font-bold uppercase tracking-wider", badgeStyle.replace('bg-emerald-50', 'bg-primary/20 text-primary').replace('bg-sky-100', 'bg-[#FFE8CC] text-[#D97706]').replace('bg-amber-100', 'bg-[#F2EFE9] text-gray-600'))}>
+                                <span className={cn("text-[10px] ml-auto px-2.5 py-1 rounded-md font-sans font-bold uppercase tracking-wider", badgeStyle.replace('bg-emerald-50', 'bg-primary/20 text-primary').replace('bg-sky-100', 'bg-[#302B35] text-[#B594C6]').replace('bg-amber-100', 'bg-[#303030] text-[#E5E1D8]'))}>
                                   {badgeText}
                                 </span>
                               </div>
@@ -476,12 +469,12 @@ export function ChatInterface() {
             })}
             {loading && (
               <div className="flex gap-3 mr-auto max-w-[80%] items-center text-xs text-gray-400 font-medium">
-                <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                <div className="w-8 h-8 rounded-xl bg-[#181818] border border-[#303030] flex items-center justify-center text-[#C89B3C]">
                   <Bot className="h-4 w-4" strokeWidth={1.5} />
                 </div>
-                <div className="flex items-center gap-2 px-4 py-3 rounded-3xl rounded-tl-none bg-[#F2EFE9] shadow-soft">
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" strokeWidth={2} />
-                  <span className="text-gray-600">Concierge is thinking...</span>
+                <div className="flex items-center gap-2 px-4 py-3 rounded-3xl rounded-bl-sm bg-[#181818] border border-[#303030] shadow-soft">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#C89B3C]" strokeWidth={2} />
+                  <span className="text-[#F2EFE9]">Concierge is thinking...</span>
                 </div>
               </div>
             )}
@@ -500,17 +493,17 @@ export function ChatInterface() {
         </div>
 
         {/* Quick Prompts Bar & Interactive Modals Buttons */}
-        <div className="px-4 py-3 overflow-x-auto flex items-center gap-2 border-t border-gray-100 bg-white no-scrollbar">
+        <div className="px-4 py-3 overflow-x-auto flex flex-nowrap items-center justify-start gap-2 border-t border-[#1A1A1A] bg-[#0A0A0A] shrink-0 max-w-4xl mx-auto w-full dark-scrollbar">
           <button
             onClick={() => setIsDiningModalOpen(true)}
-            className="px-4 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary/90 text-white shadow-sm flex items-center gap-1.5 shrink-0 transition-transform active:scale-95"
+            className="px-4 py-2 rounded-full text-[13px] sm:text-sm font-bold bg-[#1A1A1A] text-[#C89B3C] border border-[#333] shadow-sm flex items-center gap-1.5 shrink-0 transition-transform active:scale-95"
           >
             <UtensilsCrossed className="h-3.5 w-3.5" strokeWidth={2} />
             🍽️ Browse Menu
           </button>
           <button
             onClick={() => setIsTransportModalOpen(true)}
-            className="px-4 py-2 rounded-full text-xs font-bold bg-gray-900 hover:bg-gray-800 text-white shadow-sm flex items-center gap-1.5 shrink-0 transition-transform active:scale-95"
+            className="px-4 py-2 rounded-full text-[13px] sm:text-sm font-bold bg-[#1A1A1A] text-[#C89B3C] border border-[#333] shadow-sm flex items-center gap-1.5 shrink-0 transition-transform active:scale-95"
           >
             🚗 Travel Desk
           </button>
@@ -519,7 +512,7 @@ export function ChatInterface() {
               key={idx}
               onClick={() => handleSend(prompt)}
               disabled={loading}
-              className="px-4 py-2 rounded-full text-xs font-medium bg-[#F2EFE9] text-gray-700 hover:bg-[#EBE7DF] hover:text-gray-900 whitespace-nowrap transition-colors shrink-0"
+              className="px-4 py-2 rounded-full text-[13px] sm:text-sm font-medium bg-[#181818] text-[#F2EFE9] border border-[#303030] hover:bg-[#2A2A2A] whitespace-nowrap transition-colors shrink-0"
             >
               {prompt}
             </button>
@@ -527,27 +520,27 @@ export function ChatInterface() {
         </div>
 
         {/* Input Form */}
-        <div className="p-4 border-t border-gray-100 bg-white">
+        <div className="p-3 sm:p-4 pb-6 sm:pb-6 border-t border-[#1A1A1A] bg-[#0A0A0A] shrink-0 w-full">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 relative max-w-4xl mx-auto w-full"
           >
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask for towels, room service, dining hours..."
+              placeholder="Type your message..."
               disabled={loading}
-              className="flex-1 rounded-2xl h-12 border-none bg-[#F2EFE9] text-sm px-4 focus-visible:ring-primary/50 text-gray-900 placeholder:text-gray-500 font-medium"
+              className="flex-1 rounded-[24px] h-14 border border-[#222] bg-[#141414] text-[15px] px-5 focus-visible:ring-1 focus-visible:ring-[#C89B3C]/50 text-[#F2EFE9] placeholder:text-gray-500 font-medium pr-14"
             />
             <Button
               type="submit"
               disabled={loading || !input.trim()}
-              className="rounded-2xl h-12 w-12 p-0 bg-primary hover:bg-primary/90 text-white shrink-0 shadow-[0_4px_14px_rgba(212,175,55,0.3)] transition-transform active:scale-95"
+              className="absolute right-1.5 rounded-full h-11 w-11 p-0 bg-[#C89B3C] hover:bg-[#B8860B] text-white shrink-0 transition-transform active:scale-95"
             >
-              <Send className="h-5 w-5" strokeWidth={2} />
+              <Send className="h-5 w-5 ml-0.5" strokeWidth={2.5} />
             </Button>
           </form>
         </div>

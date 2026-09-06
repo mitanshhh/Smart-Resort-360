@@ -171,8 +171,8 @@ export default function RootHomePage() {
         
         {/* Brand Header */}
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#111111] to-[#2a241c] text-primary shadow-lg mb-2">
-            <Building2 className="h-8 w-8" strokeWidth={1.5} />
+          <div className="inline-flex items-center justify-center w-24 h-24 mb-2 shrink-0">
+            <img src="/grand-paradise-logo.png" alt="Grand Paradise Resort Logo" className="w-full h-full object-contain drop-shadow-md" />
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight font-display text-gray-900">
             Grand Paradise Resort

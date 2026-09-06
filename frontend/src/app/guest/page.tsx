@@ -472,16 +472,6 @@ export default function GuestHomePage() {
         }}
       />
 
-      {/* Floating Copilot Button */}
-      <div className="fixed bottom-[90px] sm:bottom-24 right-4 sm:right-6 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
-        {/* Circular Action Button */}
-        <Link 
-          href={roomParam ? `/guest/chat?room=${encodeURIComponent(roomParam)}` : '/guest/chat'}
-          className="relative w-14 h-14 sm:w-16 sm:h-16 bg-[#C89B3C] rounded-full flex items-center justify-center shadow-2xl shadow-[#C89B3C]/30 text-white hover:bg-[#B8860B] hover:-translate-y-1 transition-all active:scale-95 pointer-events-auto border-2 border-[#FDFBF7]"
-        >
-          <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7" />
-        </Link>
-      </div>
     </div>
   );
 }

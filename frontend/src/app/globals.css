@@ -87,4 +87,24 @@
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: #C89B3C;
   }
+
+  /* Minimal dark luxury scrollbar */
+  .dark-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #303030 transparent;
+  }
+  .dark-scrollbar::-webkit-scrollbar {
+    height: 4px;
+    width: 4px;
+  }
+  .dark-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .dark-scrollbar::-webkit-scrollbar-thumb {
+    background: #303030;
+    border-radius: 9999px;
+  }
+  .dark-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #4A4A4A;
+  }
 }

@@ -45,11 +45,7 @@ export const metadata: Metadata = {
     description: 'Resort digital concierge platform with QR check-in, AI chatbot, and service requests',
     images: ['/og-image.png'],
   },
-  icons: {
-    icon: '/favicon.ico',
-    shortcut: '/favicon-16x16.png',
-    apple: '/apple-touch-icon.png',
-  },
+
   manifest: '/manifest.json',
 };
 

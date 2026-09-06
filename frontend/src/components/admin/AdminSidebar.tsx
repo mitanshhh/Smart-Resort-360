@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
@@ -7,15 +8,34 @@ import {
   DoorOpen, 
   ClipboardList, 
   ShieldCheck, 
-  LogOut, 
   Building2,
-  ChevronRight
+  ChevronRight,
+  ChevronLeft
 } from 'lucide-react';
 import { cn } from '@/lib/utils/utils';
 
 export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
+
+  const [isCollapsed, setIsCollapsed] = React.useState(false);
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+    const saved = localStorage.getItem('admin_sidebar_collapsed');
+    if (saved === 'true') {
+      setIsCollapsed(true);
+    }
+  }, []);
+
+  const toggleCollapse = () => {
+    setIsCollapsed(prev => {
+      const newVal = !prev;
+      localStorage.setItem('admin_sidebar_collapsed', newVal.toString());
+      return newVal;
+    });
+  };
 
   const navHubs = [
     { 
@@ -44,45 +64,56 @@ export function AdminSidebar() {
     },
   ];
 
-  const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/');
-    router.refresh();
-  };
-
+  if (!mounted) {
+    return (
+      <aside className="w-64 shrink-0 bg-[#FDFBF7] border-r border-[#E5E2DC] min-h-screen"></aside>
+    );
+  }
 
   return (
-    <aside className="w-64 shrink-0 bg-[#FDFBF7] text-[#1A1D20] flex flex-col border-r border-[#E5E2DC] min-h-screen font-sans">
+    <aside className={cn(
+      "shrink-0 bg-[#FDFBF7] text-[#1A1D20] flex flex-col border-r border-[#E5E2DC] min-h-screen font-sans transition-all duration-300 relative",
+      isCollapsed ? "w-20" : "w-64"
+    )}>
       {/* Brand Header */}
-      <div className="p-6">
-        <Link href="/admin" className="flex items-center gap-3">
-          <div className="w-10 h-10 flex items-center justify-center text-[#C89B3C]">
-            {/* Custom Logo SVG mimicking the reference */}
-            <svg width="32" height="32" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M20 2C10.0589 2 2 10.0589 2 20C2 29.9411 10.0589 38 20 38C29.9411 38 38 29.9411 38 20C38 10.0589 29.9411 2 20 2ZM20 4C28.8366 4 36 11.1634 36 20C36 28.8366 28.8366 36 20 36C11.1634 36 4 28.8366 4 20C4 11.1634 11.1634 4 20 4Z" fill="currentColor"/>
-              <path d="M14 14V26H26V14H14ZM16 16H24V24H16V16Z" fill="currentColor"/>
-              <path d="M20 8V12M20 28V32M8 20H12M28 20H32" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
+      <div className={cn("p-6 flex items-center", isCollapsed ? "flex-col gap-4 px-4 py-6 justify-center" : "justify-between")}>
+        <Link href="/admin" className={cn("flex items-center gap-3", isCollapsed && "justify-center")}>
+          <div className="w-10 h-10 shrink-0">
+            <img src="/grand-paradise-logo.png" alt="Grand Paradise Resort Logo" className="w-full h-full object-contain drop-shadow-sm" />
           </div>
-          <div>
-            <h1 className="font-bold text-[#1A1D20] text-sm tracking-tight font-display">
-              Grand Paradise Resort
-            </h1>
-            <p className="text-[10px] text-gray-500 font-medium mt-0.5">
-              Management Portal
-            </p>
-          </div>
+          {!isCollapsed && (
+            <div className="min-w-0">
+              <h1 className="font-bold text-[#1A1D20] text-sm tracking-tight font-display truncate">
+                Grand Paradise
+              </h1>
+              <p className="text-[10px] text-gray-500 font-medium mt-0.5 truncate">
+                Management Portal
+              </p>
+            </div>
+          )}
         </Link>
+        
+        <button 
+          onClick={toggleCollapse}
+          className="p-1.5 rounded-lg text-gray-400 hover:text-[#1A1D20] hover:bg-[#F2EFE9] transition-colors shrink-0"
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {isCollapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
+        </button>
       </div>
 
       {/* Primary Operational Hubs Navigation */}
-      <div className="px-4 pt-4 pb-3">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
-          Operational Hubs
-        </span>
+      <div className={cn("pt-4 pb-3", isCollapsed ? "px-0 text-center" : "px-4")}>
+        {!isCollapsed ? (
+          <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+            Operational Hubs
+          </span>
+        ) : (
+          <div className="w-6 h-px bg-[#E5E2DC] mx-auto"></div>
+        )}
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto pr-4">
+      <nav className="flex-1 space-y-1 overflow-y-auto pr-2 overflow-x-hidden">
         {navHubs.map((hub) => {
           const isActive = pathname === hub.href || (hub.href !== '/admin' && pathname.startsWith(hub.href));
           const Icon = hub.icon;
@@ -91,14 +122,18 @@ export function AdminSidebar() {
               key={hub.href}
               href={hub.href}
               className={cn(
-                'flex items-center gap-3 py-3 pl-6 pr-4 transition-all group relative rounded-r-3xl',
+                'flex items-center transition-all group relative',
+                isCollapsed ? 'justify-center mx-3 my-2 py-3 rounded-2xl' : 'gap-3 py-3 pl-6 pr-4 rounded-r-3xl mr-2',
                 isActive
                   ? 'bg-[#F8F5EE] text-[#14213D]'
                   : 'text-[#647084] hover:text-[#14213D] hover:bg-[#F8F5EE]/50'
               )}
             >
-              {isActive && (
+              {isActive && !isCollapsed && (
                 <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#C89B3C] rounded-r-full"></div>
+              )}
+              {isActive && isCollapsed && (
+                <div className="absolute left-0 top-1/4 bottom-1/4 w-1 bg-[#C89B3C] rounded-r-full"></div>
               )}
               <div className={cn(
                 'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors',
@@ -106,33 +141,30 @@ export function AdminSidebar() {
               )}>
                 <Icon className="h-5 w-5" strokeWidth={1.5} />
               </div>
-              <div className="min-w-0 flex-1">
-                <p className={cn(
-                  "text-[13px] leading-snug truncate",
-                  isActive ? "font-bold text-[#14213D]" : "font-medium"
-                )}>{hub.label}</p>
-                <p className={cn(
-                  'text-[10px] mt-0.5 truncate font-medium',
-                  isActive ? 'text-[#C89B3C]' : 'text-[#647084] group-hover:text-[#647084]'
-                )}>
-                  {hub.description}
-                </p>
-              </div>
+              {!isCollapsed && (
+                <div className="min-w-0 flex-1 opacity-100 transition-opacity duration-300">
+                  <p className={cn(
+                    "text-[13px] leading-snug truncate",
+                    isActive ? "font-bold text-[#14213D]" : "font-medium"
+                  )}>{hub.label}</p>
+                  <p className={cn(
+                    'text-[10px] mt-0.5 truncate font-medium',
+                    isActive ? 'text-[#C89B3C]' : 'text-[#647084] group-hover:text-[#647084]'
+                  )}>
+                    {hub.description}
+                  </p>
+                </div>
+              )}
+              {isCollapsed && (
+                <div className="absolute left-full ml-4 px-3 py-1.5 bg-[#14213D] text-white text-[12px] font-bold rounded-lg shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-[100] transition-opacity">
+                  {hub.label}
+                  <div className="absolute left-[-4px] top-1/2 -translate-y-1/2 w-0 h-0 border-t-[4px] border-t-transparent border-r-[4px] border-r-[#14213D] border-b-[4px] border-b-transparent"></div>
+                </div>
+              )}
             </Link>
           );
         })}
       </nav>
-
-      {/* Footer / Logout */}
-      <div className="p-4 mt-auto mb-4 px-6">
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 text-sm font-bold text-[#14213D] hover:text-[#C89B3C] transition-colors"
-        >
-          <LogOut className="h-5 w-5 text-[#C89B3C]" strokeWidth={2} />
-          <span>Sign Out</span>
-        </button>
-      </div>
     </aside>
   );
 }

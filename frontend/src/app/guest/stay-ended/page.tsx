@@ -12,7 +12,7 @@ export default function StayEndedPage() {
       {/* Decorative Branding / Atmosphere (Very Subtle) */}
       <div className="absolute top-8 left-8 hidden md:block">
         <div className="flex items-center gap-3 opacity-80">
-          <div className="text-[#C89B3C] text-2xl font-serif">✽</div>
+          <img src="/grand-paradise-logo.png" alt="Grand Paradise Resort Logo" className="w-10 h-10 object-contain drop-shadow-sm" />
           <div className="flex flex-col">
             <span className="text-[14px] font-display tracking-widest text-[#14213D] uppercase">Grand Paradise</span>
             <span className="text-[8px] tracking-[0.3em] text-gray-500 uppercase">Resort & Spa</span>

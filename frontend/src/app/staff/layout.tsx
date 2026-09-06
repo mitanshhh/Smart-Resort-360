@@ -54,8 +54,8 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
             <Link href="/" className="flex items-center gap-1.5 text-[#C89B3C] hover:text-[#B3872F] text-[13px] font-medium mr-4 transition-colors">
               <ArrowLeft className="h-4 w-4" /> Home
             </Link>
-            <div className="w-10 h-10 rounded-full bg-[#C89B3C] flex items-center justify-center text-white font-bold shadow-md shadow-[#C89B3C]/20">
-              <Building2 className="h-5 w-5" />
+            <div className="w-10 h-10 shrink-0">
+              <img src="/grand-paradise-logo.png" alt="Grand Paradise Resort Logo" className="w-full h-full object-contain drop-shadow-md" />
             </div>
             <div>
               <p className="text-sm font-bold text-[#14213D] font-display tracking-tight">
