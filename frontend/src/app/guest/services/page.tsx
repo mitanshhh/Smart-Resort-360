@@ -285,38 +285,12 @@ function ServicesContent() {
         </div>
       </div>
 
-      {/* Categories Bar */}
-      <div className="hide-scrollbar overflow-x-auto -mx-6 px-6 pb-2">
-        <div className="flex space-x-4">
-          {SERVICE_CATEGORIES.map((cat) => {
-            const Icon = cat.icon;
-            const isActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                className="flex flex-col items-center space-y-2 min-w-[72px] group"
-              >
-                <div className={`w-[72px] h-[72px] rounded-2xl flex items-center justify-center shadow-sm transition-colors ${
-                  isActive ? 'bg-[#1C1C1E]' : 'bg-[#EBE7DF] hover:bg-[#EBE7DF]/80'
-                }`}>
-                  <Icon className={`w-8 h-8 ${isActive ? 'text-primary' : 'text-[#1C1C1E]'}`} strokeWidth={1.5} />
-                </div>
-                <span className={`text-xs ${isActive ? 'font-bold text-gray-900' : 'font-medium text-gray-500'}`}>
-                  {cat.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Custom Request Card */}
       <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-soft border border-transparent">
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-xs font-bold uppercase tracking-widest text-[#14213D] flex items-center gap-1.5">
             <Send className="h-3.5 w-3.5 text-primary" />
-            Custom {activeCategory.replace('_', ' ')} Request
+            Custom Guest Service Request
           </h3>
           <span className="text-[10px] font-medium text-gray-400">Direct to Staff</span>
         </div>
@@ -326,7 +300,7 @@ function ServicesContent() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
-            placeholder={`Describe anything specific you need for ${activeCategory.toLowerCase()}...`}
+            placeholder="Describe anything specific you need for your room or stay..."
             className="w-full rounded-2xl p-3.5 text-sm border-none bg-[#F2EFE9] text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none font-medium"
           />
 
@@ -361,16 +335,40 @@ function ServicesContent() {
         </div>
       </div>
 
-      {/* Popular Presets List - Unified Clean Luxury Card */}
-      <div className="space-y-2.5">
+      {/* Popular Requests Section with Compact Pill Selector */}
+      <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <h3 className="text-xs font-bold uppercase tracking-widest text-[#14213D] flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
-            Popular {activeCategory.replace('_', ' ')} Requests
+            Popular 1-Click Requests
           </h3>
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">1-Click Order</span>
+          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Instant Dispatch</span>
         </div>
 
+        {/* Compact, UX-Friendly Category Pill Selector */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar -mx-1 px-1">
+          {SERVICE_CATEGORIES.map((cat) => {
+            const Icon = cat.icon;
+            const isActive = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => setActiveCategory(cat.id)}
+                className={cn(
+                  "px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap active:scale-95 shrink-0 shadow-xs",
+                  isActive
+                    ? "bg-[#14213D] text-white ring-1 ring-[#14213D]"
+                    : "bg-white text-gray-600 hover:bg-gray-50 border border-[#E5E1D8]/80"
+                )}
+              >
+                <Icon className={cn("w-3.5 h-3.5", isActive ? "text-[#C89B3C]" : "text-gray-500")} strokeWidth={2} />
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Presets List */}
         <div className="bg-white rounded-3xl p-2 shadow-soft divide-y divide-[#F2EFE9] border border-transparent">
           {PRESETS[activeCategory]?.map((preset, idx) => {
             const ActiveIcon = SERVICE_CATEGORIES.find(c => c.id === activeCategory)?.icon || Sparkles;
