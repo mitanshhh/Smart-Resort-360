@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from typing import Dict, Any, List, Tuple, Optional
 
 
@@ -35,16 +36,22 @@ class FeedbackAnalyzer:
         """
         Parses raw Tally JSON payload to map question IDs and labels into DB fields.
         """
-        data = payload.get("data", {})
-        fields = data.get("fields", [])
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        fields = data.get("fields", []) if data and "fields" in data else payload.get("fields", [])
+
+        submission_id = (
+            data.get("submissionId") or data.get("responseId") or
+            payload.get("submissionId") or payload.get("responseId") or
+            f"tally_{int(datetime.now().timestamp())}"
+        )
         
         extracted = {
-            "eventId": payload.get("eventId"),
-            "eventType": payload.get("eventType", "FORM_RESPONSE"),
-            "formId": data.get("formId"),
-            "formName": data.get("formName", "Guest Feedback Form"),
-            "submissionId": data.get("submissionId") or data.get("responseId"),
-            "respondentId": data.get("respondentId"),
+            "eventId": payload.get("eventId") or data.get("eventId"),
+            "eventType": payload.get("eventType") or data.get("eventType") or "FORM_RESPONSE",
+            "formId": data.get("formId") or payload.get("formId"),
+            "formName": data.get("formName") or payload.get("formName") or "Guest Feedback Form",
+            "submissionId": submission_id,
+            "respondentId": data.get("respondentId") or payload.get("respondentId"),
             "guestName": "Anonymous Guest",
             "guestEmail": None,
             "roomNumber": None,

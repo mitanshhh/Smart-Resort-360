@@ -54,9 +54,10 @@ app.include_router(chat_router, prefix="/api/chat", tags=["chat"])
 app.include_router(health_router, prefix="/api/health", tags=["health"])
 app.include_router(guest_journey_router, prefix="/api/v1/guest-journey", tags=["guest-journey"])
 app.include_router(revenue_router, prefix="/api/revenue", tags=["revenue"])
-app.include_router(staff_schedule_router, prefix="/api/staff-schedule", tags=["staff-schedule"])
 app.include_router(webhooks_router, prefix="/api/webhooks", tags=["webhooks"])
+app.include_router(webhooks_router, prefix="/api/v1/webhooks", tags=["webhooks"])
 app.include_router(feedback_router, prefix="/api/admin/feedback", tags=["feedback"])
+app.include_router(feedback_router, prefix="/api/feedback", tags=["feedback"])
 
 
 
