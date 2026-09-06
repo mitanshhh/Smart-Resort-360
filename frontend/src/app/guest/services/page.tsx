@@ -15,10 +15,12 @@ import {
   Plus,
   Loader2,
   Compass,
-  Clock
+  Clock,
+  ChevronRight
 } from 'lucide-react';
 import ResortExperiencesModal from '@/components/guest/ResortExperiencesModal';
 import type { ResortFeatureItem } from '@/types';
+import { cn } from '@/lib/utils/utils';
 
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -126,6 +128,7 @@ function ServicesContent() {
   const [features, setFeatures] = React.useState<ResortFeatureItem[]>([]);
   const [loadingFeatures, setLoadingFeatures] = React.useState<boolean>(true);
   const [selectedExperience, setSelectedExperience] = React.useState<ResortFeatureItem | null>(null);
+  const [showAllActivities, setShowAllActivities] = React.useState<boolean>(false);
 
   React.useEffect(() => {
     async function fetchFeatures() {
@@ -142,6 +145,12 @@ function ServicesContent() {
     }
     fetchFeatures();
   }, []);
+
+  const activitiesList = React.useMemo(() => {
+    return features.filter((f) => f.category !== 'DINING');
+  }, [features]);
+
+  const displayedActivities = showAllActivities ? activitiesList : activitiesList.slice(0, 4);
 
   return (
     <div className="space-y-6">
@@ -174,7 +183,7 @@ function ServicesContent() {
             </p>
           </div>
           <Badge variant="outline" className="text-[10px] font-bold text-[#C89B3C] border-[#C89B3C]/30 uppercase">
-            {features.filter((f) => f.category !== 'DINING').length} Activities
+            {activitiesList.length} Activities
           </Badge>
         </div>
 
@@ -184,14 +193,13 @@ function ServicesContent() {
               <Sparkles className="h-6 w-6 text-[#C89B3C] mx-auto mb-2 animate-pulse" />
               Loading curated resort activities &amp; experiences...
             </div>
-          ) : features.filter((f) => f.category !== 'DINING').length === 0 ? (
+          ) : activitiesList.length === 0 ? (
             <div className="p-6 text-center text-xs text-gray-500">
               No resort activities available at this time.
             </div>
           ) : (
-            features
-              .filter((f) => f.category !== 'DINING')
-              .map((feat) => (
+            <>
+              {displayedActivities.map((feat) => (
                 <div
                   key={feat.id}
                   onClick={() => {
@@ -250,7 +258,29 @@ function ServicesContent() {
                     Book Slot
                   </Button>
                 </div>
-              ))
+              ))}
+
+              {/* View All option after 4 items */}
+              {activitiesList.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllActivities(!showAllActivities)}
+                  className="w-full py-2.5 px-4 text-center text-xs font-bold text-primary hover:bg-[#F2EFE9] bg-[#F9F6F0] rounded-2xl transition-all border border-[#E5E1D8]/70 flex items-center justify-center gap-1.5 mt-1 active:scale-[0.99]"
+                >
+                  <span>
+                    {showAllActivities
+                      ? 'Show Less Activities'
+                      : `View All (${activitiesList.length} Activities)`}
+                  </span>
+                  <ChevronRight
+                    className={cn(
+                      'w-3.5 h-3.5 transition-transform duration-200',
+                      showAllActivities ? '-rotate-90' : 'rotate-90'
+                    )}
+                  />
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
