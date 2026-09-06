@@ -311,63 +311,34 @@ function ServicesContent() {
         </div>
       </div>
 
-      {/* Presets List */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900 font-display">
-          Popular {activeCategory.replace('_', ' ')} Requests
-        </h2>
+      {/* Custom Request Card */}
+      <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-soft border border-transparent">
+        <div className="flex items-center justify-between mb-2.5">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-[#14213D] flex items-center gap-1.5">
+            <Send className="h-3.5 w-3.5 text-primary" />
+            Custom {activeCategory.replace('_', ' ')} Request
+          </h3>
+          <span className="text-[10px] font-medium text-gray-400">Direct to Staff</span>
+        </div>
 
         <div className="space-y-3">
-          {PRESETS[activeCategory]?.map((preset, idx) => {
-            const ActiveIcon = SERVICE_CATEGORIES.find(c => c.id === activeCategory)?.icon || Sparkles;
-            return (
-              <button
-                key={idx}
-                onClick={() => handleSubmit(preset)}
-                disabled={submitting}
-                className="w-full bg-white rounded-3xl p-4 flex items-center justify-between shadow-soft hover:shadow-md hover:scale-[1.01] transition-all group active:scale-[0.99] border border-transparent"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-[#F2EFE9] rounded-2xl flex items-center justify-center text-primary group-hover:scale-105 transition-transform shadow-inner">
-                    <ActiveIcon className="w-6 h-6 text-gray-700 group-hover:text-primary transition-colors" strokeWidth={1.5} />
-                  </div>
-                  <div className="text-left">
-                    <h3 className="font-semibold text-[15px] text-gray-900 leading-snug">{preset}</h3>
-                    <p className="text-[12px] text-gray-500 mt-0.5 font-medium">1-click order</p>
-                  </div>
-                </div>
-                <div className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center group-hover:border-primary/40 transition-colors shrink-0">
-                  <Plus className="h-5 w-5 text-gray-400 group-hover:text-primary transition-colors" strokeWidth={2} />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Custom Request Card */}
-      <div className="bg-white rounded-3xl p-5 shadow-soft mt-8 border border-transparent">
-        <h3 className="text-[15px] font-semibold text-gray-900 mb-3">
-          Custom Service Request
-        </h3>
-        <div className="space-y-4">
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            rows={3}
+            rows={2}
             placeholder={`Describe anything specific you need for ${activeCategory.toLowerCase()}...`}
-            className="w-full rounded-2xl p-4 text-sm border-none bg-[#F2EFE9] text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none font-medium"
+            className="w-full rounded-2xl p-3.5 text-sm border-none bg-[#F2EFE9] text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none font-medium"
           />
 
-          <div className="flex items-center justify-between gap-2 pt-2">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-gray-400 mr-1 font-bold uppercase tracking-wider">Priority</span>
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex items-center gap-1">
+              <span className="text-[9px] text-gray-400 mr-1 font-bold uppercase tracking-wider">Priority</span>
               {(['NORMAL', 'HIGH', 'URGENT'] as const).map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => setPriority(p)}
-                  className={`text-[10px] px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors ${
+                  className={`text-[9px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider transition-colors ${
                     priority === p
                       ? 'bg-primary text-white'
                       : 'bg-[#F2EFE9] text-gray-500 hover:bg-gray-200'
@@ -381,12 +352,52 @@ function ServicesContent() {
             <button
               onClick={() => handleSubmit()}
               disabled={!description.trim() || submitting}
-              className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-full shadow-[0_4px_14px_rgba(212,175,55,0.3)] hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
+              className="flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-bold rounded-full shadow-[0_4px_14px_rgba(212,175,55,0.3)] hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
             >
-              <Send className="h-4 w-4" strokeWidth={2.5} />
+              <Send className="h-3.5 w-3.5" strokeWidth={2.5} />
               Submit
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Popular Presets List - Compact & Reworked */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-[#14213D] flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
+            Popular {activeCategory.replace('_', ' ')} Requests
+          </h3>
+          <span className="text-[10px] font-medium text-gray-400">1-Click Order</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {PRESETS[activeCategory]?.map((preset, idx) => {
+            const ActiveIcon = SERVICE_CATEGORIES.find(c => c.id === activeCategory)?.icon || Sparkles;
+            return (
+              <button
+                key={idx}
+                onClick={() => handleSubmit(preset)}
+                disabled={submitting}
+                className="bg-white rounded-2xl p-2.5 sm:p-3 flex items-center justify-between shadow-soft hover:shadow-sm hover:border-primary/40 border border-[#E5E1D8]/60 transition-all text-left group active:scale-[0.98]"
+              >
+                <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                  <div className="w-8 h-8 bg-[#F2EFE9] rounded-xl flex items-center justify-center text-primary shrink-0 group-hover:scale-105 transition-transform">
+                    <ActiveIcon className="w-4 h-4 text-gray-700 group-hover:text-primary transition-colors" strokeWidth={1.5} />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-semibold text-gray-900 leading-snug truncate group-hover:text-primary transition-colors">
+                      {preset}
+                    </h4>
+                    <span className="text-[9px] text-gray-400 font-medium">1-click order</span>
+                  </div>
+                </div>
+                <div className="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center group-hover:border-primary/50 group-hover:bg-primary/10 transition-colors shrink-0">
+                  <Plus className="h-3.5 w-3.5 text-gray-400 group-hover:text-primary transition-colors" strokeWidth={2.5} />
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
