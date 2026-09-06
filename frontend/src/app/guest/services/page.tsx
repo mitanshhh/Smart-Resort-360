@@ -14,9 +14,11 @@ import {
   AlertCircle,
   Plus,
   Loader2,
-  Compass
+  Compass,
+  Clock
 } from 'lucide-react';
 import ResortExperiencesModal from '@/components/guest/ResortExperiencesModal';
+import type { ResortFeatureItem } from '@/types';
 
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -121,6 +123,26 @@ function ServicesContent() {
   };
 
   const [isExperiencesModalOpen, setIsExperiencesModalOpen] = React.useState(false);
+  const [features, setFeatures] = React.useState<ResortFeatureItem[]>([]);
+  const [loadingFeatures, setLoadingFeatures] = React.useState<boolean>(true);
+  const [selectedExperience, setSelectedExperience] = React.useState<ResortFeatureItem | null>(null);
+
+  React.useEffect(() => {
+    async function fetchFeatures() {
+      try {
+        const res = await fetch('/api/guest/features');
+        const data = await res.json();
+        if (data.features) {
+          setFeatures(data.features);
+        }
+      } catch (err) {
+        console.error('Failed to load resort features:', err);
+      } finally {
+        setLoadingFeatures(false);
+      }
+    }
+    fetchFeatures();
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -129,31 +151,8 @@ function ServicesContent() {
           Resort Guest Services
         </h1>
         <p className="text-sm text-gray-500 mt-1 font-medium">
-          Order 1-click service requests or custom room requests.
+          Order 1-click room services or reserve curated resort activities &amp; experiences.
         </p>
-      </div>
-
-      {/* Resort Experiences & Spa Featured Banner */}
-      <div 
-        onClick={() => setIsExperiencesModalOpen(true)}
-        className="p-5 rounded-3xl bg-[#14213D] border border-transparent text-white cursor-pointer hover:shadow-xl hover:shadow-[#14213D]/20 transition-all flex items-center justify-between group shadow-lg"
-      >
-        <div className="flex items-center gap-4">
-          <div className="p-3 rounded-2xl bg-[#C89B3C]/10 text-[#C89B3C] border border-[#C89B3C]/20 group-hover:scale-105 transition-transform">
-            <Compass className="h-6 w-6" />
-          </div>
-          <div>
-            <h3 className="text-[15px] font-bold text-white group-hover:text-[#C89B3C] transition-colors leading-snug">
-              Resort Experiences &amp; Spa
-            </h3>
-            <p className="text-[12px] text-gray-400 mt-0.5 font-medium max-w-[200px] leading-tight">
-              Book private beachfront cabanas, spa treatments &amp; sunset cruises
-            </p>
-          </div>
-        </div>
-        <span className="text-[12px] font-bold text-[#C89B3C] group-hover:translate-x-1 transition-transform tracking-wide uppercase shrink-0">
-          Explore &rarr;
-        </span>
       </div>
 
       {successMsg && (
@@ -162,6 +161,96 @@ function ServicesContent() {
           <span>{successMsg}</span>
         </div>
       )}
+
+      {/* Curated Resort Activities & Experiences */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-[#14213D] flex items-center gap-1.5">
+              <Compass className="h-4 w-4 text-[#C89B3C]" />
+              Resort Activities &amp; Experiences
+            </h2>
+            <p className="text-xs text-gray-500 font-medium mt-0.5">
+              Curated spa wellness, marine adventures &amp; private cabanas
+            </p>
+          </div>
+          <Badge variant="outline" className="text-[10px] font-bold text-[#C89B3C] border-[#C89B3C]/30 uppercase">
+            {features.filter((f) => f.category !== 'DINING').length} Activities
+          </Badge>
+        </div>
+
+        <div className="bg-white rounded-3xl p-3 shadow-soft flex flex-col gap-2.5">
+          {loadingFeatures ? (
+            <div className="p-8 text-center text-xs text-gray-500">
+              <Sparkles className="h-6 w-6 text-[#C89B3C] mx-auto mb-2 animate-pulse" />
+              Loading curated resort activities &amp; experiences...
+            </div>
+          ) : features.filter((f) => f.category !== 'DINING').length === 0 ? (
+            <div className="p-6 text-center text-xs text-gray-500">
+              No resort activities available at this time.
+            </div>
+          ) : (
+            features
+              .filter((f) => f.category !== 'DINING')
+              .map((feat) => (
+                <div
+                  key={feat.id}
+                  onClick={() => {
+                    setSelectedExperience(feat);
+                    setIsExperiencesModalOpen(true);
+                  }}
+                  className="flex items-center gap-4 p-3 rounded-2xl bg-[#FDFBF7] border border-[#E5E1D8]/80 hover:border-[#C89B3C]/50 hover:bg-[#F9F6F0] transition-colors cursor-pointer group active:scale-[0.99]"
+                >
+                  <img 
+                    alt={feat.name} 
+                    className="w-16 h-14 rounded-xl object-cover shrink-0 shadow-sm group-hover:scale-105 transition-transform" 
+                    src={
+                      feat.images?.[0] ||
+                      (feat.category === 'SPA'
+                        ? 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=300&auto=format&fit=crop'
+                        : feat.category === 'WATERSPORTS'
+                        ? 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=300&auto=format&fit=crop'
+                        : 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?q=80&w=300&auto=format&fit=crop')
+                    } 
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm font-bold text-[#14213D] group-hover:text-[#C89B3C] transition-colors truncate">
+                        {feat.name}
+                      </h4>
+                      <Badge variant="outline" className="text-[9px] font-bold text-[#C89B3C] border-[#C89B3C]/30 py-0 h-4 shrink-0 uppercase">
+                        {feat.category}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">
+                      {feat.description}
+                    </p>
+                    <div className="flex items-center gap-3 mt-1 text-[10px] text-gray-400 font-medium">
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3 w-3 text-[#C89B3C]" /> {feat.duration || '60 mins'}
+                      </span>
+                      <span>&bull;</span>
+                      <span className="font-bold text-[#14213D]">
+                        {feat.price > 0 ? `₹${feat.price.toLocaleString()}` : 'Complimentary'}
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedExperience(feat);
+                      setIsExperiencesModalOpen(true);
+                    }}
+                    className="bg-[#C89B3C] hover:bg-[#B8860B] text-white text-[11px] font-bold rounded-xl h-8 px-3.5 shrink-0 shadow-sm"
+                  >
+                    Book Slot
+                  </Button>
+                </div>
+              ))
+          )}
+        </div>
+      </div>
 
       {/* Categories Bar */}
       <div className="hide-scrollbar overflow-x-auto -mx-6 px-6 pb-2">
@@ -270,10 +359,15 @@ function ServicesContent() {
 
       <ResortExperiencesModal
         isOpen={isExperiencesModalOpen}
-        onClose={() => setIsExperiencesModalOpen(false)}
+        onClose={() => {
+          setIsExperiencesModalOpen(false);
+          setSelectedExperience(null);
+        }}
+        initialFeature={selectedExperience}
         roomCode={roomParam || undefined}
         onBookingSuccess={() => {
           setIsExperiencesModalOpen(false);
+          setSelectedExperience(null);
           setSuccessMsg('Experience successfully booked and added to your room folio!');
         }}
       />

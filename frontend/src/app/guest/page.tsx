@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
   Sparkles, 
-  Bot, 
+  MessageCircle, 
+  MessageSquare,
   UtensilsCrossed, 
   Wrench, 
   PhoneCall, 
@@ -16,16 +17,19 @@ import {
   Waves,
   Coffee,
   Sun,
-  ShieldAlert
+  ShieldAlert,
+  Compass,
+  Car
 } from 'lucide-react';
 import { StayHeader } from '@/components/guest/StayHeader';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { timeAgo, cn } from '@/lib/utils/utils';
-import type { GuestStayInfo, ServiceRequestItem } from '@/types';
+import type { GuestStayInfo, ServiceRequestItem, ResortFeatureItem } from '@/types';
 import InRoomDiningModal from '@/components/dining/InRoomDiningModal';
 import TransportServicesModal from '@/components/transport/TransportServicesModal';
+import ResortExperiencesModal from '@/components/guest/ResortExperiencesModal';
 import GuestScheduleCard from '@/components/guest/GuestScheduleCard';
 import { useRoomParam } from '@/lib/utils/room';
 
@@ -35,11 +39,15 @@ export default function GuestHomePage() {
 
   const [stayInfo, setStayInfo] = React.useState<GuestStayInfo | null>(null);
   const [requests, setRequests] = React.useState<ServiceRequestItem[]>([]);
+  const [features, setFeatures] = React.useState<ResortFeatureItem[]>([]);
+  const [selectedExperience, setSelectedExperience] = React.useState<ResortFeatureItem | null>(null);
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);
   const [quickNotice, setQuickNotice] = React.useState<string | null>(null);
 
   const [isDiningModalOpen, setIsDiningModalOpen] = React.useState(false);
   const [isTransportModalOpen, setIsTransportModalOpen] = React.useState(false);
+  const [isExperiencesModalOpen, setIsExperiencesModalOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (roomParam) {
@@ -65,6 +73,14 @@ export default function GuestHomePage() {
         const reqData = await reqRes.json();
         if (reqData.success && reqData.data?.requests) {
           setRequests(reqData.data.requests);
+        }
+      }
+
+      const featRes = await fetch('/api/guest/features');
+      if (featRes.ok) {
+        const featData = await featRes.json();
+        if (featData.success && featData.data?.features) {
+          setFeatures(featData.data.features);
         }
       }
     } catch (e) {
@@ -123,11 +139,11 @@ export default function GuestHomePage() {
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-48 rounded-3xl bg-slate-200 dark:bg-slate-800" />
-        <div className="h-28 rounded-2xl bg-slate-200 dark:bg-slate-800" />
+        <div className="h-48 rounded-3xl bg-[#F2EFE9]" />
+        <div className="h-28 rounded-2xl bg-[#F2EFE9]" />
         <div className="grid grid-cols-2 gap-3">
-          <div className="h-24 rounded-2xl bg-slate-200 dark:bg-slate-800" />
-          <div className="h-24 rounded-2xl bg-slate-200 dark:bg-slate-800" />
+          <div className="h-24 rounded-2xl bg-[#F2EFE9]" />
+          <div className="h-24 rounded-2xl bg-[#F2EFE9]" />
         </div>
       </div>
     );
@@ -153,49 +169,49 @@ export default function GuestHomePage() {
       <StayHeader
         roomNumber={stayInfo?.room?.number || '101'}
         roomType={stayInfo?.room?.type || 'STANDARD'}
-        guestName={stayInfo?.guest?.firstName || 'Valued Guest'}
+        guestName={stayInfo?.guest ? `${stayInfo.guest.firstName} ${stayInfo.guest.lastName}`.trim() : 'Valued Guest'}
         checkOutDate={stayInfo?.stay?.checkOutAt || undefined}
         wifiSsid={stayInfo?.resort?.wifiSsid}
         wifiPassword={stayInfo?.resort?.wifiPassword}
       />
 
 
-      {/* Live Requests Tracker */}
+      {/* Active Service Orders */}
       {activeRequests.length > 0 && (
-        <div className="space-y-4">
+        <div className="space-y-2">
           <div className="flex items-center justify-between px-2">
             <h3 className="text-xs font-bold uppercase tracking-widest text-gray-800 flex items-center gap-2">
               <Clock className="h-4 w-4 text-primary" />
-              Active Service Orders ({activeRequests.length})
+              Active Orders ({activeRequests.length})
             </h3>
             <Link href="/guest/requests" className="text-xs text-primary font-bold tracking-widest uppercase hover:underline flex items-center gap-1">
-              View All
+              View All ({activeRequests.length})
               <ChevronRight className="w-3 h-3" strokeWidth={2} />
             </Link>
           </div>
 
-          <div className="bg-white rounded-3xl p-2 shadow-soft flex flex-col gap-1">
-            {activeRequests.map((req) => (
+          <div className="bg-white rounded-2xl p-2 shadow-soft flex flex-col gap-1.5">
+            {activeRequests.slice(0, 4).map((req) => (
               <div
                 key={req.id}
-                className="flex items-center gap-4 p-3 rounded-2xl bg-gray-50/50 hover:bg-gray-50 transition-colors group"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors group"
               >
-                <div className="w-14 h-14 rounded-xl bg-gray-100 border border-gray-100 flex items-center justify-center text-primary shrink-0 group-hover:scale-105 transition-transform">
-                  <Sparkles className="h-6 w-6 text-gray-400" />
+                <div className="w-9 h-9 rounded-lg bg-gray-100 border border-gray-100 flex items-center justify-center text-primary shrink-0 group-hover:scale-105 transition-transform">
+                  <Sparkles className="h-4 w-4 text-primary/70" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-sm font-bold text-gray-900 truncate">
+                  <h4 className="text-xs font-bold text-gray-900 truncate">
                     {req.description}
                   </h4>
-                  <p className="text-[10px] text-gray-500 font-medium uppercase tracking-wider mt-0.5">
+                  <p className="text-[10px] text-gray-500 font-medium uppercase tracking-wider">
                     {timeAgo(req.createdAt)}
                   </p>
                 </div>
                 
-                <div className="flex flex-col items-end gap-1 shrink-0">
+                <div className="flex flex-col items-end gap-0.5 shrink-0">
                   <span
                     className={cn(
-                      "px-2 py-1 text-[10px] font-bold rounded-md",
+                      "px-2 py-0.5 text-[9px] font-bold rounded-md",
                       req.status === 'PENDING'
                         ? "bg-[#F2EFE9] text-gray-600"
                         : "bg-[#FFE8CC] text-[#D97706]"
@@ -206,6 +222,15 @@ export default function GuestHomePage() {
                 </div>
               </div>
             ))}
+
+            {activeRequests.length > 4 && (
+              <Link
+                href="/guest/requests"
+                className="p-2 text-center text-xs font-bold text-primary hover:underline bg-gray-50/80 rounded-xl transition-colors mt-0.5"
+              >
+                + View {activeRequests.length - 4} more active order{activeRequests.length - 4 > 1 ? 's' : ''}
+              </Link>
+            )}
           </div>
         </div>
       )}
@@ -283,58 +308,140 @@ export default function GuestHomePage() {
         </div>
       </div>
 
-      {/* Resort Experiences & Services Section */}
+      {/* SEPARATE SECTION 1: IN-ROOM DINING & CULINARY SERVICES */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-widest text-gray-800 px-2">
-          Experiences & Dining
-        </h3>
+        <div className="flex items-center justify-between px-2">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-widest text-[#14213D] flex items-center gap-1.5">
+              <UtensilsCrossed className="h-4 w-4 text-[#C89B3C]" />
+              In-Room Dining &amp; Culinary
+            </h3>
+            <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+              Fresh suite room delivery &amp; specialty dining
+            </p>
+          </div>
+          <Link 
+            href="/guest/services?cat=ROOM_SERVICE" 
+            className="text-[11px] font-bold text-[#C89B3C] hover:underline flex items-center gap-0.5 shrink-0"
+          >
+            All Dining
+            <ChevronRight className="h-3 w-3" />
+          </Link>
+        </div>
 
-        <div className="bg-white rounded-3xl p-2 shadow-soft flex flex-col gap-1">
-          {/* Full In-Room Dining & Bar Card */}
+        <div className="bg-white rounded-3xl p-3 shadow-soft flex flex-col gap-2.5">
+          {/* Main In-Room Dining & Kitchen Ordering Card */}
           <div
             onClick={() => setIsDiningModalOpen(true)}
-            className="flex items-center gap-4 p-2 rounded-2xl hover:bg-gray-50 transition-colors cursor-pointer group active:scale-[0.99]"
+            className="flex items-center gap-4 p-3 rounded-2xl bg-[#FDFBF7] border border-[#E5E1D8] hover:border-[#C89B3C]/50 hover:bg-[#FAF8F3] transition-colors cursor-pointer group active:scale-[0.99]"
           >
-            <img alt="In-Room Dining" className="w-16 h-12 rounded-xl object-cover" src="https://images.unsplash.com/photo-1544148103-0773bf10d330?q=80&w=300&auto=format&fit=crop" />
-            <div className="flex-1">
-              <h4 className="text-sm font-bold text-gray-900">Gourmet In-Room Dining</h4>
-              <p className="text-[10px] text-gray-500 mt-0.5">Curated dining, delivered to you</p>
+            <img 
+              alt="Gourmet In-Room Dining" 
+              className="w-16 h-14 rounded-xl object-cover shrink-0 shadow-sm" 
+              src="https://images.unsplash.com/photo-1544148103-0773bf10d330?q=80&w=300&auto=format&fit=crop" 
+            />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-bold text-[#14213D] group-hover:text-[#C89B3C] transition-colors truncate">
+                  Gourmet In-Room Dining
+                </h4>
+                <Badge className="bg-[#C89B3C]/10 text-[#C89B3C] text-[9px] font-bold py-0 h-4 border-none shrink-0">
+                  Room Delivery
+                </Badge>
+              </div>
+              <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">
+                Curated breakfast, chef mains, cocktails &amp; desserts delivered to your room
+              </p>
             </div>
-            <ChevronRight className="w-4 h-4 mr-2 text-gray-400 group-hover:text-primary transition-colors" strokeWidth={2} />
+            <span className="text-[11px] font-bold text-white bg-[#C89B3C] hover:bg-[#B8860B] px-3 py-1.5 rounded-xl shrink-0 shadow-sm">
+              Order Food
+            </span>
           </div>
 
-          {/* Travel Desk & Transport Catalog Card */}
-          <div
-            onClick={() => setIsTransportModalOpen(true)}
-            className="flex items-center gap-4 p-2 rounded-2xl hover:bg-gray-50 transition-colors cursor-pointer group active:scale-[0.99]"
-          >
-            <img alt="Travel Desk" className="w-16 h-12 rounded-xl object-cover" src="https://images.unsplash.com/photo-1599946347371-68eb71b16afc?q=80&w=300&auto=format&fit=crop" />
-            <div className="flex-1">
-              <h4 className="text-sm font-bold text-gray-900">Travel Desk & Transport</h4>
-              <p className="text-[10px] text-gray-500 mt-0.5">Airport transfers, city tours & more</p>
-            </div>
-            <ChevronRight className="w-4 h-4 mr-2 text-gray-400 group-hover:text-primary transition-colors" strokeWidth={2} />
-          </div>
+          {/* Admin Added Dining Features (e.g. Candlelight Beachside Dinner, Wine Tastings) */}
+          {features
+            .filter((f) => f.category === 'DINING')
+            .map((feat) => (
+              <div
+                key={feat.id}
+                onClick={() => {
+                  setSelectedExperience(feat);
+                  setSelectedCategoryFilter('DINING');
+                  setIsExperiencesModalOpen(true);
+                }}
+                className="flex items-center gap-4 p-3 rounded-2xl bg-white border border-[#E5E1D8]/80 hover:border-[#C89B3C]/50 hover:bg-[#FAF9F5] transition-colors cursor-pointer group active:scale-[0.99]"
+              >
+                <img 
+                  alt={feat.name} 
+                  className="w-16 h-14 rounded-xl object-cover shrink-0 shadow-sm" 
+                  src={
+                    feat.images?.[0] ||
+                    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=300&auto=format&fit=crop'
+                  } 
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-sm font-bold text-[#14213D] group-hover:text-[#C89B3C] transition-colors truncate">
+                      {feat.name}
+                    </h4>
+                    <Badge variant="outline" className="text-[9px] font-bold text-[#C89B3C] border-[#C89B3C]/30 py-0 h-4 shrink-0">
+                      Dining Reservation
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">
+                    {feat.description}
+                  </p>
+                  <div className="flex items-center gap-3 mt-1 text-[10px] text-gray-400 font-medium">
+                    <span>{feat.duration || 'Special Event'}</span>
+                    <span>&bull;</span>
+                    <span className="font-bold text-[#C89B3C]">
+                      {feat.price > 0 ? `₹${feat.price.toLocaleString()}` : 'Complimentary'}
+                    </span>
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold text-[#C89B3C] border border-[#C89B3C] bg-white group-hover:bg-[#C89B3C] group-hover:text-white px-3 py-1.5 rounded-xl shrink-0 transition-colors">
+                  Book Table
+                </span>
+              </div>
+            ))}
+        </div>
+      </div>
 
-          {/* Infinity Pool */}
-          <div className="flex items-center gap-4 p-2 rounded-2xl hover:bg-gray-50 transition-colors cursor-pointer group active:scale-[0.99]">
-            <img alt="Infinity Pool" className="w-16 h-12 rounded-xl object-cover" src="https://images.unsplash.com/photo-1571896349842-33c89424de2d?q=80&w=300&auto=format&fit=crop" />
-            <div className="flex-1">
-              <h4 className="text-sm font-bold text-gray-900">Infinity Pool & Cabana</h4>
-              <p className="text-[10px] text-gray-500 mt-0.5">Open daily • 6:00 AM – 7:00 PM</p>
-            </div>
-            <span className="text-[10px] font-bold text-green-600 uppercase mr-2">Open Now</span>
-          </div>
+      {/* Travel Desk & Transport */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-2">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-[#14213D] flex items-center gap-1.5">
+            <Car className="h-4 w-4 text-primary" />
+            Travel Desk &amp; Transport
+          </h3>
+          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+            24/7 Concierge
+          </span>
+        </div>
 
-          {/* Sunrise Cafe */}
-          <div className="flex items-center gap-4 p-2 rounded-2xl hover:bg-gray-50 transition-colors cursor-pointer group active:scale-[0.99]">
-            <img alt="Sunrise Cafe" className="w-16 h-12 rounded-xl object-cover" src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?q=80&w=300&auto=format&fit=crop" />
-            <div className="flex-1">
-              <h4 className="text-sm font-bold text-gray-900">Sunrise Café & Bakery</h4>
-              <p className="text-[10px] text-gray-500 mt-0.5">Breakfast open • 7:00 AM – 10:30 AM</p>
+        <div
+          onClick={() => setIsTransportModalOpen(true)}
+          className="flex items-center gap-4 p-3.5 rounded-2xl bg-white border border-[#E5E1D8]/70 hover:border-primary/40 hover:bg-gray-50/80 transition-all cursor-pointer group active:scale-[0.99] shadow-soft"
+        >
+          <img 
+            alt="Travel Desk" 
+            className="w-16 h-14 rounded-xl object-cover shrink-0 shadow-sm group-hover:scale-105 transition-transform" 
+            src="https://images.unsplash.com/photo-1599946347371-68eb71b16afc?q=80&w=300&auto=format&fit=crop" 
+          />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <h4 className="text-sm font-bold text-[#14213D] group-hover:text-primary transition-colors">
+                Travel Desk &amp; Airport Transfers
+              </h4>
+              <Badge variant="outline" className="text-[9px] font-bold text-primary border-primary/30 py-0 h-4 shrink-0 uppercase">
+                Transport
+              </Badge>
             </div>
-            <span className="text-[10px] font-bold text-primary uppercase mr-2">View Menu</span>
+            <p className="text-[11px] text-gray-500 mt-0.5 font-medium">
+              Chauffeured luxury cars, airport shuttles &amp; island excursions
+            </p>
           </div>
+          <ChevronRight className="w-4 h-4 mr-1 text-gray-400 group-hover:text-primary transition-colors shrink-0" strokeWidth={2} />
         </div>
       </div>
 
@@ -342,10 +449,7 @@ export default function GuestHomePage() {
       <InRoomDiningModal
         isOpen={isDiningModalOpen}
         onClose={() => setIsDiningModalOpen(false)}
-        onSubmitOrder={(orderText) => {
-          setIsDiningModalOpen(false);
-          router.push(`/guest/chat?initialMsg=${encodeURIComponent(orderText)}`);
-        }}
+        roomCode={roomParam || undefined}
       />
 
       <TransportServicesModal
@@ -357,14 +461,34 @@ export default function GuestHomePage() {
         }}
       />
 
+      <ResortExperiencesModal
+        isOpen={isExperiencesModalOpen}
+        onClose={() => {
+          setIsExperiencesModalOpen(false);
+          setSelectedExperience(null);
+          setSelectedCategoryFilter(undefined);
+        }}
+        roomCode={roomParam || undefined}
+        initialFeature={selectedExperience}
+        categoryFilter={selectedCategoryFilter}
+        onBookingSuccess={() => {
+          setIsExperiencesModalOpen(false);
+          setSelectedExperience(null);
+          setSelectedCategoryFilter(undefined);
+          setQuickNotice('Reservation confirmed! Added to your schedule & room folio.');
+          setTimeout(() => setQuickNotice(null), 4000);
+          loadData();
+        }}
+      />
+
       {/* Floating Copilot Button */}
       <div className="fixed bottom-[90px] sm:bottom-24 right-4 sm:right-6 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
         {/* Circular Action Button */}
         <Link 
-          href="/guest/chat" 
+          href={roomParam ? `/guest/chat?room=${encodeURIComponent(roomParam)}` : '/guest/chat'}
           className="relative w-14 h-14 sm:w-16 sm:h-16 bg-[#C89B3C] rounded-full flex items-center justify-center shadow-2xl shadow-[#C89B3C]/30 text-white hover:bg-[#B8860B] hover:-translate-y-1 transition-all active:scale-95 pointer-events-auto border-2 border-[#FDFBF7]"
         >
-          <Bot className="w-6 h-6 sm:w-7 sm:h-7" />
+          <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7" />
         </Link>
       </div>
     </div>
