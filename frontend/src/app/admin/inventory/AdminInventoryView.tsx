@@ -425,7 +425,7 @@ export function AdminInventoryView({ hideHeader = false }: { hideHeader?: boolea
             <div className="text-3xl font-bold text-[#14213D] font-display mt-2">
               18%
             </div>
-            <p className="text-[11px] text-[#647084] mt-1">Within optimal hospitality threshold (15â€“22%)</p>
+            <p className="text-[11px] text-[#647084] mt-1">Within optimal hospitality threshold (15”“22%)</p>
           </CardContent>
         </Card>
       </div>
