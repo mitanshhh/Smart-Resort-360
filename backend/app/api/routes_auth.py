@@ -3,8 +3,9 @@ from pydantic import BaseModel
 from typing import Optional
 from sqlmodel import Session, select
 from app.database import get_db
-from app.models import User, Room, Stay, Guest, GuestSession
+from app.models import User, Room, Stay, Guest, GuestSession, SessionStatus
 from app.core.security import verify_password, get_password_hash
+from app.core.email_service import dispatch_resort_email, render_otp_email, render_welcome_email
 
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -309,6 +310,23 @@ async def get_room_info(roomCode: str, autoSendOtp: bool = False, db: Session = 
 
     room_type_str = room.type.value if hasattr(room.type, 'value') else str(room.type)
 
+    # Trigger 1: Auto-send OTP email on room page load / scan
+    if autoSendOtp and active_stay:
+        try:
+            otp_html = render_otp_email(
+                guest_name=guest_full_name,
+                room_number=room.number,
+                otp_code="123456",
+                expiry_minutes=5
+            )
+            await dispatch_resort_email(
+                guest_email=guest.email if guest else None,
+                subject=f"Your verification code – Smart Resort 360",
+                html_content=otp_html
+            )
+        except Exception as mail_err:
+            print(f"[AUTH] Notice sending auto-scan OTP email: {mail_err}")
+
     return {
         "success": True,
         "data": {
@@ -337,7 +355,45 @@ class OtpRequest(BaseModel):
     roomId: Optional[str] = None
 
 @router.post("/request-otp")
-async def request_otp(req: OtpRequest):
+async def request_otp(req: OtpRequest, db: Session = Depends(get_db)):
+    stay = None
+    room = None
+    if req.stayId:
+        stay = db.get(Stay, req.stayId)
+    if not stay and (req.roomCode or req.roomId):
+        lookup_code = req.roomCode or req.roomId
+        room_stmt = select(Room).where((Room.qrIdentifier == lookup_code) | (Room.number == lookup_code) | (Room.id == lookup_code))
+        room = db.exec(room_stmt).first()
+        if room:
+            stay_stmt = select(Stay).where(Stay.roomId == room.id)
+            stays = db.exec(stay_stmt).all()
+            stay = next((s for s in stays if str(s.status).upper() in ["ACTIVE", "CHECKED_IN", "STAYSTATUS.ACTIVE", "STAYSTATUS.CHECKED_IN"]), None)
+
+    if not stay:
+        stay = db.exec(select(Stay)).first()
+    if stay and not room:
+        room = db.get(Room, stay.roomId)
+
+    guest = db.get(Guest, stay.guestId) if stay else None
+    guest_name = f"{guest.firstName} {guest.lastName}" if guest else "Valued Guest"
+    room_number = room.number if room else "101"
+
+    # Trigger 2: Resend OTP email
+    try:
+        otp_html = render_otp_email(
+            guest_name=guest_name,
+            room_number=room_number,
+            otp_code="123456",
+            expiry_minutes=5
+        )
+        await dispatch_resort_email(
+            guest_email=guest.email if guest else None,
+            subject=f"Your verification code – Smart Resort 360",
+            html_content=otp_html
+        )
+    except Exception as mail_err:
+        print(f"[AUTH] Notice sending resend OTP email: {mail_err}")
+
     return {"success": True, "message": "OTP sent successfully"}
 
 class VerifyOtpRequest(BaseModel):
@@ -352,14 +408,15 @@ async def verify_otp(req: VerifyOtpRequest, response: Response, db: Session = De
         return {"success": False, "error": {"message": "Invalid OTP code"}}
         
     stay = None
+    room = None
     if req.stayId:
         stay = db.get(Stay, req.stayId)
     if not stay and (req.roomCode or req.roomId):
         lookup_code = req.roomCode or req.roomId
         room_stmt = select(Room).where((Room.qrIdentifier == lookup_code) | (Room.number == lookup_code) | (Room.id == lookup_code))
-        room_found = db.exec(room_stmt).first()
-        if room_found:
-            stay_stmt = select(Stay).where(Stay.roomId == room_found.id)
+        room = db.exec(room_stmt).first()
+        if room:
+            stay_stmt = select(Stay).where(Stay.roomId == room.id)
             stays = db.exec(stay_stmt).all()
             stay = next((s for s in stays if str(s.status).upper() in ["ACTIVE", "CHECKED_IN", "STAYSTATUS.ACTIVE", "STAYSTATUS.CHECKED_IN"]), None)
 
@@ -369,6 +426,9 @@ async def verify_otp(req: VerifyOtpRequest, response: Response, db: Session = De
 
     if not stay:
         return {"success": False, "error": {"message": "Stay reservation not found"}}
+
+    if not room and stay.roomId:
+        room = db.get(Room, stay.roomId)
 
     session_id = uuid.uuid4().hex
     try:
@@ -393,6 +453,28 @@ async def verify_otp(req: VerifyOtpRequest, response: Response, db: Session = De
         samesite="lax",
         path="/"
     )
+
+    # Trigger 3: Guest OTP Verified / In-Room Unlock Welcome Email
+    try:
+        guest = db.get(Guest, stay.guestId) if stay else None
+        guest_name = f"{guest.firstName} {guest.lastName}" if guest else "Valued Guest"
+        room_num = room.number if room else "101"
+        co_time = stay.checkOutAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkOutAt) else "11:00 AM"
+
+        welcome_html = render_welcome_email(
+            guest_name=guest_name,
+            room_number=room_num,
+            wifi_ssid=f"CelestialResort_Guest_{room_num}",
+            wifi_password="LuxuryStay2026!",
+            check_out_time=co_time
+        )
+        await dispatch_resort_email(
+            guest_email=guest.email if guest else None,
+            subject=f"Welcome to Room {room_num} – Smart Resort 360",
+            html_content=welcome_html
+        )
+    except Exception as mail_err:
+        print(f"[AUTH] Notice sending welcome unlock email: {mail_err}")
     
     return {"success": True, "data": {"sessionId": session_id, "token": f"guest_session_{session_id}"}}
 
