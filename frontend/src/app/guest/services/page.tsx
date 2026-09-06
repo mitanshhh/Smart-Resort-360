@@ -323,14 +323,20 @@ function ServicesContent() {
               ))}
             </div>
 
-            <button
-              onClick={() => handleSubmit()}
-              disabled={!description.trim() || submitting}
-              className="flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-bold rounded-full shadow-[0_4px_14px_rgba(212,175,55,0.3)] hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
-            >
-              <Send className="h-3.5 w-3.5" strokeWidth={2.5} />
-              Submit
-            </button>
+            <div className="flex flex-col items-end gap-1">
+              <button
+                onClick={() => handleSubmit()}
+                disabled={!description.trim() || submitting}
+                className="flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-bold rounded-full shadow-[0_4px_14px_rgba(212,175,55,0.3)] hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
+              >
+                <Send className="h-3.5 w-3.5" strokeWidth={2.5} />
+                Submit
+              </button>
+              <p className="text-[9px] text-gray-400 font-medium flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                We typically reply within 10 mins.
+              </p>
+            </div>
           </div>
         </div>
       </div>

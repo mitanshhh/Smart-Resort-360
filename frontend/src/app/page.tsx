@@ -524,10 +524,16 @@ export default function RootHomePage() {
         </Card>
 
         {/* Footer */}
-        <p className="text-center text-[11px] text-gray-400 font-medium uppercase tracking-widest mt-6">
-          Grand Paradise Resort &bull; Powered by Smart Resort 360 AI Operating System
-        </p>
-
+        <div className="text-center mt-6 space-y-2">
+          <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">
+            Grand Paradise Resort &bull; Powered by Smart Resort 360 AI Operating System
+          </p>
+          <div className="flex items-center justify-center gap-4 text-xs font-medium text-gray-400">
+            <Link href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
+            <span>&bull;</span>
+            <span className="cursor-default">Terms of Service</span>
+          </div>
+        </div>
       </div>
     </main>
   );

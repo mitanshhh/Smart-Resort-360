@@ -428,6 +428,10 @@ export default function InRoomDiningModal({
                   Total: ₹{totalPrice.toLocaleString()}
                 </span>
               </div>
+              <p className="text-[10px] text-gray-400 font-medium px-1 flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                Orders are acknowledged within 5 minutes.
+              </p>
               <input
                 type="text"
                 value={specialNotes}

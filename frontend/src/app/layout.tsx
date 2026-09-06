@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import { Libre_Caslon_Text, Hanken_Grotesk } from 'next/font/google';
 import './globals.css';
 
@@ -72,6 +73,20 @@ export default function RootLayout({
       </head>
       <body className={`${hanken.variable} ${caslon.variable} font-sans antialiased bg-background text-foreground selection:bg-primary/20 selection:text-primary`}>
         {children}
+        
+        {/* Google Analytics Mock / Placeholder */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-XXXXXXXXXX');
+          `}
+        </Script>
       </body>
     </html>
   );

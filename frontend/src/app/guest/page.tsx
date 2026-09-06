@@ -33,7 +33,7 @@ import ResortExperiencesModal from '@/components/guest/ResortExperiencesModal';
 import GuestScheduleCard from '@/components/guest/GuestScheduleCard';
 import { useRoomParam } from '@/lib/utils/room';
 
-export default function GuestHomePage() {
+export default function GuestDashboardPage() {
   const router = useRouter();
   const roomParam = useRoomParam();
 

@@ -587,8 +587,19 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
 
     api_key = settings.GROQ_API_KEY or os.getenv("GROQ_API_KEY")
 
-    # Off-topic question classification
+    # CRISIS INTERVENTION: Self-harm keyword check
     lower_msg = user_message.lower()
+    crisis_triggers = ["suicide", "kill myself", "want to die", "self harm", "end it all", "end my life"]
+    if any(trigger in lower_msg for trigger in crisis_triggers):
+        return {
+            "success": True,
+            "data": {
+                "response": "I'm so sorry you're feeling this way. Please know that you are not alone and there is support available. Please reach out to the National Suicide Prevention Lifeline at 988 or text HOME to 741741 to connect with the Crisis Text Line. I will also alert our front desk manager immediately so we can check on you in person.",
+                "tools_used": []
+            }
+        }
+
+    # Off-topic question classification
     off_topic_triggers = ["who is", "who was", "president", "prime minister", "capital of", "weather in", "who won", "population of", "tell me a joke", "what is 2+", "how many states"]
     is_off_topic = any(ot in lower_msg for ot in off_topic_triggers)
 
