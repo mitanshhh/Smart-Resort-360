@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
@@ -6,12 +6,18 @@ import {
   DoorOpen, 
   CalendarDays, 
   Users, 
-  Building2 
+  Building2,
+  Sparkles,
+  Clock,
+  Utensils
 } from 'lucide-react';
 
 import { AdminBookingsView } from '@/app/admin/bookings/AdminBookingsView';
 import { AdminRoomsView } from '@/app/admin/rooms/AdminRoomsView';
 import { AdminGuestsView } from '@/app/admin/guests/AdminGuestsView';
+import { AdminFeaturesView } from '@/components/admin/AdminFeaturesView';
+import { AdminFeatureBookingsView } from '@/components/admin/AdminFeatureBookingsView';
+import { AdminMenuApprovalsView } from '@/components/admin/AdminMenuApprovalsView';
 
 export default function GuestAndRoomOperationsHub() {
   const router = useRouter();
@@ -33,10 +39,22 @@ export default function GuestAndRoomOperationsHub() {
   return (
     <div className="space-y-6 font-sans">
       {/* Unified Top Navigation Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 border-b border-[#E5E1D8] pb-6">
+      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-6 border-b border-[#E5E1D8] pb-6">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#14213D] tracking-tight font-display flex items-center gap-3">
-            {activeTab === 'rooms' ? (
+            {activeTab === 'menu-approvals' ? (
+              <div className="w-12 h-12 rounded-2xl bg-[#FDF7E8] flex items-center justify-center shrink-0 border border-[#F2EFE9]">
+                <Utensils className="h-6 w-6 text-[#C89B3C]" strokeWidth={2} />
+              </div>
+            ) : activeTab === 'features' ? (
+              <div className="w-12 h-12 rounded-2xl bg-[#FDF7E8] flex items-center justify-center shrink-0 border border-[#F2EFE9]">
+                <Sparkles className="h-6 w-6 text-[#C89B3C]" strokeWidth={2} />
+              </div>
+            ) : activeTab === 'feature-bookings' ? (
+              <div className="w-12 h-12 rounded-2xl bg-[#FDF7E8] flex items-center justify-center shrink-0 border border-[#F2EFE9]">
+                <Clock className="h-6 w-6 text-[#C89B3C]" strokeWidth={2} />
+              </div>
+            ) : activeTab === 'rooms' ? (
               <div className="w-12 h-12 rounded-2xl bg-[#FDF7E8] flex items-center justify-center shrink-0 border border-[#F2EFE9]">
                 <DoorOpen className="h-6 w-6 text-[#C89B3C]" strokeWidth={2} />
               </div>
@@ -50,7 +68,13 @@ export default function GuestAndRoomOperationsHub() {
               </div>
             )}
             <span>
-              {activeTab === 'rooms' 
+              {activeTab === 'menu-approvals'
+                ? 'Chef Menu Proposals & Approvals'
+                : activeTab === 'features'
+                ? 'Resort Features & Experiences'
+                : activeTab === 'feature-bookings'
+                ? 'Activity Bookings & Time Slots'
+                : activeTab === 'rooms' 
                 ? 'Room Inventory & Housekeeping' 
                 : activeTab === 'guests' 
                 ? 'Guest CRM & Loyalty Profiles' 
@@ -58,7 +82,13 @@ export default function GuestAndRoomOperationsHub() {
             </span>
           </h1>
           <p className="text-[13px] text-[#647084] mt-2 max-w-2xl">
-            {activeTab === 'rooms'
+            {activeTab === 'menu-approvals'
+              ? 'Review, approve, or reject culinary recipe additions, portions, weights, and allergen disclosures proposed by the Executive Chef.'
+              : activeTab === 'features'
+              ? 'Add, configure, price, and toggle resort amenities, watersports, spa treatments, and experiential offerings.'
+              : activeTab === 'feature-bookings'
+              ? 'Real-time schedule of reserved guest experiences, daily time slots, party sizes, and room folios.'
+              : activeTab === 'rooms'
               ? 'Real-time room occupancy, cleaning states, and cryptographically masked QR access placards.'
               : activeTab === 'guests'
               ? 'Directory of registered guests, masked in-room QR passes, and real-time mobile OTP activation.'
@@ -67,11 +97,14 @@ export default function GuestAndRoomOperationsHub() {
         </div>
 
         {/* Pill Tabs */}
-        <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-[#E5E1D8] shadow-sm self-start sm:self-auto overflow-x-auto shrink-0">
+        <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-[#E5E1D8] shadow-sm self-start xl:self-auto overflow-x-auto shrink-0">
           {[
-            { id: 'bookings', label: 'Bookings & Active Stays', icon: CalendarDays },
-            { id: 'rooms', label: 'Rooms & QR Codes', icon: DoorOpen },
-            { id: 'guests', label: 'Guest CRM Directory', icon: Users },
+            { id: 'bookings', label: 'Stay Bookings', icon: CalendarDays },
+            { id: 'menu-approvals', label: 'Chef Proposals', icon: Utensils },
+            { id: 'features', label: 'Resort Features', icon: Sparkles },
+            { id: 'feature-bookings', label: 'Activity Time Slots', icon: Clock },
+            { id: 'rooms', label: 'Rooms & QR', icon: DoorOpen },
+            { id: 'guests', label: 'Guest CRM', icon: Users },
           ].map((tab) => {
             const Icon = tab.icon;
             const isSelected = activeTab === tab.id;
@@ -100,6 +133,24 @@ export default function GuestAndRoomOperationsHub() {
         </div>
       )}
 
+      {activeTab === 'menu-approvals' && (
+        <div className="animate-in fade-in duration-300">
+          <AdminMenuApprovalsView />
+        </div>
+      )}
+
+      {activeTab === 'features' && (
+        <div className="animate-in fade-in duration-300">
+          <AdminFeaturesView />
+        </div>
+      )}
+
+      {activeTab === 'feature-bookings' && (
+        <div className="animate-in fade-in duration-300">
+          <AdminFeatureBookingsView />
+        </div>
+      )}
+
       {activeTab === 'rooms' && (
         <div className="animate-in fade-in duration-300">
           <AdminRoomsView hideHeader={true} />
@@ -114,3 +165,4 @@ export default function GuestAndRoomOperationsHub() {
     </div>
   );
 }
+

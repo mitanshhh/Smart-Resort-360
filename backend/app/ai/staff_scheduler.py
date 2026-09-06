@@ -86,6 +86,26 @@ DEFAULT_STAFFING_RULES = {
     "maintenance": {"morning": 1},
 }
 
+DYNAMIC_STAFF_MEMBERS: List[Dict[str, Any]] = []
+MANUAL_SHIFT_OVERRIDES: Dict[str, str] = {}
+
+def add_staff_member(staff_data: Dict[str, Any]) -> Dict[str, Any]:
+    new_id = staff_data.get("id") or f"stf_{100 + len(DEFAULT_STAFF_MEMBERS) + len(DYNAMIC_STAFF_MEMBERS) + 1}"
+    member = {
+        "id": new_id,
+        "name": staff_data.get("name", "Staff Member"),
+        "email": staff_data.get("email", f"{new_id}@resort.demo"),
+        "phone": staff_data.get("phone", "+91 98765 00000"),
+        "department": staff_data.get("department", "FRONT_DESK"),
+        "role": staff_data.get("role", "Associate"),
+        "avatarUrl": staff_data.get("avatarUrl", "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120")
+    }
+    DYNAMIC_STAFF_MEMBERS.append(member)
+    return member
+
+def set_shift_override(staff_id: str, date_str: str, shift_type: str) -> None:
+    MANUAL_SHIFT_OVERRIDES[f"{staff_id}_{date_str}"] = shift_type
+
 def generate_staff_schedule_grid(db: Session) -> Dict[str, Any]:
     today = datetime.now()
     days_of_week = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -104,28 +124,43 @@ def generate_staff_schedule_grid(db: Session) -> Dict[str, Any]:
         })
 
     # 2. Staff Members
-    staff_members = DEFAULT_STAFF_MEMBERS
+    staff_members = DEFAULT_STAFF_MEMBERS + DYNAMIC_STAFF_MEMBERS
 
     # 3. Generate 7-day Shift Matrix
     shift_types = ["MORNING", "AFTERNOON", "NIGHT"]
     shifts = []
     for staff in staff_members:
         for idx, date_item in enumerate(dates):
-            # Assign consistent demo roster pattern
-            shift_type = shift_types[(hash(staff["id"] + date_item["date"]) % 3)]
-            is_day_off = (idx + hash(staff["id"])) % 6 == 0
+            override_key = f"{staff['id']}_{date_item['date']}"
+            if override_key in MANUAL_SHIFT_OVERRIDES:
+                override_val = MANUAL_SHIFT_OVERRIDES[override_key]
+                if override_val and override_val.upper() != "OFF":
+                    shifts.append({
+                        "id": f"sft_{staff['id']}_{date_item['date']}",
+                        "staffId": staff["id"],
+                        "staffName": staff["name"],
+                        "department": staff["department"],
+                        "date": date_item["date"],
+                        "shiftType": override_val.upper(),
+                        "shiftHours": 8,
+                        "status": "SCHEDULED"
+                    })
+            else:
+                # Assign consistent demo roster pattern
+                shift_type = shift_types[(hash(staff["id"] + date_item["date"]) % 3)]
+                is_day_off = (idx + hash(staff["id"])) % 6 == 0
 
-            if not is_day_off:
-                shifts.append({
-                    "id": f"sft_{staff['id']}_{date_item['date']}",
-                    "staffId": staff["id"],
-                    "staffName": staff["name"],
-                    "department": staff["department"],
-                    "date": date_item["date"],
-                    "shiftType": shift_type,
-                    "shiftHours": 8,
-                    "status": "SCHEDULED"
-                })
+                if not is_day_off:
+                    shifts.append({
+                        "id": f"sft_{staff['id']}_{date_item['date']}",
+                        "staffId": staff["id"],
+                        "staffName": staff["name"],
+                        "department": staff["department"],
+                        "date": date_item["date"],
+                        "shiftType": shift_type,
+                        "shiftHours": 8,
+                        "status": "SCHEDULED"
+                    })
 
     # 4. Next Day Health Forecast (Query real DB Stays & Guests)
     tomorrow = today + timedelta(days=1)

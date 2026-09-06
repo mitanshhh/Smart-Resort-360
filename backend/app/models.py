@@ -315,7 +315,17 @@ class ResortSettings(SQLModel, table=True):
     wifiSsid: Optional[str] = Field(default="Paradise_Guest_Ultra")
     wifiPassword: Optional[str] = Field(default="paradise2024!")
     currency: Optional[str] = Field(default="INR")
+    logoUrl: Optional[str] = Field(default=None)
+    gstNumber: Optional[str] = Field(default="30AABCC1234D1Z5")
+    panNumber: Optional[str] = Field(default="AABCC1234D")
+    fssaiNumber: Optional[str] = Field(default="10020021000123")
+    legalEntityName: Optional[str] = Field(default="Grand Paradise Hospitality Pvt Ltd")
+    sacCode: Optional[str] = Field(default="996311")
+    sacCodeDining: Optional[str] = Field(default="996331")
+    invoicePrefix: Optional[str] = Field(default="INV-2026-")
+    website: Optional[str] = Field(default="https://grandparadise.resort")
     updatedAt: datetime = Field(default_factory=utcnow)
+
 
 class InventoryItem(SQLModel, table=True):
     __tablename__ = "inventoryitem"
@@ -453,6 +463,42 @@ class ResortFeature(SQLModel, table=True):
     availabilitySchedule: Optional[str] = Field(default="Daily 8:00 AM - 8:00 PM")
     createdAt: datetime = Field(default_factory=utcnow)
     updatedAt: datetime = Field(default_factory=utcnow)
+
+
+class MenuItem(SQLModel, table=True):
+    __tablename__ = "menuitem"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    name: str
+    categoryKey: str = Field(default="mains_veg")
+    categoryLabel: str = Field(default="Main Course (Veg)")
+    description: str
+    price: float = Field(default=0.0)
+    portionWeight: Optional[str] = Field(default="300g")
+    dietaryType: str = Field(default="VEG") # VEG, NON_VEG, VEGAN, GLUTEN_FREE
+    isSpicy: bool = Field(default=False)
+    allergens: List[str] = Field(default=[], sa_column=Column(JSON))
+    ingredients: List[str] = Field(default=[], sa_column=Column(JSON))
+    prepTimeMinutes: int = Field(default=25)
+    imageUrl: Optional[str] = None
+    isAvailable: bool = Field(default=True)
+    createdAt: datetime = Field(default_factory=utcnow)
+    updatedAt: datetime = Field(default_factory=utcnow)
+
+
+class MenuChangeRequest(SQLModel, table=True):
+    __tablename__ = "menuchangerequest"
+    id: str = Field(default_factory=generate_cuid, primary_key=True)
+    action: str = Field(default="ADD") # ADD, UPDATE, DELETE
+    menuItemId: Optional[str] = Field(default=None, index=True)
+    proposedData: Dict[str, Any] = Field(default={}, sa_column=Column(JSON))
+    status: str = Field(default="PENDING") # PENDING, APPROVED, REJECTED
+    submittedByUserId: Optional[str] = Field(default=None)
+    submittedByName: Optional[str] = Field(default="Executive Chef")
+    submittedNotes: Optional[str] = None
+    adminNotes: Optional[str] = None
+    createdAt: datetime = Field(default_factory=utcnow)
+    reviewedAt: Optional[datetime] = None
+
 
 
 

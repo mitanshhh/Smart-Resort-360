@@ -20,21 +20,31 @@ async def get_staff_requests(request: Request, type: Optional[str] = None, db: S
     from app.models import ServiceRequestType, RoleName
 
     statement = select(ServiceRequest)
+    user_role_str = ""
 
-    if type and type.upper() != "ALL":
-        type_upper = type.upper()
-        if type_upper in ServiceRequestType.__members__:
-            statement = statement.where(ServiceRequest.type == ServiceRequestType[type_upper])
-    elif staff_user:
-        role_val = staff_user.role.value if hasattr(staff_user.role, 'value') else str(staff_user.role)
-        if role_val == RoleName.HOUSEKEEPING.value:
+    if staff_user:
+        user_role_str = staff_user.role.value if hasattr(staff_user.role, 'value') else str(staff_user.role)
+
+    # Role-based restriction:
+    # Non-admin staff can ONLY view requests assigned to their respective department
+    if user_role_str and user_role_str not in ["ADMIN", "SUPER_ADMIN", "MANAGER"]:
+        if user_role_str == RoleName.HOUSEKEEPING.value:
             statement = statement.where(ServiceRequest.type == ServiceRequestType.HOUSEKEEPING)
-        elif role_val == RoleName.MAINTENANCE.value:
+        elif user_role_str == RoleName.MAINTENANCE.value:
             statement = statement.where(ServiceRequest.type == ServiceRequestType.MAINTENANCE)
-        elif role_val == RoleName.RESTAURANT.value:
-            statement = statement.where(ServiceRequest.type.in_([ServiceRequestType.ROOM_SERVICE, ServiceRequestType.DINING]))
-        elif role_val == RoleName.FRONT_DESK.value:
+        elif user_role_str == RoleName.RESTAURANT.value:
+            statement = statement.where(ServiceRequest.type == ServiceRequestType.ROOM_SERVICE)
+        elif user_role_str == RoleName.FRONT_DESK.value:
             statement = statement.where(ServiceRequest.type == ServiceRequestType.RECEPTION)
+        elif user_role_str in ["CONCIERGE", "BELLHOP", "SECURITY"]:
+            statement = statement.where(ServiceRequest.type.in_([ServiceRequestType.TRANSPORT, ServiceRequestType.SPA, ServiceRequestType.OTHER]))
+    else:
+        # Admins & Managers can filter by requested type or view all
+        if type and type.upper() != "ALL":
+            type_upper = type.upper()
+            if type_upper in ServiceRequestType.__members__:
+                statement = statement.where(ServiceRequest.type == ServiceRequestType[type_upper])
+
 
     statement = statement.order_by(ServiceRequest.createdAt.desc())
     requests = db.exec(statement).all()
@@ -42,25 +52,39 @@ async def get_staff_requests(request: Request, type: Optional[str] = None, db: S
     result = []
     for req in requests:
         room = db.get(Room, req.roomId) if req.roomId else None
-        guest_name = "Unknown"
+        guest_name = "Guest"
         if req.stayId:
             stay = db.get(Stay, req.stayId)
             if stay and stay.guestId:
                 from app.models import Guest
                 guest = db.get(Guest, stay.guestId)
                 if guest:
-                    guest_name = f"{guest.firstName} {guest.lastName}"
+                    guest_name = f"{guest.firstName} {guest.lastName}".strip()
+
+        meta = req.metadata_ or {}
+        room_num = (
+            room.number if room 
+            else meta.get("roomNumber") or "101"
+        )
+        if guest_name == "Guest" and meta.get("guestName"):
+            guest_name = meta.get("guestName")
 
         result.append({
             "id": req.id,
+            "stayId": req.stayId,
+            "roomId": req.roomId,
+            "guestId": req.guestId,
             "type": req.type.value if hasattr(req.type, 'value') else str(req.type),
             "status": req.status.value if hasattr(req.status, 'value') else str(req.status),
             "priority": req.priority.value if hasattr(req.priority, 'value') else str(req.priority),
             "title": req.description[:35] if req.description else str(req.type),
             "description": req.description,
             "createdAt": req.createdAt.isoformat() if req.createdAt else None,
+            "roomNumber": room_num,
+            "guestName": guest_name,
+            "metadata": meta,
             "room": {
-                "number": room.number if room else "101"
+                "number": room_num
             },
             "guest": {
                 "name": guest_name

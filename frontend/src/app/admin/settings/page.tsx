@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,8 +12,10 @@ import {
   Phone, 
   Mail, 
   ShieldCheck, 
-  History 
+  History,
+  Receipt
 } from 'lucide-react';
+
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -232,6 +234,120 @@ export default function SystemAndSecurityHubPage() {
                     <Input
                       value={settings.wifi_password || ''}
                       onChange={(e) => handleChange('wifi_password', e.target.value)}
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] font-mono focus-visible:ring-[#C89B3C]"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-[#E5E1D8] bg-white shadow-sm rounded-3xl overflow-hidden">
+              <CardHeader className="pb-3 border-b border-[#E5E1D8] bg-[#FDFBF7]">
+                <CardTitle className="text-base font-bold text-[#14213D] flex items-center gap-2">
+                  <Receipt className="h-5 w-5 text-[#C89B3C]" />
+                  Official Bill &amp; Tax Invoice Configuration
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6 space-y-4 text-xs">
+                <div>
+                  <label className="text-[10px] text-[#647084] font-semibold uppercase">Resort Logo URL (Used in Guest Bills &amp; Tax Invoices)</label>
+                  <div className="flex gap-3 items-center mt-1">
+                    <Input
+                      value={settings.logo_url || ''}
+                      placeholder="https://example.com/logo.png"
+                      onChange={(e) => handleChange('logo_url', e.target.value)}
+                      className="bg-white border-[#E5E1D8] text-[#14213D] focus-visible:ring-[#C89B3C]"
+                    />
+                    {settings.logo_url && (
+                      <div className="w-12 h-10 border border-[#E5E1D8] rounded-xl overflow-hidden bg-white shrink-0 flex items-center justify-center p-1 shadow-sm">
+                        <img src={settings.logo_url} alt="Logo Preview" className="max-h-full max-w-full object-contain" />
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-[#647084] mt-1">Provide an image URL (PNG/SVG/JPEG) for resort letterhead printing.</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">Legal Registered Entity Name</label>
+                    <Input
+                      value={settings.legal_entity_name || ''}
+                      placeholder="Grand Paradise Hospitality Pvt Ltd"
+                      onChange={(e) => handleChange('legal_entity_name', e.target.value)}
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] focus-visible:ring-[#C89B3C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">Official Website</label>
+                    <Input
+                      value={settings.website || ''}
+                      placeholder="https://grandparadise.resort"
+                      onChange={(e) => handleChange('website', e.target.value)}
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] focus-visible:ring-[#C89B3C]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">GSTIN (GST Number)</label>
+                    <Input
+                      value={settings.gst_number || ''}
+                      placeholder="30AABCC1234D1Z5"
+                      onChange={(e) => handleChange('gst_number', e.target.value)}
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] font-mono focus-visible:ring-[#C89B3C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">PAN Number</label>
+                    <Input
+                      value={settings.pan_number || ''}
+                      placeholder="AABCC1234D"
+                      onChange={(e) => handleChange('pan_number', e.target.value)}
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] font-mono focus-visible:ring-[#C89B3C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">FSSAI License No.</label>
+                    <Input
+                      value={settings.fssai_number || ''}
+                      placeholder="10020021000123"
+                      onChange={(e) => handleChange('fssai_number', e.target.value)}
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] font-mono focus-visible:ring-[#C89B3C]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">SAC Code (Accommodation)</label>
+                    <Input
+                      value={settings.sac_code || ''}
+                      placeholder="996311"
+                      onChange={(e) => handleChange('sac_code', e.target.value)}
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] font-mono focus-visible:ring-[#C89B3C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">SAC Code (Dining / F&amp;B)</label>
+                    <Input
+                      value={settings.sac_code_dining || ''}
+                      placeholder="996331"
+                      onChange={(e) => handleChange('sac_code_dining', e.target.value)}
+                      className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] font-mono focus-visible:ring-[#C89B3C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-[#647084] font-semibold uppercase">Invoice Prefix</label>
+                    <Input
+                      value={settings.invoice_prefix || ''}
+                      placeholder="INV-2026-"
+                      onChange={(e) => handleChange('invoice_prefix', e.target.value)}
                       className="mt-1 bg-white border-[#E5E1D8] text-[#14213D] font-mono focus-visible:ring-[#C89B3C]"
                     />
                   </div>

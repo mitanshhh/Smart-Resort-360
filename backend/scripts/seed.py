@@ -65,19 +65,24 @@ def seed_database():
                 db.rollback()
 
         # 2. Seed Users / Demo Staff
-        existing_users = db.exec(select(User)).all()
-        if not existing_users:
-            print("Seeding Users...")
-            demo_users = [
-                User(id="usr_admin", email="admin@resort.demo", passwordHash=hashed_password, role=RoleName.ADMIN),
-                User(id="usr_frontdesk", email="frontdesk@resort.demo", passwordHash=hashed_password, role=RoleName.FRONT_DESK),
-                User(id="usr_housekeeping", email="housekeeping@resort.demo", passwordHash=hashed_password, role=RoleName.HOUSEKEEPING),
-                User(id="usr_maintenance", email="maintenance@resort.demo", passwordHash=hashed_password, role=RoleName.MAINTENANCE),
-                User(id="usr_chef", email="chef@resort.demo", passwordHash=hashed_password, role=RoleName.RESTAURANT),
-            ]
-            for u in demo_users:
+        print("Seeding Users / Staff...")
+        demo_users = [
+            User(id="usr_admin", email="admin@resort.demo", passwordHash=hashed_password, role=RoleName.ADMIN),
+            User(id="usr_frontdesk", email="frontdesk@resort.demo", passwordHash=hashed_password, role=RoleName.FRONT_DESK),
+            User(id="usr_housekeeping", email="housekeeping@resort.demo", passwordHash=hashed_password, role=RoleName.HOUSEKEEPING),
+            User(id="usr_maintenance", email="maintenance@resort.demo", passwordHash=hashed_password, role=RoleName.MAINTENANCE),
+            User(id="usr_chef", email="chef@resort.demo", passwordHash=hashed_password, role=RoleName.RESTAURANT),
+            User(id="usr_restaurant", email="restaurant@resort.demo", passwordHash=hashed_password, role=RoleName.RESTAURANT),
+        ]
+        for u in demo_users:
+            existing = db.exec(select(User).where(User.email == u.email)).first()
+            if not existing:
                 db.add(u)
-            db.commit()
+            else:
+                existing.passwordHash = hashed_password
+                existing.role = u.role
+                db.add(existing)
+        db.commit()
 
         # 3. Seed Resort Settings
         existing_settings = db.exec(select(ResortSettings)).first()
@@ -342,7 +347,7 @@ def seed_database():
                 db.add(f)
             db.commit()
 
-        print("✅ Database seeding completed successfully!")
+        print("[OK] Database seeding completed successfully!")
 
 
 if __name__ == "__main__":

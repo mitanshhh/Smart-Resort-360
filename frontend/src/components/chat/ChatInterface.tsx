@@ -46,11 +46,12 @@ interface ConversationItem {
 }
 
 const QUICK_PROMPTS = [
+  'What are the main attractions & activities?',
+  'Book the Luxury Sunset Catamaran Cruise',
   'Need 2 extra luxury towels',
   'What food can I order?',
+  'Book Jet Ski Safari',
   'AC is not cooling properly',
-  'Show transport options',
-  'Contact the front desk',
 ];
 
 export function ChatInterface() {
@@ -63,7 +64,7 @@ export function ChatInterface() {
     {
       id: 'welcome',
       role: 'ASSISTANT',
-      content: 'Hello! I am your AI Resort Concierge. You can ask me questions about amenities, dining, or request housekeeping, maintenance, and room service directly.',
+      content: 'Hello! I am your 5-Star AI Resort Concierge. You can ask me about our main attractions, water sports, and resort activities, book experiences, order in-room dining, or request housekeeping and maintenance directly.',
     },
   ]);
   const [conversations, setConversations] = React.useState<ConversationItem[]>([]);

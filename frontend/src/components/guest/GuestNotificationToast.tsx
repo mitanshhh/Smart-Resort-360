@@ -166,17 +166,17 @@ export function GuestNotificationToast() {
     <>
       {/* Subtle Permission Prompt if not granted */}
       {permission === 'default' && (
-        <div className="fixed bottom-20 right-4 z-40 max-w-xs bg-slate-900/95 border border-emerald-500/40 backdrop-blur-md p-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs text-white animate-in fade-in slide-in-from-bottom duration-300">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+        <div className="fixed bottom-20 right-4 z-40 max-w-xs bg-[#1C1C1E]/95 border border-[#D4AF37]/40 backdrop-blur-md p-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs text-white animate-in fade-in slide-in-from-bottom duration-300">
+          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/20 text-[#D4AF37] flex items-center justify-center shrink-0">
             <Bell className="h-4 w-4" />
           </div>
           <div className="flex-1">
-            <p className="font-semibold leading-tight">Enable Live Alerts?</p>
-            <p className="text-[10px] text-slate-400">Get notified when staff updates your room orders.</p>
+            <p className="font-semibold leading-tight text-white">Enable Live Alerts?</p>
+            <p className="text-[10px] text-gray-300">Get notified when staff updates your room orders.</p>
           </div>
           <button
             onClick={requestBrowserPermission}
-            className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] shrink-0"
+            className="px-2.5 py-1 rounded-xl bg-[#D4AF37] hover:bg-[#B8860B] text-[#1C1C1E] font-bold text-[10px] shrink-0 transition-colors"
           >
             Allow
           </button>
@@ -186,20 +186,20 @@ export function GuestNotificationToast() {
       {/* Floating In-App Push Notification Banner */}
       {activeToast && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-3 animate-in fade-in slide-in-from-top-4 duration-300">
-          <div className="p-4 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl backdrop-blur-md text-white flex items-start gap-3 relative overflow-hidden">
-            <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+          <div className="p-4 rounded-2xl bg-[#1C1C1E]/95 border border-[#D4AF37]/30 shadow-2xl backdrop-blur-md text-white flex items-start gap-3 relative overflow-hidden">
+            <div className="w-9 h-9 rounded-xl bg-[#2A2A2E] border border-[#3A3A3E] flex items-center justify-center shrink-0 mt-0.5 text-[#D4AF37]">
               {getIcon(activeToast.type)}
             </div>
 
             <div className="flex-1 min-w-0 pr-6">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
                   Live Update
                 </span>
-                <span className="text-[10px] text-slate-400">• Just now</span>
+                <span className="text-[10px] text-gray-400">• Just now</span>
               </div>
               <h4 className="text-xs font-bold text-white mt-0.5">{activeToast.title}</h4>
-              <p className="text-[11px] text-slate-300 mt-1 leading-snug line-clamp-2">
+              <p className="text-[11px] text-gray-300 mt-1 leading-snug line-clamp-2">
                 {activeToast.message}
               </p>
 
@@ -207,7 +207,7 @@ export function GuestNotificationToast() {
                 <Link
                   href="/guest/requests"
                   onClick={() => setActiveToast(null)}
-                  className="text-[10px] font-bold text-emerald-400 hover:underline flex items-center gap-1"
+                  className="text-[10px] font-bold text-[#D4AF37] hover:underline flex items-center gap-1"
                 >
                   <span>Track Status</span>
                   <ExternalLink className="h-2.5 w-2.5" />

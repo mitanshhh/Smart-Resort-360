@@ -23,13 +23,26 @@ interface ResortExperiencesModalProps {
   isOpen: boolean;
   onClose: () => void;
   roomCode?: string;
+  initialFeature?: ResortFeatureItem | null;
+  categoryFilter?: string;
   onBookingSuccess?: () => void;
+}
+
+interface SlotAvailability {
+  timeSlot: string;
+  capacity: number;
+  bookedCount: number;
+  spotsLeft: number;
+  isBooked: boolean;
+  statusLabel: string;
 }
 
 export default function ResortExperiencesModal({
   isOpen,
   onClose,
   roomCode,
+  initialFeature,
+  categoryFilter,
   onBookingSuccess
 }: ResortExperiencesModalProps) {
   const [features, setFeatures] = React.useState<ResortFeatureItem[]>([]);
@@ -38,9 +51,11 @@ export default function ResortExperiencesModal({
   const [bookingDate, setBookingDate] = React.useState<string>(
     new Date().toISOString().split('T')[0]
   );
-  const [timeSlot, setTimeSlot] = React.useState<string>('4:30 PM');
+  const [timeSlot, setTimeSlot] = React.useState<string>('04:30 PM');
   const [guestCount, setGuestCount] = React.useState<number>(2);
   const [specialRequests, setSpecialRequests] = React.useState<string>('');
+  const [slotsAvailability, setSlotsAvailability] = React.useState<SlotAvailability[]>([]);
+  const [loadingSlots, setLoadingSlots] = React.useState<boolean>(false);
 
   const [submitting, setSubmitting] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -64,15 +79,55 @@ export default function ResortExperiencesModal({
   React.useEffect(() => {
     if (isOpen) {
       fetchFeatures();
+      setSelectedFeature(initialFeature || null);
       setSuccessMsg(null);
       setError(null);
     }
-  }, [isOpen, fetchFeatures]);
+  }, [isOpen, initialFeature, fetchFeatures]);
+
+  // Fetch real-time slot availability whenever feature or booking date changes
+  React.useEffect(() => {
+    if (!selectedFeature || !bookingDate) return;
+    let isCancelled = false;
+    const fetchAvailability = async () => {
+      setLoadingSlots(true);
+      try {
+        const res = await fetch(`/api/guest/features/${selectedFeature.id}/availability?date=${encodeURIComponent(bookingDate)}`);
+        const data = await res.json();
+        if (!isCancelled && res.ok && data.success && Array.isArray(data.slots)) {
+          setSlotsAvailability(data.slots);
+          // If current timeSlot is fully booked, select the first available slot
+          const currentSlot = data.slots.find((s: SlotAvailability) => s.timeSlot === timeSlot);
+          if (currentSlot && currentSlot.isBooked) {
+            const firstAvailable = data.slots.find((s: SlotAvailability) => !s.isBooked && s.spotsLeft >= guestCount);
+            if (firstAvailable) {
+              setTimeSlot(firstAvailable.timeSlot);
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching slot availability:', err);
+      } finally {
+        if (!isCancelled) setLoadingSlots(false);
+      }
+    };
+    fetchAvailability();
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedFeature, bookingDate, guestCount]);
 
   if (!isOpen) return null;
 
   const handleBook = async () => {
     if (!selectedFeature) return;
+    // Client-side verification
+    const chosenSlot = slotsAvailability.find((s) => s.timeSlot === timeSlot);
+    if (chosenSlot && (chosenSlot.isBooked || chosenSlot.spotsLeft < guestCount)) {
+      setError(`Slot ${timeSlot} is already booked or does not have enough capacity for ${guestCount} guests.`);
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
@@ -84,7 +139,8 @@ export default function ResortExperiencesModal({
           date: bookingDate,
           timeSlot: timeSlot,
           guestCount: guestCount,
-          specialRequests: specialRequests
+          specialRequests: specialRequests,
+          roomCode: roomCode
         })
       });
       const data = await res.json();
@@ -105,9 +161,20 @@ export default function ResortExperiencesModal({
     }
   };
 
-  const timeSlots = [
+  const defaultSlots = [
     '09:00 AM', '11:30 AM', '02:00 PM', '04:30 PM', '06:00 PM', '08:00 PM'
   ];
+  const displaySlots = slotsAvailability.length > 0
+    ? slotsAvailability
+    : defaultSlots.map(s => ({
+        timeSlot: s,
+        capacity: selectedFeature?.capacity || 2,
+        bookedCount: 0,
+        spotsLeft: selectedFeature?.capacity || 2,
+        isBooked: false,
+        statusLabel: `${selectedFeature?.capacity || 2} spots left`
+      }));
+
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 font-sans">
@@ -120,8 +187,16 @@ export default function ResortExperiencesModal({
               <Compass className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-[15px] font-bold text-white">Resort Experiences &amp; Spa</h2>
-              <p className="text-[12px] text-gray-400 mt-0.5">Curated luxury activities &amp; holistic wellness sessions</p>
+              <h2 className="text-[15px] font-bold text-white">
+                {(selectedFeature?.category === 'DINING' || categoryFilter === 'DINING')
+                  ? 'Specialty Dining & Table Reservation'
+                  : 'Resort Experiences & Spa'}
+              </h2>
+              <p className="text-[12px] text-gray-400 mt-0.5">
+                {(selectedFeature?.category === 'DINING' || categoryFilter === 'DINING')
+                  ? 'Reserve an exclusive culinary journey or private beach table'
+                  : 'Curated luxury activities & holistic wellness sessions'}
+              </p>
             </div>
           </div>
           <button
@@ -193,24 +268,49 @@ export default function ResortExperiencesModal({
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-2 mt-2">
-                  Available Time Slots
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-                  {timeSlots.map((slot) => (
-                    <button
-                      key={slot}
-                      type="button"
-                      onClick={() => setTimeSlot(slot)}
-                      className={`p-2.5 rounded-xl border text-center transition-all text-[12px] font-bold ${
-                        timeSlot === slot
-                          ? 'bg-[#C89B3C] border-[#C89B3C] text-white shadow-lg shadow-[#C89B3C]/20'
-                          : 'bg-white/5 border-white/10 text-gray-400 hover:border-[#C89B3C]/50 hover:text-white'
-                      }`}
-                    >
-                      {slot}
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between mb-2 mt-2">
+                  <label className="block text-[10px] uppercase tracking-widest font-bold text-gray-400">
+                    Activity Time Slots &amp; Availability
+                  </label>
+                  {loadingSlots && (
+                    <span className="text-[10px] text-[#C89B3C] flex items-center gap-1">
+                      <Loader2 className="h-3 w-3 animate-spin" /> Checking slot status...
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                  {displaySlots.map((slotInfo) => {
+                    const isFull = slotInfo.isBooked || slotInfo.spotsLeft < guestCount;
+                    const isSelected = timeSlot === slotInfo.timeSlot;
+                    return (
+                      <button
+                        key={slotInfo.timeSlot}
+                        type="button"
+                        disabled={isFull}
+                        onClick={() => setTimeSlot(slotInfo.timeSlot)}
+                        className={`p-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 ${
+                          isFull
+                            ? 'bg-red-500/10 border-red-500/20 text-gray-400 cursor-not-allowed opacity-75'
+                            : isSelected
+                            ? 'bg-[#C89B3C] border-[#C89B3C] text-white shadow-lg shadow-[#C89B3C]/20'
+                            : 'bg-white/5 border-white/10 text-gray-300 hover:border-[#C89B3C]/50 hover:text-white'
+                        }`}
+                      >
+                        <span className="text-[12px] font-bold">{slotInfo.timeSlot}</span>
+                        <span
+                          className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-md ${
+                            isFull
+                              ? 'bg-red-500/20 text-red-400'
+                              : isSelected
+                              ? 'bg-white/20 text-white'
+                              : 'bg-[#C89B3C]/10 text-[#C89B3C]'
+                          }`}
+                        >
+                          {isFull ? 'Booked / Full' : `${slotInfo.spotsLeft} spot${slotInfo.spotsLeft !== 1 ? 's' : ''} left`}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -259,7 +359,9 @@ export default function ResortExperiencesModal({
           ) : (
             /* Experience Catalog Grid */
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {features.map((feat) => (
+              {(categoryFilter && categoryFilter !== 'ALL' 
+                ? features.filter(f => f.category === categoryFilter) 
+                : features).map((feat) => (
                 <div
                   key={feat.id}
                   className="bg-white/5 border border-white/10 hover:border-[#C89B3C]/50 hover:bg-white/10 rounded-2xl p-5 flex flex-col justify-between transition-all group hover:shadow-xl hover:shadow-[#C89B3C]/10"

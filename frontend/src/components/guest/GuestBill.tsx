@@ -587,26 +587,49 @@ export default function GuestBill({
         className="p-10 text-[#14213D] font-sans border-t-8 border-[#C89B3C] box-border"
       >
         {/* Brand Letterhead Header */}
-        <div className="flex items-start justify-between pb-6 border-b border-[#E2D9C8]">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Building2 className="h-7 w-7 text-[#C89B3C]" />
-              <h1 className="text-2xl font-extrabold tracking-tight text-[#14213D] font-serif uppercase">
-                {bill.resort?.name || 'Celestial Resort & Spa'}
-              </h1>
+        <div className="flex items-start justify-between pb-6 border-b-2 border-[#C89B3C]">
+          <div className="space-y-1 max-w-[65%]">
+            <div className="flex items-center gap-3">
+              {bill.resort?.logoUrl ? (
+                <img 
+                  src={bill.resort.logoUrl} 
+                  alt="Resort Logo" 
+                  className="h-12 w-auto max-w-[120px] object-contain"
+                  onError={(e) => {
+                    // Fallback to building icon if image URL fails
+                    (e.target as HTMLElement).style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className="w-10 h-10 rounded-xl bg-[#F8F5EE] flex items-center justify-center border border-[#C89B3C]/30 text-[#C89B3C]">
+                  <Building2 className="h-6 w-6 text-[#C89B3C]" />
+                </div>
+              )}
+              <div>
+                <h1 className="text-xl font-extrabold tracking-tight text-[#14213D] font-serif uppercase leading-tight">
+                  {bill.resort?.name || 'Grand Paradise Resort'}
+                </h1>
+                <p className="text-[11px] font-semibold text-[#C89B3C]">
+                  {bill.resort?.legalEntityName || 'Grand Paradise Hospitality Pvt Ltd'}
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-[#556379] font-medium">
-              5-Star Luxury Oceanfront Resort & Spa Suites
+            
+            <p className="text-xs text-[#556379] pt-1 leading-snug">
+              {bill.resort?.address || '123 Paradise Beach, Tropical Bay'}
             </p>
             <p className="text-xs text-[#556379]">
-              {bill.resort?.address || '108 Coastal Ocean Drive, Goa 403516'}
+              Phone: {bill.resort?.phone || '+1-800-PARADISE'} &bull; Email: {bill.resort?.email || 'concierge@paradiseresort.com'}
+              {bill.resort?.website ? ` • Web: ${bill.resort.website}` : ''}
             </p>
-            <p className="text-xs text-[#556379]">
-              Phone: {bill.resort?.phone || '+91 832 987 6543'} &bull; Email: {bill.resort?.email || 'concierge@celestialresort.com'}
-            </p>
-            <p className="text-[10px] text-[#7E8B9E] font-mono pt-1">
-              GSTIN: 30AABCC1234D1Z5 &bull; CIN: U55101GA2024PTC012345
-            </p>
+            
+            {/* Indian GST / Legal Accreditation Metadata */}
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-[#14213D] font-mono pt-2 bg-[#F9F8F5] p-2 rounded-lg border border-[#E2D9C8]">
+              <span><strong>GSTIN:</strong> {bill.resort?.gstNumber || '30AABCC1234D1Z5'}</span>
+              <span><strong>PAN:</strong> {bill.resort?.panNumber || 'AABCC1234D'}</span>
+              <span><strong>FSSAI Lic:</strong> {bill.resort?.fssaiNumber || '10020021000123'}</span>
+              <span><strong>SAC:</strong> {bill.resort?.sacCode || '996311'} / {bill.resort?.sacCodeDining || '996331'}</span>
+            </div>
           </div>
 
           <div className="text-right space-y-1.5">
@@ -618,6 +641,9 @@ export default function GuestBill({
             </h2>
             <p className="text-xs text-[#556379]">
               Invoice Date: {bill.generatedAt ? new Date(bill.generatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Today'}
+            </p>
+            <p className="text-[10px] text-[#7E8B9E] font-mono">
+              Original for Recipient (Guest)
             </p>
           </div>
         </div>
@@ -742,10 +768,10 @@ export default function GuestBill({
         {/* Footer & Signature Authorization */}
         <div className="mt-12 pt-6 border-t border-[#E2D9C8] flex items-end justify-between text-xs text-[#7E8B9E]">
           <div className="space-y-1">
-            <p className="font-semibold text-[#14213D]">Celestial Resort & Spa &bull; Front Office Desk</p>
-            <p className="text-[10px]">Thank you for your stay! This is a computer-generated tax invoice requiring no manual signature.</p>
+            <p className="font-semibold text-[#14213D]">{bill.resort?.legalEntityName || bill.resort?.name || 'Grand Paradise Resort'} &bull; Accounts &amp; Billing Dept</p>
+            <p className="text-[10px]">Thank you for your stay! This is a valid computer-generated legal tax invoice.</p>
           </div>
-          <div className="text-right space-y-8">
+          <div className="text-right space-y-6">
             <div className="border-b border-[#14213D] w-48 ml-auto"></div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#14213D]">Authorized Signatory</p>
           </div>

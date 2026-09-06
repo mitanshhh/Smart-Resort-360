@@ -28,11 +28,11 @@ import { Badge } from '@/components/ui/badge';
 
 // Pre-seeded checked-in in-house guest stays for easy 1-click login testing
 const IN_HOUSE_GUEST_PRESETS = [
-  { room: '101', name: 'John Doe', phone: '+91 98765 43210', type: 'Deluxe Suite' },
-  { room: '102', name: 'Jane Smith', phone: '+91 98765 43211', type: 'Heritage Beach Villa' },
-  { room: '201', name: 'Marie Dubois', phone: '+91 98765 43212', type: 'Sunset Pool Villa' },
-  { room: '301', name: 'Carlos Rodriguez', phone: '+91 98765 43213', type: 'Presidential Ocean Villa' },
-  { room: '302', name: 'Priya Patel', phone: '+91 98345 67890', type: 'Royal Horizon Penthouse' },
+  { room: '101', name: 'Alex Rivera', phone: '+919876543226', type: 'Ocean View Suite' },
+  { room: '102', name: 'Priya Sharma', phone: '+919876543227', type: 'Ocean View Suite' },
+  { room: '103', name: 'John Doe', phone: '+919876543210', type: 'Deluxe Suite' },
+  { room: '202', name: 'Marie Dubois', phone: '+919876543212', type: 'Presidential Suite' },
+  { room: '301', name: 'Carlos Rodriguez', phone: '+919876543213', type: 'Grand Ocean Villa' },
 ];
 
 const STAFF_DEMO_PRESETS = [
@@ -54,7 +54,7 @@ export default function RootHomePage() {
 
   // Guest login form state
   const [roomNumber, setRoomNumber] = React.useState('101');
-  const [guestPhone, setGuestPhone] = React.useState('+91 98765 43210');
+  const [guestPhone, setGuestPhone] = React.useState('+919876543226');
   const [guestSubmitting, setGuestSubmitting] = React.useState(false);
   const [guestError, setGuestError] = React.useState<string | null>(null);
 
@@ -166,7 +166,7 @@ export default function RootHomePage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-[#F2EFE9] text-gray-900 relative overflow-hidden font-sans">
+    <main className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-[#FAF8F5] text-[#1C1C1E] relative overflow-hidden font-sans">
       <div className="w-full max-w-lg relative z-10 space-y-8">
         
         {/* Brand Header */}

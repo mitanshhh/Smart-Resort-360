@@ -110,63 +110,111 @@ async def get_me(request: Request, db: Session = Depends(get_db)):
             db.refresh(user)
 
     role_val = user.role.value if hasattr(user.role, 'value') else str(user.role)
+
+    # Lookup StaffProfile for rich name, department, phone, avatar
+    from app.models import StaffProfile
+    profile = db.exec(select(StaffProfile).where(StaffProfile.userId == user.id)).first()
+
+    department_val = profile.department if profile else (
+        "Executive Management" if role_val in ["ADMIN", "SUPER_ADMIN"]
+        else "Front Desk" if role_val == "FRONT_DESK"
+        else "Housekeeping" if role_val == "HOUSEKEEPING"
+        else "Maintenance" if role_val == "MAINTENANCE"
+        else "Culinary & Kitchen" if role_val == "RESTAURANT" or "chef" in user.email.lower()
+        else "Operations"
+    )
+
+    name_val = profile.name if profile else (
+        "Executive Chef" if role_val == "RESTAURANT" or "chef" in user.email.lower()
+        else "Resort General Manager" if role_val in ["ADMIN", "SUPER_ADMIN"]
+        else user.email.split('@')[0].replace('.', ' ').title()
+    )
+
     return {
         "success": True,
         "data": {
             "user": {
                 "id": user.id,
                 "email": user.email,
-                "role": role_val
+                "role": role_val,
+                "name": name_val,
+                "department": department_val,
+                "phone": profile.phone if profile else "+91 832 987 6543",
+                "avatarUrl": profile.avatarUrl if profile else None
             }
         }
     }
 
 
+
 @router.get("/session")
-async def get_session(request: Request, type: str = "staff", db: Session = Depends(get_db)):
+async def get_session(
+    request: Request, 
+    type: str = "staff", 
+    roomCode: Optional[str] = None, 
+    db: Session = Depends(get_db)
+):
     if type == "guest":
+        stay = None
+        # 1. If roomCode specified, resolve room and its active stay
+        if roomCode:
+            room = db.exec(
+                select(Room).where((Room.number == roomCode) | (Room.qrIdentifier == roomCode))
+            ).first()
+            if room:
+                stay = db.exec(
+                    select(Stay).where(Stay.roomId == room.id).order_by(Stay.createdAt.desc())
+                ).first()
+
+        # 2. Check guest_session cookie if stay not found yet
         cookie = request.cookies.get("guest_session")
-        if not cookie:
-             return {"success": False, "error": {"message": "No active guest session"}}
-        
-        # In a real app we lookup the GuestSession, here we mock it by returning the first active stay
-        session_id = cookie.replace("guest_session_", "")
-        guest_sess = db.get(GuestSession, session_id)
-        
-        now_naive = datetime.now()
-        sess_expired = False
-        if guest_sess and guest_sess.expiresAt:
-            exp = guest_sess.expiresAt.replace(tzinfo=None) if hasattr(guest_sess.expiresAt, "replace") else guest_sess.expiresAt
-            sess_expired = exp < now_naive
+        if not stay and cookie:
+            session_id = cookie.replace("guest_session_", "")
+            guest_sess = db.get(GuestSession, session_id)
+            if guest_sess and guest_sess.stayId:
+                now_naive = datetime.now()
+                exp = guest_sess.expiresAt.replace(tzinfo=None) if hasattr(guest_sess.expiresAt, "replace") else guest_sess.expiresAt
+                if not exp or exp >= now_naive:
+                    stay = db.get(Stay, guest_sess.stayId)
 
-        if not guest_sess or sess_expired:
-            # Fallback to active stay for smooth demo experience
-            statement = select(Stay)
+        # 3. Fallback to first available active stay
+        if not stay:
+            statement = select(Stay).order_by(Stay.createdAt.desc())
             stay = db.exec(statement).first()
-        else:
-            stay = db.get(Stay, guest_sess.stayId)
-
 
         if not stay:
             return {"success": False, "error": {"message": "No active guest session"}}
         
         room = db.get(Room, stay.roomId)
         guest = db.get(Guest, stay.guestId)
+
+        first_name = guest.firstName if (guest and guest.firstName) else "Alex"
+        last_name = guest.lastName if (guest and guest.lastName) else "Rivera"
+        full_name = f"{first_name} {last_name}".strip()
+
+        from app.models import ResortSettings
+        resort_setting = db.exec(select(ResortSettings)).first()
+        resort_name = resort_setting.name if resort_setting else "Grand Paradise Resort"
+
         return {
             "success": True,
             "data": {
                 "stay": {
                     "id": stay.id,
-                    "roomNumber": room.number if room else "Unknown",
+                    "roomNumber": room.number if room else "101",
                     "checkIn": stay.checkInAt or stay.createdAt,
                     "checkOut": stay.checkOutAt or stay.createdAt,
                 },
                 "guest": {
                     "id": guest.id if guest else None,
-                    "name": f"{guest.firstName} {guest.lastName}" if guest else "Guest"
+                    "firstName": first_name,
+                    "lastName": last_name,
+                    "name": full_name,
+                    "email": guest.email if (guest and guest.email) else "alex.rivera@paradise.demo",
+                    "phone": guest.phone if (guest and guest.phone) else "+91 98765 43210"
                 },
                 "resort": {
-                    "name": "Celestial Resort"
+                    "name": resort_name
                 }
             }
         }

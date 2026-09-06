@@ -18,7 +18,6 @@ export function GuestBottomNav() {
     { label: 'Home', href: '/guest', icon: Home },
     { label: 'Services', href: '/guest/services', icon: LayoutGrid },
     { label: 'Requests', href: '/guest/requests', icon: CheckCircle },
-    { label: 'Folio Bill', href: '/guest/bill', icon: Receipt },
     { label: 'Room', href: '/guest/room', icon: Info },
   ];
 
@@ -35,7 +34,7 @@ export function GuestBottomNav() {
               key={item.href}
               href={getHref(item.href)}
               className={cn(
-                "flex flex-col items-center gap-1.5 transition-colors relative pt-2 pb-1 w-[20%]",
+                "flex flex-col items-center gap-1.5 transition-colors relative pt-2 pb-1 w-[25%]",
                 isActive ? "text-primary" : "text-gray-400 hover:text-gray-500"
               )}
             >

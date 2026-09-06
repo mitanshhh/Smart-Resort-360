@@ -173,6 +173,7 @@ export interface ServiceRequestItem {
   assignedStaffName?: string | null;
   roomNumber?: string;
   guestName?: string;
+  metadata?: any;
   createdAt: string;
   acceptedAt?: string | null;
   startedAt?: string | null;
@@ -275,8 +276,16 @@ export interface GuestBillData {
     phone: string;
     email: string;
     logoUrl?: string;
+    gstNumber?: string;
+    panNumber?: string;
+    fssaiNumber?: string;
+    legalEntityName?: string;
+    sacCode?: string;
+    sacCodeDining?: string;
+    website?: string;
   };
 }
+
 
 export interface ResortFeatureItem {
   id: string;

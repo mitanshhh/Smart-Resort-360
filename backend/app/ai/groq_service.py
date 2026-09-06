@@ -1,14 +1,14 @@
 import os
 import json
 import httpx
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
 from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.models import (
     Stay, Room, Guest, ServiceRequest, ServiceRequestType,
-    Priority, ServiceRequestStatus, ChatMessage
+    Priority, ServiceRequestStatus, ChatMessage, ResortFeature
 )
 
 GROQ_TOOLS = [
@@ -171,10 +171,62 @@ GROQ_TOOLS = [
                 }
             }
         }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_resort_features_and_activities",
+            "description": "Retrieve the resort's main attractions, outdoor activities, water sports, wellness spa treatments, romantic dinners, cabanas, and experiences.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "category": {
+                        "type": "string",
+                        "enum": ["ALL", "EXPERIENCE", "SPA", "DINING"],
+                        "default": "ALL",
+                        "description": "Filter by category or show ALL"
+                    }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "book_resort_feature",
+            "description": "Book or reserve a resort attraction, activity, experience, excursion, romantic dinner, cabana, or spa treatment for the guest.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "featureName": {
+                        "type": "string",
+                        "description": "Exact name or keyword of the resort feature/activity to book (e.g. 'Luxury Sunset Catamaran Cruise', 'Private Candlelight Beachside 4-Course Dinner', 'Jet Ski Water Sports Safari', 'Sunset Beachfront Luxury Cabana Rental', 'Couple Aromatherapy Relaxing Massage')"
+                    },
+                    "date": {
+                        "type": "string",
+                        "description": "Target date for the booking in YYYY-MM-DD format (or 'today', 'tomorrow')"
+                    },
+                    "timeSlot": {
+                        "type": "string",
+                        "description": "Preferred time slot (e.g. '04:30 PM', '10:00 AM', '02:00 PM', '06:30 PM')"
+                    },
+                    "guestCount": {
+                        "type": "integer",
+                        "default": 2,
+                        "description": "Number of guests participating"
+                    },
+                    "specialRequests": {
+                        "type": "string",
+                        "description": "Special dietary requests, preferences, or notes for the coordinator"
+                    }
+                },
+                "required": ["featureName"]
+            }
+        }
     }
 ]
 
-def build_system_prompt(stay: Stay, room: Optional[Room], guest: Optional[Guest], active_reqs: List[ServiceRequest]) -> str:
+def build_system_prompt(stay: Stay, room: Optional[Room], guest: Optional[Guest], active_reqs: List[ServiceRequest], features: Optional[List[Any]] = None) -> str:
     guest_name = f"{guest.firstName} {guest.lastName}" if guest else "Valued Guest"
     room_number = room.number if room else "Unknown"
 
@@ -186,6 +238,13 @@ def build_system_prompt(stay: Stay, room: Optional[Room], guest: Optional[Guest]
         active_reqs_text = "\n".join(
             f"  * [{req.type}] \"{req.description}\" - Status: {req.status}"
             for req in active_reqs
+        )
+
+    features_text = "  * No active resort activities listed."
+    if features:
+        features_text = "\n".join(
+            f"  * {f.name} [{f.category}]: ₹{f.price:,.0f} | Duration: {f.duration or 'Flexible'} | Capacity: Up to {f.capacity} guests | Schedule: {f.availabilitySchedule or 'Daily'} | Details: {f.description}"
+            for f in features
         )
 
     return f"""You are the 24/7 5-Star Luxury AI Digital Concierge for Smart Resort 360.
@@ -200,6 +259,9 @@ CURRENT GUEST & STAY CONTEXT:
 REAL-TIME ACTIVE REQUESTS FOR ROOM {room_number}:
 {active_reqs_text}
 
+RESORT ATTRACTIONS, ACTIVITIES & EXPERIENCES:
+{features_text}
+
 RESORT INFORMATION & POLICIES:
 - Currency: Indian Rupees (₹ / INR). ALWAYS use '₹' for prices.
 - Standard Resort Check-In: 3:00 PM
@@ -211,11 +273,13 @@ RESORT INFORMATION & POLICIES:
 CONCIERGE INSTRUCTIONS:
 1. When asked about check-out timing or check-in timing, ALWAYS state the guest's exact check-out date & time ({check_out_str}) directly from their stay record.
 2. Greet the guest warmly and concisely.
-3. TOOL CALLING RULE: If the guest asks for housekeeping, room service/dining, maintenance/repairs, spa bookings, transport, or front desk help, YOU MUST CALL THE CORRESPONDING TOOL.
-4. MULTIPLE REQUEST RULE: If the guest prompt contains multiple requests (e.g. "need towels AND AC repair"), YOU MUST EMIT SEPARATE TOOL CALLS FOR EACH REQUEST in the same turn.
-5. For dining requests, call get_dining_menu or create_room_service_request.
-6. For urgent issues (fire, medical, security), call contact_reception with urgent: true.
-7. If off-topic, politely direct back to resort services.
+3. MAIN ATTRACTIONS & RESORT FEATURES RULE: When the guest asks what are the main attractions, resort features, activities, things to do, water sports, spa wellness treatments, romantic dinners, or experiences, YOU MUST enthusiastically list the resort features above with their prices, durations, capacities, and descriptions!
+4. FEATURE BOOKING RULE: If the guest expresses an intent to book or reserve any activity, excursion, dinner, cabana, cruise, or spa treatment (e.g., "Book the Sunset Cruise", "Reserve jet ski for 2", "I want to book candlelight dinner"), YOU MUST CALL THE `book_resort_feature` tool with the featureName, date, timeSlot, and guestCount.
+5. TOOL CALLING RULE: If the guest asks for housekeeping, room service/dining, maintenance/repairs, spa bookings, transport, or front desk help, YOU MUST CALL THE CORRESPONDING TOOL.
+6. MULTIPLE REQUEST RULE: If the guest prompt contains multiple requests (e.g. "need towels AND AC repair"), YOU MUST EMIT SEPARATE TOOL CALLS FOR EACH REQUEST in the same turn.
+7. For dining requests, call get_dining_menu or create_room_service_request.
+8. For urgent issues (fire, medical, security), call contact_reception with urgent: true.
+9. If off-topic, politely direct back to resort services.
 """
 
 def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], stay: Stay) -> str:
@@ -347,6 +411,155 @@ def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], st
             statuses = [f"- [{r.type}] {r.description}: {r.status}" for r in reqs]
             return "Current Request Statuses:\n" + "\n".join(statuses)
 
+        elif tool_name == "get_resort_features_and_activities":
+            category = tool_args.get("category", "ALL").upper()
+            stmt = select(ResortFeature).where(ResortFeature.isActive == True)
+            if category != "ALL":
+                stmt = stmt.where(ResortFeature.category == category)
+            features = db.exec(stmt).all()
+            if not features:
+                return "There are currently no active resort features or activities listed."
+            
+            lines = [
+                "✨ **RESORT ATTRACTIONS, ACTIVITIES & EXPERIENCES** ✨\n",
+                "Here are the premier experiences and amenities available at Grand Paradise Resort:\n"
+            ]
+            for f in features:
+                price_str = f"₹{f.price:,.0f}" if f.price > 0 else "Complimentary"
+                dur_str = f" • ⏱️ {f.duration}" if f.duration else ""
+                cap_str = f" • 👥 Up to {f.capacity} guests" if f.capacity else ""
+                lines.append(
+                    f"• **{f.name}** [{f.category}]\n"
+                    f"  - **Rate:** {price_str}{dur_str}{cap_str}\n"
+                    f"  - **Highlights:** {f.description}\n"
+                    f"  - **Schedule:** {f.availabilitySchedule or 'Daily availability'}\n"
+                )
+            lines.append("💡 *Would you like me to book any of these for you? Just let me know which experience, preferred date, time slot, and guest count!*")
+            return "\n".join(lines)
+
+        elif tool_name == "book_resort_feature":
+            from app.core.billing import create_or_get_bill_for_stay
+            
+            feat_name_query = str(tool_args.get("featureName", "")).strip().lower()
+            if not feat_name_query:
+                return "Please specify the resort feature, activity, or experience you would like to book."
+            
+            all_feats = db.exec(select(ResortFeature).where(ResortFeature.isActive == True)).all()
+            matched = None
+            # 1. Exact match
+            for f in all_feats:
+                if f.name.lower() == feat_name_query or f.id.lower() == feat_name_query:
+                    matched = f
+                    break
+            # 2. Substring match
+            if not matched:
+                for f in all_feats:
+                    if feat_name_query in f.name.lower() or f.name.lower() in feat_name_query:
+                        matched = f
+                        break
+            # 3. Keyword token match
+            if not matched:
+                tokens = [t for t in feat_name_query.split() if len(t) > 3]
+                for f in all_feats:
+                    if any(tok in f.name.lower() for tok in tokens):
+                        matched = f
+                        break
+            
+            if not matched:
+                available = ", ".join([f"'{f.name}'" for f in all_feats[:5]])
+                return f"I couldn't locate a resort activity matching '{tool_args.get('featureName')}'. Available options include: {available}."
+            
+            guest_count = int(tool_args.get("guestCount") or 2)
+            if guest_count < 1:
+                guest_count = 1
+            if guest_count > matched.capacity:
+                return f"Requested {guest_count} guests, but {matched.name} accommodates a maximum of {matched.capacity} guests per booking."
+            
+            # Date resolution
+            req_date = str(tool_args.get("date") or "").strip()
+            today_str = datetime.now().strftime("%Y-%m-%d")
+            tomorrow_str = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+            if not req_date or req_date.lower() in ["today", "now"]:
+                target_date = today_str
+            elif req_date.lower() == "tomorrow":
+                target_date = tomorrow_str
+            else:
+                target_date = req_date
+                
+            time_slot = tool_args.get("timeSlot")
+            if not time_slot:
+                time_slot = "04:30 PM" if "sunset" in matched.name.lower() else "10:00 AM"
+            else:
+                time_slot = str(time_slot).strip()
+                
+            # Capacity check
+            active_reqs = db.exec(
+                select(ServiceRequest).where(ServiceRequest.status != ServiceRequestStatus.CANCELLED)
+            ).all()
+            already_booked = 0
+            for r in active_reqs:
+                m = r.metadata_ or {}
+                if str(m.get("featureId")) == str(matched.id) and str(m.get("date")) == str(target_date):
+                    if str(m.get("timeSlot") or "").strip() == time_slot:
+                        already_booked += int(m.get("guestCount") or 1)
+                        
+            if already_booked + guest_count > matched.capacity:
+                spots_left = max(0, matched.capacity - already_booked)
+                if spots_left == 0:
+                    return f"The '{time_slot}' time slot for {matched.name} on {target_date} is already completely booked. Please select an alternate slot."
+                else:
+                    return f"Only {spots_left} spot(s) remaining for '{time_slot}' on {target_date}. Could not book for {guest_count} guests."
+                    
+            req_type = (
+                ServiceRequestType.SPA_WELLNESS if matched.category == "SPA"
+                else ServiceRequestType.ROOM_SERVICE if matched.category == "DINING"
+                else ServiceRequestType.OTHER
+            )
+            special_requests = tool_args.get("specialRequests") or ""
+            booking_desc = f"{matched.name} ({time_slot})"
+            if special_requests:
+                booking_desc += f" - Note: {special_requests}"
+                
+            new_req = ServiceRequest(
+                stayId=stay.id,
+                roomId=stay.roomId,
+                guestId=stay.guestId,
+                type=req_type,
+                description=booking_desc,
+                status=ServiceRequestStatus.ACCEPTED,
+                priority=Priority.HIGH,
+                source="AI_CONCIERGE",
+                metadata_={
+                    "featureId": matched.id,
+                    "featureName": matched.name,
+                    "category": matched.category,
+                    "guestCount": guest_count,
+                    "date": target_date,
+                    "timeSlot": time_slot,
+                    "price": matched.price,
+                    "specialRequests": special_requests,
+                    "bookedVia": "AI_CONCIERGE"
+                }
+            )
+            db.add(new_req)
+            db.commit()
+            db.refresh(new_req)
+            
+            # Add charge to guest folio / bill
+            create_or_get_bill_for_stay(stay.id, db)
+            
+            price_str = f"₹{matched.price:,.0f}" if matched.price > 0 else "Complimentary"
+            return (
+                f"🎉 **Reservation Confirmed!**\n"
+                f"- **Activity / Experience:** {matched.name}\n"
+                f"- **Date:** {target_date}\n"
+                f"- **Time Slot:** {time_slot}\n"
+                f"- **Party Size:** {guest_count} guest{'s' if guest_count > 1 else ''}\n"
+                f"- **Price:** {price_str} (Charged to Room Folio)\n"
+                f"- **Booking Reference:** `{new_req.id}`\n\n"
+                f"Your reservation has been confirmed and scheduled with the activity coordinator."
+            )
+
         return f"Tool {tool_name} executed successfully."
     except Exception as e:
         print(f"Error executing tool {tool_name}: {e}")
@@ -360,7 +573,9 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
         ServiceRequest.status.in_([ServiceRequestStatus.PENDING, ServiceRequestStatus.IN_PROGRESS])
     )).all() if stay else []
 
-    system_prompt = build_system_prompt(stay, room, guest, active_reqs)
+    all_features = db.exec(select(ResortFeature).where(ResortFeature.isActive == True)).all() if stay else []
+
+    system_prompt = build_system_prompt(stay, room, guest, active_reqs, all_features)
 
     api_messages = [{"role": "system", "content": system_prompt}]
     for msg in history:
@@ -396,22 +611,84 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
         "fan", "curtain", "window", "sink", "bathtub"
     ]
 
-
     dining_keywords = [
         "food", "order", "dining", "menu", "dish", "dishes", "burger", "pizza", "paneer", "chicken",
         "coffee", "tea", "drink", "beverage", "breakfast", "lunch", "dinner", "snack", "juice",
-        "water bottle", "ice", "cutlery", "plate", "fork", "spoon"
+        "water bottle", "ice"
     ]
 
     transport_keywords = [
         "cab", "shuttle", "airport", "buggy", "transport", "taxi", "pickup", "drop", "station", "car", "valet", "luggage", "bags"
     ]
 
+    feature_keywords = [
+        "attraction", "attractions", "main attraction", "main attractions",
+        "feature", "features", "activity", "activities", "things to do", "what to do",
+        "experience", "experiences", "water sport", "watersports", "water sports",
+        "excursion", "excursions", "cabana", "cruise", "safari", "scuba", "jetski", "jet ski",
+        "massage", "spa treatment", "catamaran", "candlelight"
+    ]
+
+    booking_verbs = ["book", "reserve", "reservation", "sign up", "schedule", "take me to", "i want to book"]
+
     fallback_tool_results = []
     fallback_parts = []
 
-    if is_off_topic and not any(k in lower_msg for k in ["ac", "shower", "towel", "food", "clean", "room"]):
-        fallback_content = f"I am your 5-Star AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, housekeeping, transport, and maintenance services. How may I assist with your stay today?"
+    # Check for feature booking intent in fallback
+    matched_feat_for_booking = None
+    is_booking_verb_present = any(b in lower_msg for b in booking_verbs)
+    if is_booking_verb_present and all_features:
+        for f in all_features:
+            if f.name.lower() in lower_msg:
+                matched_feat_for_booking = f
+                break
+        if not matched_feat_for_booking:
+            for f in all_features:
+                words = [w.lower() for w in f.name.split() if len(w) > 3]
+                if any(w in lower_msg for w in words):
+                    matched_feat_for_booking = f
+                    break
+
+    if is_off_topic and not any(k in lower_msg for k in ["ac", "shower", "towel", "food", "clean", "room", "attraction", "activity", "feature", "cruise", "dinner"]):
+        fallback_content = f"I am your 5-Star AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, activities & attractions, housekeeping, transport, and maintenance services. How may I assist with your stay today?"
+    elif matched_feat_for_booking:
+        # Extract party size if mentioned (e.g., "for 2", "2 guests")
+        import re
+        guest_count = 2
+        count_match = re.search(r'(\d+)\s*(?:guests?|people|persons?|pax)?', lower_msg)
+        if count_match:
+            try:
+                parsed_c = int(count_match.group(1))
+                if 1 <= parsed_c <= 10:
+                    guest_count = parsed_c
+            except:
+                pass
+        
+        # Check for time slot keywords
+        time_slot = "04:30 PM" if "sunset" in matched_feat_for_booking.name.lower() else "10:00 AM"
+        if "evening" in lower_msg or "sunset" in lower_msg:
+            time_slot = "04:30 PM"
+        elif "morning" in lower_msg:
+            time_slot = "10:00 AM"
+        elif "afternoon" in lower_msg:
+            time_slot = "02:00 PM"
+        elif "night" in lower_msg or "dinner" in lower_msg:
+            time_slot = "07:30 PM"
+
+        book_res = execute_tool_call(db, "book_resort_feature", {
+            "featureName": matched_feat_for_booking.name,
+            "guestCount": guest_count,
+            "timeSlot": time_slot
+        }, stay)
+        fallback_tool_results.append({"name": "book_resort_feature", "result": book_res})
+        fallback_content = book_res
+
+    elif any(k in lower_msg for k in feature_keywords):
+        # Listing features & attractions
+        feats_res = execute_tool_call(db, "get_resort_features_and_activities", {"category": "ALL"}, stay)
+        fallback_tool_results.append({"name": "get_resort_features_and_activities", "result": feats_res})
+        fallback_content = feats_res
+
     else:
         if any(k in lower_msg for k in hk_keywords):
             res_text = execute_tool_call(db, "create_housekeeping_request", {"description": user_message, "items": [user_message]}, stay)
@@ -459,7 +736,6 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
         "llama-3.2-3b-preview"
     ]
 
-
     for model_candidate in models_to_try:
         try:
             async with httpx.AsyncClient() as client:
@@ -479,8 +755,6 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
                     },
                     timeout=12.0
                 )
-
-
 
                 if res.status_code == 200:
                     data = res.json()
@@ -503,7 +777,12 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
                             })
 
                     if not content and executed_tool_results:
-                        content = f"I have processed your request: {executed_tool_results[0]['result']}"
+                        content = f"{executed_tool_results[0]['result']}"
+                    elif executed_tool_results:
+                        # Append any executed tool result text if not already included in content
+                        tool_texts = "\n\n".join([tr["result"] for tr in executed_tool_results if tr.get("result")])
+                        if tool_texts and tool_texts not in content and any(tr["name"] in ["book_resort_feature", "get_resort_features_and_activities"] for tr in executed_tool_results):
+                            content = f"{content}\n\n{tool_texts}".strip()
 
                     return {
                         "content": content,

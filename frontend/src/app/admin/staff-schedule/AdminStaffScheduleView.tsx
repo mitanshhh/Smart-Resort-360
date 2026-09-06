@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import * as React from 'react';
 import { 
@@ -380,39 +380,38 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
         </div>
       ) : (
         /* Clean Embedded Action Row when used in Hub - NO duplicate <h1>! */
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FDFBF7] p-3 rounded-2xl border border-[#E5E2DC]">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-emerald-400" /> Weekly Roster Matrix
+            <span className="text-xs text-[#1A1D20] font-bold flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" /> Weekly Roster Matrix
             </span>
-            <span className="text-[11px] text-slate-500">• {staffMembers.length} Active Staff</span>
+            <span className="text-[11px] text-gray-500">• {staffMembers.length} Active Staff</span>
           </div>
 
           <div className="flex items-center gap-2">
             <div className="relative">
               <Button
-                variant="gradient"
                 size="sm"
                 onClick={() => setAutoAssignMenuOpen(!autoAssignMenuOpen)}
                 disabled={autoAssigning}
-                className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
+                className="rounded-xl text-xs gap-1.5 h-8 font-bold bg-[#D4AF37] hover:bg-[#B8860B] text-white shadow-sm"
               >
                 <Zap className={`h-3.5 w-3.5 ${autoAssigning ? 'animate-spin' : ''}`} />
-                <span>{autoAssigning ? 'Assigning...' : 'âš¡ Auto-Assign'}</span>
+                <span>{autoAssigning ? 'Assigning...' : 'Auto-Assign'}</span>
                 <ChevronDown className="h-3 w-3 ml-0.5 opacity-80" />
               </Button>
 
               {autoAssignMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 shadow-2xl z-30 space-y-1">
+                <div className="absolute right-0 mt-2 w-56 bg-white border border-[#E5E2DC] rounded-2xl p-1.5 shadow-xl z-30 space-y-1">
                   <button
                     onClick={() => {
                       setAutoAssignMenuOpen(false);
                       handleAutoAssign();
                     }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
+                    className="w-full text-left px-3 py-2 rounded-xl text-xs text-[#1A1D20] hover:bg-[#FDFBF7] flex items-center justify-between font-medium"
                   >
                     <span>Auto-Assign Entire Week</span>
-                    <span className="text-[10px] text-emerald-400 font-bold">7 Days</span>
+                    <span className="text-[10px] text-[#D4AF37] font-bold">7 Days</span>
                   </button>
                   {nextDayHealth && (
                     <button
@@ -420,10 +419,10 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                         setAutoAssignMenuOpen(false);
                         handleAutoAssign(nextDayHealth.date);
                       }}
-                      className="w-full text-left px-3 py-2 rounded-xl text-xs text-white hover:bg-slate-800 flex items-center justify-between"
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs text-[#1A1D20] hover:bg-[#FDFBF7] flex items-center justify-between font-medium"
                     >
                       <span>Tomorrow Only</span>
-                      <span className="text-[10px] text-cyan-400 font-bold">{nextDayHealth.dayOfWeek.slice(0, 3)}</span>
+                      <span className="text-[10px] text-[#D4AF37] font-bold">{nextDayHealth.dayOfWeek.slice(0, 3)}</span>
                     </button>
                   )}
                 </div>
@@ -434,9 +433,9 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
               variant="outline"
               size="sm"
               onClick={() => setIsRulesModalOpen(true)}
-              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs h-8 hover:bg-slate-800"
+              className="rounded-xl border-[#E5E2DC] bg-white text-[#1A1D20] hover:bg-[#FDFBF7] gap-1.5 text-xs h-8 font-bold"
             >
-              <Info className="h-3.5 w-3.5 text-cyan-400" />
+              <Info className="h-3.5 w-3.5 text-[#D4AF37]" />
               <span>Configure Rules</span>
             </Button>
 
@@ -444,10 +443,10 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
               variant="outline"
               size="sm"
               onClick={() => setIsAddStaffOpen(true)}
-              className="rounded-xl border-slate-700 text-slate-200 gap-1.5 text-xs h-8 hover:bg-slate-800"
+              className="rounded-xl border-[#E5E2DC] bg-white text-[#1A1D20] hover:bg-[#FDFBF7] gap-1.5 text-xs h-8 font-bold"
             >
-              <UserPlus className="h-3.5 w-3.5 text-emerald-400" />
-              <span>âž• Add Staff</span>
+              <UserPlus className="h-3.5 w-3.5 text-[#D4AF37]" />
+              <span>+ Add Staff</span>
             </Button>
 
             <Button
@@ -455,7 +454,7 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
               size="sm"
               onClick={fetchScheduleData}
               disabled={loading}
-              className="rounded-xl border-slate-700 text-slate-200 p-2 text-xs h-8 hover:bg-slate-800"
+              className="rounded-xl border-[#E5E2DC] bg-white text-[#1A1D20] hover:bg-[#FDFBF7] p-2 text-xs h-8 font-bold"
               title="Refresh Roster"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />

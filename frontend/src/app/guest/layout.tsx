@@ -71,16 +71,26 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
     router.push('/');
   };
 
+  const guestName = (
+    sessionData?.guest?.name ||
+    (sessionData?.guest?.firstName
+      ? `${sessionData.guest.firstName} ${sessionData.guest.lastName || ''}`.trim()
+      : 'Alex Rivera')
+  );
+
   const getInitials = () => {
     if (sessionData?.guest?.firstName && sessionData?.guest?.lastName) {
       return `${sessionData.guest.firstName[0]}${sessionData.guest.lastName[0]}`.toUpperCase();
     }
-    return 'GU';
+    if (guestName) {
+      const parts = guestName.trim().split(/\s+/);
+      if (parts.length >= 2 && parts[0] && parts[1]) {
+        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+      }
+      if (parts[0]) return parts[0].substring(0, 2).toUpperCase();
+    }
+    return 'AR';
   };
-
-  const guestName = sessionData?.guest?.firstName 
-    ? `${sessionData.guest.firstName} ${sessionData.guest.lastName || ''}`.trim()
-    : 'Guest User';
 
   const roomText = sessionData?.stay?.roomNumber 
     ? `Room ${sessionData.stay.roomNumber}` 

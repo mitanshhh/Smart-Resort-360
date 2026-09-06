@@ -65,6 +65,62 @@ async def get_conversation_messages(id: str, db: Session = Depends(get_db)):
         }
     }
 
+class CreateConversationRequest(BaseModel):
+    title: Optional[str] = "New Chat"
+
+@router.post("/conversations")
+async def create_conversation(request: Request, req: Optional[CreateConversationRequest] = None, db: Session = Depends(get_db)):
+    stay = get_current_guest_stay(request, db)
+    from app.models import GuestSession, SessionStatus
+    sess_id_val = f"sess_{stay.id}"
+    guest_sess = db.get(GuestSession, sess_id_val)
+    if not guest_sess:
+        guest_sess = GuestSession(
+            id=sess_id_val,
+            stayId=stay.id,
+            tokenHash=f"hash_{stay.id}",
+            deviceInfo="Web Concierge Client",
+            ipAddress="127.0.0.1",
+            status=SessionStatus.ACTIVE,
+            expiresAt=datetime.now() + timedelta(days=7)
+        )
+        db.add(guest_sess)
+        db.commit()
+        db.refresh(guest_sess)
+    
+    title = (req.title if req and req.title else None) or "New Chat"
+    new_conv = ChatConversation(
+        sessionId=guest_sess.id,
+        stayId=stay.id,
+        title=title
+    )
+    db.add(new_conv)
+    db.commit()
+    db.refresh(new_conv)
+    return {
+        "success": True,
+        "data": {
+            "conversation": {
+                "id": new_conv.id,
+                "title": new_conv.title,
+                "createdAt": new_conv.createdAt.isoformat() if new_conv.createdAt else None,
+                "updatedAt": new_conv.updatedAt.isoformat() if new_conv.updatedAt else None
+            }
+        }
+    }
+
+@router.delete("/conversations/{id}")
+async def delete_conversation(id: str, db: Session = Depends(get_db)):
+    conv = db.get(ChatConversation, id)
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    msgs = db.exec(select(ChatMessage).where(ChatMessage.conversationId == id)).all()
+    for m in msgs:
+        db.delete(m)
+    db.delete(conv)
+    db.commit()
+    return {"success": True, "message": "Conversation deleted"}
+
 class ChatMessageRequest(BaseModel):
     message: str
     conversationId: Optional[str] = None
@@ -74,8 +130,12 @@ class ChatMessageRequest(BaseModel):
 async def get_active_chat_history(request: Request, db: Session = Depends(get_db)):
     stay = get_current_guest_stay(request, db)
 
-    statement = select(ChatConversation).where(ChatConversation.stayId == stay.id).order_by(ChatConversation.updatedAt.desc())
-    conv = db.exec(statement).first()
+    conv_id = request.query_params.get("conversationId")
+    if conv_id:
+        conv = db.get(ChatConversation, conv_id)
+    else:
+        statement = select(ChatConversation).where(ChatConversation.stayId == stay.id).order_by(ChatConversation.updatedAt.desc())
+        conv = db.exec(statement).first()
 
     if not conv:
         return {
