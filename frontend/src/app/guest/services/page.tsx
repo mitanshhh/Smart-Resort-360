@@ -361,17 +361,17 @@ function ServicesContent() {
         </div>
       </div>
 
-      {/* Popular Presets List - Compact & Reworked */}
+      {/* Popular Presets List - Unified Clean Luxury Card */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <h3 className="text-xs font-bold uppercase tracking-widest text-[#14213D] flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             Popular {activeCategory.replace('_', ' ')} Requests
           </h3>
-          <span className="text-[10px] font-medium text-gray-400">1-Click Order</span>
+          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">1-Click Order</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="bg-white rounded-3xl p-2 shadow-soft divide-y divide-[#F2EFE9] border border-transparent">
           {PRESETS[activeCategory]?.map((preset, idx) => {
             const ActiveIcon = SERVICE_CATEGORIES.find(c => c.id === activeCategory)?.icon || Sparkles;
             return (
@@ -379,22 +379,21 @@ function ServicesContent() {
                 key={idx}
                 onClick={() => handleSubmit(preset)}
                 disabled={submitting}
-                className="bg-white rounded-2xl p-2.5 sm:p-3 flex items-center justify-between shadow-soft hover:shadow-sm hover:border-primary/40 border border-[#E5E1D8]/60 transition-all text-left group active:scale-[0.98]"
+                className="w-full px-3 py-2.5 flex items-center justify-between hover:bg-gray-50/80 rounded-2xl transition-all text-left group active:scale-[0.99]"
               >
-                <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                  <div className="w-8 h-8 bg-[#F2EFE9] rounded-xl flex items-center justify-center text-primary shrink-0 group-hover:scale-105 transition-transform">
+                <div className="flex items-center gap-3 min-w-0 pr-2">
+                  <div className="w-8 h-8 rounded-xl bg-[#F2EFE9] flex items-center justify-center text-primary shrink-0 group-hover:scale-105 transition-transform">
                     <ActiveIcon className="w-4 h-4 text-gray-700 group-hover:text-primary transition-colors" strokeWidth={1.5} />
                   </div>
-                  <div className="min-w-0">
-                    <h4 className="text-xs font-semibold text-gray-900 leading-snug truncate group-hover:text-primary transition-colors">
-                      {preset}
-                    </h4>
-                    <span className="text-[9px] text-gray-400 font-medium">1-click order</span>
-                  </div>
+                  <span className="text-xs font-medium text-gray-900 group-hover:text-primary transition-colors leading-snug">
+                    {preset}
+                  </span>
                 </div>
-                <div className="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center group-hover:border-primary/50 group-hover:bg-primary/10 transition-colors shrink-0">
-                  <Plus className="h-3.5 w-3.5 text-gray-400 group-hover:text-primary transition-colors" strokeWidth={2.5} />
-                </div>
+                
+                <span className="text-[10px] font-bold text-primary bg-primary/10 group-hover:bg-primary group-hover:text-white px-2.5 py-1 rounded-full shrink-0 flex items-center gap-1 transition-all">
+                  <span>Order</span>
+                  <Plus className="w-3 h-3" strokeWidth={2.5} />
+                </span>
               </button>
             );
           })}
