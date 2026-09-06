@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import * as React from 'react';
 import { 
@@ -183,7 +183,7 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
       });
       const json = await res.json();
       if (json.success) {
-        setNotice(json.data?.message || 'âš¡ Shifts auto-assigned successfully.');
+        setNotice(json.data?.message || '⚡ Shifts auto-assigned successfully.');
         setTimeout(() => setNotice(null), 4000);
         await fetchScheduleData();
       }
@@ -398,7 +398,7 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                 className="rounded-xl text-xs gap-1.5 h-8 font-bold shadow-md shadow-emerald-500/20"
               >
                 <Zap className={`h-3.5 w-3.5 ${autoAssigning ? 'animate-spin' : ''}`} />
-                <span>{autoAssigning ? 'Assigning...' : 'âš¡ Auto-Assign'}</span>
+                <span>{autoAssigning ? 'Assigning...' : '⚡ Auto-Assign'}</span>
                 <ChevronDown className="h-3 w-3 ml-0.5 opacity-80" />
               </Button>
 
@@ -958,7 +958,7 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                 className="w-full p-3.5 rounded-2xl bg-[#F3F4F6] border border-transparent text-gray-500 hover:bg-[#E5E7EB] hover:text-[#1A1D20] text-left flex items-center justify-between transition-all"
               >
                 <div>
-                  <div className="font-bold text-[14px]">â¬œ Day Off</div>
+                  <div className="font-bold text-[14px]">⬜ Day Off</div>
                   <div className="text-[11px] font-medium text-gray-400 mt-0.5">Unscheduled / Rest Day</div>
                 </div>
                 {!editingCell.currentShift && (
