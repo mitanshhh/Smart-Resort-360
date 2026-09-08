@@ -184,7 +184,14 @@ export default function RootHomePage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-[#FAF8F5] text-[#1C1C1E] relative overflow-hidden font-sans">
+    <main 
+      className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 text-[#1C1C1E] relative overflow-hidden font-sans"
+      style={{
+        backgroundImage: 'linear-gradient(rgba(250, 248, 245, 0.65), rgba(250, 248, 245, 0.85)), url("/landing_page.jpg")',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center'
+      }}
+    >
       <div className="w-full max-w-lg relative z-10 space-y-8">
         
         {/* Brand Header */}
