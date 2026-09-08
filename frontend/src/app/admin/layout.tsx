@@ -155,9 +155,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <AdminSidebar />
       <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
         {/* Top Header */}
-        <header className="h-[72px] shrink-0 border-b border-[#E5E2DC] bg-[#FDFBF7] px-8 flex items-center justify-between relative z-50">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
+        <header className="h-[72px] shrink-0 border-b border-[#E5E2DC] bg-[#FDFBF7] px-4 sm:px-8 flex items-center justify-between relative z-50">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <button 
+              className="sm:hidden w-8 h-8 rounded-full overflow-hidden shrink-0 border border-[#E5E2DC] active:scale-95 transition-transform"
+              onClick={() => window.dispatchEvent(new CustomEvent('toggle-admin-sidebar'))}
+            >
+              <img src="/grand-paradise-logo.png" alt="Logo" className="w-full h-full object-contain drop-shadow-sm bg-white" />
+            </button>
+            <div className="hidden sm:flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-[#B8860B] animate-pulse"></div>
               <span className="text-[13px] font-bold text-[#1A1D20]">Live Resort Operations</span>
             </div>

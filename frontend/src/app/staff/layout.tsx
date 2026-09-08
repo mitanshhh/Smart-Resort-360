@@ -11,6 +11,18 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [loading, setLoading] = React.useState(true);
   const [staffUser, setStaffUser] = React.useState<any>(null);
+  const [isProfileOpen, setIsProfileOpen] = React.useState(false);
+  const profileRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setIsProfileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   React.useEffect(() => {
     fetch('/api/auth/session?type=staff')
@@ -61,31 +73,47 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
               <p className="text-sm font-bold text-[#14213D] font-display tracking-tight">
                 Staff Operations Hub
               </p>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-[#C89B3C] font-semibold">{staffUser?.name}</span>
-                <span className="text-[10px] text-[#D4AF37] opacity-60">|</span>
-                <Badge variant="outline" className="text-[10px] text-[#C89B3C] border-[#C89B3C]/30 bg-[#C89B3C]/5 py-0 h-4.5 px-2 rounded-full uppercase tracking-wider">
-                  {staffUser?.department || 'Operations'}
-                </Badge>
-              </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             {(staffUser?.role === 'ADMIN' || staffUser?.role === 'SUPER_ADMIN') && (
               <Link href="/admin">
-                <Button variant="outline" size="sm" className="rounded-xl text-xs border-[#E5E1D8] text-[#14213D] hover:bg-[#F8F5EE]">
+                <Button variant="outline" size="sm" className="rounded-xl text-xs border-[#E5E1D8] text-[#14213D] hover:bg-[#F8F5EE] mr-2">
                   Admin Dashboard
                 </Button>
               </Link>
             )}
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-xl text-[#C89B3C] hover:text-[#B3872F] hover:bg-[#F8F5EE] transition-colors"
-              title="Sign out"
-            >
-              <LogOut className="h-5 w-5" strokeWidth={1.5} />
-            </button>
+            <div className="relative" ref={profileRef}>
+              <div 
+                onClick={() => setIsProfileOpen(!isProfileOpen)}
+                className="flex items-center gap-3 cursor-pointer p-1.5 rounded-2xl hover:bg-[#F2EFE9] transition-colors"
+              >
+                <div className="w-9 h-9 rounded-full bg-[#D4AF37] flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                  {staffUser?.name ? staffUser.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() : 'ST'}
+                </div>
+              </div>
+
+              {isProfileOpen && (
+                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-[#E5E1D8] shadow-2xl z-[100] p-2 text-xs space-y-1 animate-in slide-in-from-top-2 fade-in font-sans">
+                  <div className="p-2.5 border-b border-[#F2EFE9]">
+                    <p className="font-bold text-[#14213D] capitalize">{staffUser?.name || 'Staff User'}</p>
+                    <p className="text-[10px] text-gray-500 font-mono truncate">{staffUser?.email}</p>
+                    <Badge variant="outline" className="mt-1 text-[9px] font-bold text-[#C89B3C] border-[#C89B3C]/30 bg-[#C89B3C]/5">
+                      {staffUser?.department || 'Operations'}
+                    </Badge>
+                  </div>
+
+                  <button
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2 p-2 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold transition-colors text-left"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>

@@ -19,6 +19,7 @@ export function AdminSidebar() {
   const router = useRouter();
 
   const [isCollapsed, setIsCollapsed] = React.useState(false);
+  const [isMobileOpen, setIsMobileOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
@@ -27,6 +28,9 @@ export function AdminSidebar() {
     if (saved === 'true') {
       setIsCollapsed(true);
     }
+    const handleToggle = () => setIsMobileOpen(p => !p);
+    window.addEventListener('toggle-admin-sidebar', handleToggle);
+    return () => window.removeEventListener('toggle-admin-sidebar', handleToggle);
   }, []);
 
   const toggleCollapse = () => {
@@ -71,10 +75,22 @@ export function AdminSidebar() {
   }
 
   return (
-    <aside className={cn(
-      "shrink-0 bg-[#FDFBF7] text-[#1A1D20] flex flex-col border-r border-[#E5E2DC] min-h-screen font-sans transition-all duration-300 relative",
-      isCollapsed ? "w-20" : "w-64"
-    )}>
+    <>
+      {/* Mobile Backdrop */}
+      <div 
+        className={cn(
+          "fixed inset-0 bg-[#1A1D20]/40 backdrop-blur-sm z-[90] transition-opacity duration-300 sm:hidden", 
+          isMobileOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        )}
+        onClick={() => setIsMobileOpen(false)}
+      />
+      
+      <aside className={cn(
+        "shrink-0 bg-[#FDFBF7] text-[#1A1D20] flex flex-col border-r border-[#E5E2DC] h-[100dvh] font-sans transition-transform duration-300 z-[100]",
+        "fixed sm:relative top-0 left-0 bottom-0",
+        isMobileOpen ? "translate-x-0" : "-translate-x-full sm:translate-x-0",
+        isCollapsed ? "w-20" : "w-64"
+      )}>
       {/* Brand Header */}
       <div className={cn("p-6 flex items-center", isCollapsed ? "flex-col gap-4 px-4 py-6 justify-center" : "justify-between")}>
         <Link href="/admin" className={cn("flex items-center gap-3", isCollapsed && "justify-center")}>
@@ -166,5 +182,6 @@ export function AdminSidebar() {
         })}
       </nav>
     </aside>
+    </>
   );
 }

@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { 
   Building2, 
   Key, 
@@ -186,12 +187,18 @@ export default function RootHomePage() {
   return (
     <main 
       className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 text-[#1C1C1E] relative overflow-hidden font-sans"
-      style={{
-        backgroundImage: 'linear-gradient(rgba(250, 248, 245, 0.65), rgba(250, 248, 245, 0.85)), url("/landing_page.jpg")',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center'
-      }}
     >
+      <div className="absolute inset-0 z-0">
+        <Image
+          src="/landing_page.jpg"
+          alt="Resort Background"
+          fill
+          priority
+          quality={100}
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-[#FAF8F5]/75" style={{ background: 'linear-gradient(rgba(250, 248, 245, 0.65), rgba(250, 248, 245, 0.85))' }} />
+      </div>
       <div className="w-full max-w-lg relative z-10 space-y-8">
         
         {/* Brand Header */}
