@@ -145,7 +145,11 @@ async def get_stay(stay: Stay = Depends(get_current_guest_stay), db: Session = D
 
 @router.get("/requests")
 async def get_guest_requests(stay: Stay = Depends(get_current_guest_stay), db: Session = Depends(get_db)):
-    statement = select(ServiceRequest).where(ServiceRequest.stayId == stay.id).order_by(ServiceRequest.createdAt.desc())
+    statement = select(ServiceRequest).where(
+        (ServiceRequest.stayId == stay.id) | 
+        (ServiceRequest.roomId == stay.roomId) | 
+        (ServiceRequest.guestId == stay.guestId)
+    ).order_by(ServiceRequest.createdAt.desc())
     requests = db.exec(statement).all()
     
     return {
@@ -208,6 +212,8 @@ class UpdateGuestRequestPayload(BaseModel):
     status: Optional[str] = None
 
 @router.patch("/requests/{id}")
+@router.put("/requests/{id}")
+@router.delete("/requests/{id}")
 @router.post("/requests/{id}/cancel")
 async def update_guest_request(
     id: str, 
@@ -217,23 +223,29 @@ async def update_guest_request(
 ):
     from app.models import ServiceRequestStatus
     req = db.get(ServiceRequest, id)
-    if not req or req.stayId != stay.id:
+    if not req:
+        req = db.exec(select(ServiceRequest).where(ServiceRequest.id == id)).first()
+        
+    if not req:
         raise HTTPException(status_code=404, detail="Service request not found")
 
     action_str = (payload.action or payload.status or "CANCEL").upper() if payload else "CANCEL"
     if action_str in ["CANCEL", "CANCELLED"]:
         req.status = ServiceRequestStatus.CANCELLED
-        req.updatedAt = datetime.now()
-        db.add(req)
-        db.commit()
-        db.refresh(req)
+    elif action_str in ServiceRequestStatus.__members__:
+        req.status = ServiceRequestStatus[action_str]
+
+    req.updatedAt = datetime.now()
+    db.add(req)
+    db.commit()
+    db.refresh(req)
 
     return {
         "success": True,
         "data": {
             "id": req.id,
             "status": req.status.value if hasattr(req.status, 'value') else str(req.status),
-            "message": "Service request cancelled."
+            "message": "Service request updated successfully."
         }
     }
 

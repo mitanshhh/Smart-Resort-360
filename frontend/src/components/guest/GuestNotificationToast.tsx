@@ -166,20 +166,29 @@ export function GuestNotificationToast() {
     <>
       {/* Subtle Permission Prompt if not granted */}
       {permission === 'default' && (
-        <div className="fixed bottom-20 right-4 z-40 max-w-xs bg-[#1C1C1E]/95 border border-[#D4AF37]/40 backdrop-blur-md p-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs text-white animate-in fade-in slide-in-from-bottom duration-300">
+        <div className="fixed bottom-20 left-4 right-20 sm:right-auto sm:left-6 sm:max-w-xs z-40 bg-[#1C1C1E]/95 border border-[#D4AF37]/40 backdrop-blur-md p-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs text-white animate-in fade-in slide-in-from-bottom duration-300">
           <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/20 text-[#D4AF37] flex items-center justify-center shrink-0">
             <Bell className="h-4 w-4" />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <p className="font-semibold leading-tight text-white">Enable Live Alerts?</p>
-            <p className="text-[10px] text-gray-300">Get notified when staff updates your room orders.</p>
+            <p className="text-[10px] text-gray-300 truncate">Get notified on staff updates.</p>
           </div>
-          <button
-            onClick={requestBrowserPermission}
-            className="px-2.5 py-1 rounded-xl bg-[#D4AF37] hover:bg-[#B8860B] text-[#1C1C1E] font-bold text-[10px] shrink-0 transition-colors"
-          >
-            Allow
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={requestBrowserPermission}
+              className="px-2.5 py-1 rounded-xl bg-[#D4AF37] hover:bg-[#B8860B] text-[#1C1C1E] font-bold text-[10px] transition-colors"
+            >
+              Allow
+            </button>
+            <button
+              onClick={() => setPermission('denied')}
+              className="p-1 text-gray-400 hover:text-white rounded-lg transition-colors"
+              title="Dismiss"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 

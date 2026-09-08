@@ -4,10 +4,11 @@ import React from 'react';
 
 interface FormattedMessageProps {
   content: string;
+  isUser?: boolean;
 }
 
 // Helper to format inline markdown elements (bold, italic, code)
-function formatInlineText(text: string): React.ReactNode[] {
+function formatInlineText(text: string, isUser?: boolean): React.ReactNode[] {
   if (!text) return [];
 
   const parts: React.ReactNode[] = [];
@@ -19,7 +20,14 @@ function formatInlineText(text: string): React.ReactNode[] {
     const codeMatch = remaining.match(/^`([^`]+)`/);
     if (codeMatch) {
       parts.push(
-        <code key={`code-${keyIdx++}`} className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+        <code
+          key={`code-${keyIdx++}`}
+          className={
+            isUser
+              ? 'px-1.5 py-0.5 rounded bg-white/20 font-mono text-[11px] text-white font-semibold border border-white/30'
+              : 'px-1.5 py-0.5 rounded bg-[#F4F1EA] font-mono text-[11px] text-[#C89B3C] font-semibold border border-[#E5E1D8]'
+          }
+        >
           {codeMatch[1]}
         </code>
       );
@@ -31,7 +39,7 @@ function formatInlineText(text: string): React.ReactNode[] {
     const boldMatch = remaining.match(/^\*\*([^*]+)\*\*/);
     if (boldMatch) {
       parts.push(
-        <strong key={`bold-${keyIdx++}`} className="font-semibold text-slate-900 dark:text-slate-100">
+        <strong key={`bold-${keyIdx++}`} className={isUser ? 'font-bold text-white' : 'font-bold text-[#14213D]'}>
           {boldMatch[1]}
         </strong>
       );
@@ -43,7 +51,7 @@ function formatInlineText(text: string): React.ReactNode[] {
     const italicMatch = remaining.match(/^\*([^*]+)\*/);
     if (italicMatch) {
       parts.push(
-        <em key={`italic-${keyIdx++}`} className="italic">
+        <em key={`italic-${keyIdx++}`} className={isUser ? 'italic text-white/90' : 'italic text-[#2C3E50]'}>
           {italicMatch[1]}
         </em>
       );
@@ -70,7 +78,7 @@ function formatInlineText(text: string): React.ReactNode[] {
 }
 
 // Helper to render a Markdown table
-function renderTable(tableLines: string[], tableKey: number) {
+function renderTable(tableLines: string[], tableKey: number, isUser?: boolean) {
   if (tableLines.length < 2) return null;
 
   const parseRow = (line: string) => {
@@ -87,26 +95,26 @@ function renderTable(tableLines: string[], tableKey: number) {
   const dataRows = (isSeparator ? tableLines.slice(2) : tableLines.slice(1)).map(parseRow);
 
   return (
-    <div key={`table-${tableKey}`} className="my-3 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-sm">
+    <div key={`table-${tableKey}`} className="my-3 overflow-x-auto rounded-xl border border-[#E5E1D8] bg-white shadow-sm text-[#1C1C1E]">
       <table className="w-full text-xs text-left border-collapse min-w-[320px]">
-        <thead className="bg-slate-100/90 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-semibold">
+        <thead className="bg-[#FAF8F5] text-[#14213D] border-b border-[#E5E1D8] font-bold">
           <tr>
             {headerCells.map((cell, idx) => (
               <th key={idx} className="px-3.5 py-2.5 whitespace-nowrap">
-                {formatInlineText(cell)}
+                {formatInlineText(cell, false)}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+        <tbody className="divide-y divide-[#F0EDE6] text-[#1C1C1E]">
           {dataRows.map((row, rIdx) => (
             <tr
               key={rIdx}
-              className={rIdx % 2 === 0 ? 'bg-transparent' : 'bg-slate-50/50 dark:bg-slate-800/30'}
+              className={rIdx % 2 === 0 ? 'bg-transparent' : 'bg-[#FAF8F5]/60'}
             >
               {row.map((cell, cIdx) => (
                 <td key={cIdx} className="px-3.5 py-2 whitespace-normal leading-relaxed">
-                  {formatInlineText(cell)}
+                  {formatInlineText(cell, false)}
                 </td>
               ))}
             </tr>
@@ -117,7 +125,7 @@ function renderTable(tableLines: string[], tableKey: number) {
   );
 }
 
-export function FormattedMessage({ content }: FormattedMessageProps) {
+export function FormattedMessage({ content, isUser }: FormattedMessageProps) {
   if (!content) return null;
 
   const lines = content.split('\n');
@@ -127,7 +135,7 @@ export function FormattedMessage({ content }: FormattedMessageProps) {
 
   const flushTable = () => {
     if (currentTableLines.length > 0) {
-      blocks.push(renderTable(currentTableLines, blockKey++));
+      blocks.push(renderTable(currentTableLines, blockKey++, isUser));
       currentTableLines = [];
     }
   };
@@ -153,10 +161,10 @@ export function FormattedMessage({ content }: FormattedMessageProps) {
     if (trimmed.startsWith('#')) {
       const level = trimmed.match(/^#+/)?.[0].length || 1;
       const headerText = trimmed.replace(/^#+\s*/, '');
-      const sizeClass = level === 1 ? 'text-base font-bold' : level === 2 ? 'text-sm font-bold' : 'text-xs font-semibold';
+      const sizeClass = level === 1 ? 'text-base font-bold' : level === 2 ? 'text-sm font-bold' : 'text-xs font-bold';
       blocks.push(
-        <h4 key={`h-${blockKey++}`} className={`${sizeClass} mt-2 mb-1 text-slate-900 dark:text-white`}>
-          {formatInlineText(headerText)}
+        <h4 key={`h-${blockKey++}`} className={`${sizeClass} mt-2 mb-1 ${isUser ? 'text-white' : 'text-[#14213D]'}`}>
+          {formatInlineText(headerText, isUser)}
         </h4>
       );
       continue;
@@ -167,8 +175,8 @@ export function FormattedMessage({ content }: FormattedMessageProps) {
       const listText = trimmed.replace(/^[-*•]\s+/, '');
       blocks.push(
         <div key={`li-${blockKey++}`} className="flex items-start gap-2 my-1 pl-1">
-          <span className="text-emerald-500 font-bold text-xs mt-0.5">•</span>
-          <span className="flex-1">{formatInlineText(listText)}</span>
+          <span className={`${isUser ? 'text-white' : 'text-[#C89B3C]'} font-bold text-xs mt-0.5`}>•</span>
+          <span className={`flex-1 ${isUser ? 'text-white' : 'text-[#1C1C1E]'}`}>{formatInlineText(listText, isUser)}</span>
         </div>
       );
       continue;
@@ -179,8 +187,8 @@ export function FormattedMessage({ content }: FormattedMessageProps) {
     if (numMatch) {
       blocks.push(
         <div key={`nli-${blockKey++}`} className="flex items-start gap-2 my-1 pl-1">
-          <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs mt-0.5">{numMatch[1]}.</span>
-          <span className="flex-1">{formatInlineText(numMatch[2])}</span>
+          <span className={`${isUser ? 'text-white' : 'text-[#C89B3C]'} font-bold text-xs mt-0.5`}>{numMatch[1]}.</span>
+          <span className={`flex-1 ${isUser ? 'text-white' : 'text-[#1C1C1E]'}`}>{formatInlineText(numMatch[2], isUser)}</span>
         </div>
       );
       continue;
@@ -188,8 +196,8 @@ export function FormattedMessage({ content }: FormattedMessageProps) {
 
     // Regular paragraph line
     blocks.push(
-      <p key={`p-${blockKey++}`} className="my-1 leading-relaxed">
-        {formatInlineText(line)}
+      <p key={`p-${blockKey++}`} className={`my-1 leading-relaxed ${isUser ? 'text-white font-medium' : 'text-[#1C1C1E]'}`}>
+        {formatInlineText(line, isUser)}
       </p>
     );
   }

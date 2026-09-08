@@ -3,10 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { KanbanBoard } from '@/components/staff/KanbanBoard';
 import { ChefMenuManager } from '@/components/staff/ChefMenuManager';
-import { Utensils, LayoutDashboard, Sparkles } from 'lucide-react';
+import { AdminBookingsView } from '@/app/admin/bookings/AdminBookingsView';
+import { Utensils, LayoutDashboard, CalendarDays, Sparkles } from 'lucide-react';
 
 export default function StaffPage() {
-  const [activeTab, setActiveTab] = useState<'dispatch' | 'menu'>('dispatch');
+  const [activeTab, setActiveTab] = useState<'dispatch' | 'menu' | 'bookings'>('dispatch');
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   useEffect(() => {
@@ -16,17 +17,30 @@ export default function StaffPage() {
         if (data.success && data.data?.user) {
           const u = data.data.user;
           setCurrentUser(u);
-          // If staff is restaurant / chef, default tab can still be dispatch or easily toggled
+          const role = (u.role || '').toUpperCase();
+          const email = (u.email || '').toLowerCase();
+          if (role === 'FRONT_DESK' || role === 'RECEPTION' || email.includes('frontdesk')) {
+            setActiveTab('bookings');
+          }
         }
       })
       .catch(() => {});
   }, []);
 
-  const isChefOrRestaurant = currentUser?.role === 'RESTAURANT' || 
-    currentUser?.email?.includes('chef') || 
-    currentUser?.email?.includes('restaurant') ||
-    currentUser?.department?.toLowerCase().includes('culinary') ||
-    currentUser?.role === 'ADMIN';
+  const role = (currentUser?.role || '').toUpperCase();
+  const email = (currentUser?.email || '').toLowerCase();
+  const dept = (currentUser?.department || '').toLowerCase();
+
+  const isChefOrRestaurant = role === 'RESTAURANT' || 
+    email.includes('chef') || 
+    email.includes('restaurant') ||
+    dept.includes('culinary') ||
+    role === 'ADMIN' || role === 'SUPER_ADMIN';
+
+  const isFrontDeskOrAdmin = role === 'FRONT_DESK' ||
+    role === 'RECEPTION' ||
+    email.includes('frontdesk') ||
+    role === 'ADMIN' || role === 'SUPER_ADMIN';
 
   return (
     <div className="space-y-6 font-sans">
@@ -35,30 +49,51 @@ export default function StaffPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#14213D] font-display tracking-tight flex items-center gap-3">
             <span>
-              {activeTab === 'dispatch' ? 'Dispatch & Work Orders' : 'Chef Culinary Studio & Proposals'}
+              {activeTab === 'dispatch' 
+                ? 'Dispatch & Work Orders' 
+                : activeTab === 'menu' 
+                ? 'Chef Culinary Studio & Proposals' 
+                : 'Stay Bookings & Guest Check-Ins'}
             </span>
           </h1>
           <p className="text-xs sm:text-sm text-[#737E93] mt-1 font-medium">
             {activeTab === 'dispatch'
               ? 'Review, accept, and complete incoming guest service requests and in-room dining orders.'
-              : 'Add dishes, portion weights, allergens, and submit menu changes to the Resort Admin.'}
+              : activeTab === 'menu'
+              ? 'Add dishes, portion weights, allergens, and submit menu changes to the Resort Admin.'
+              : 'Manage guest check-ins, active stays, room assignments, and generate QR passes.'}
           </p>
         </div>
 
         {/* Tab Switcher */}
-        {isChefOrRestaurant && (
-          <div className="flex items-center gap-1.5 bg-white p-1 rounded-full border border-[#E5E1D8] shadow-sm self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-full border border-[#E5E1D8] shadow-sm self-start sm:self-auto">
+          <button
+            onClick={() => setActiveTab('dispatch')}
+            className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+              activeTab === 'dispatch'
+                ? 'bg-[#14213D] text-[#C89B3C] shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            Work Orders
+          </button>
+
+          {isFrontDeskOrAdmin && (
             <button
-              onClick={() => setActiveTab('dispatch')}
+              onClick={() => setActiveTab('bookings')}
               className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'dispatch'
+                activeTab === 'bookings'
                   ? 'bg-[#14213D] text-[#C89B3C] shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              <LayoutDashboard className="h-4 w-4" />
-              Kitchen &amp; Order Dispatch
+              <CalendarDays className="h-4 w-4" />
+              Check-Ins &amp; Bookings
             </button>
+          )}
+
+          {isChefOrRestaurant && (
             <button
               onClick={() => setActiveTab('menu')}
               className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
@@ -68,17 +103,15 @@ export default function StaffPage() {
               }`}
             >
               <Utensils className="h-4 w-4" />
-              Menu Editor &amp; Proposals
+              Menu Proposals
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {activeTab === 'dispatch' ? (
-        <KanbanBoard userDepartment="ROOM_SERVICE" />
-      ) : (
-        <ChefMenuManager />
-      )}
+      {activeTab === 'dispatch' && <KanbanBoard userDepartment="ROOM_SERVICE" />}
+      {activeTab === 'menu' && <ChefMenuManager />}
+      {activeTab === 'bookings' && <AdminBookingsView hideHeader={true} />}
     </div>
   );
 }

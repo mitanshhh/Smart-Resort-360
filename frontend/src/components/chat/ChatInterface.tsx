@@ -19,6 +19,7 @@ import {
   History,
   Trash2,
   ArrowDown,
+  ArrowLeft,
   Menu,
   MoreVertical
 } from 'lucide-react';
@@ -304,33 +305,33 @@ export function ChatInterface() {
   };
 
   return (
-    <div className="flex flex-col sm:flex-row w-full h-[100dvh] bg-[#0A0A0A] overflow-hidden font-sans border-none">
+    <div className="flex flex-col sm:flex-row w-full h-[100dvh] bg-[#FDFBF7] overflow-hidden font-sans border-none">
       
       {/* Universal Sidebar Overlay */}
       {mobileSidebarOpen && (
         <div className="fixed inset-0 z-[100] flex">
           {/* Backdrop */}
           <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileSidebarOpen(false)}
           />
           {/* Sidebar Content */}
-          <div className="relative w-[280px] h-full bg-[#111111] border-r border-[#222] shadow-2xl flex flex-col transform transition-transform duration-300 ease-out">
+          <div className="relative w-[280px] h-full bg-[#FDFBF7] border-r border-[#E5E1D8] shadow-2xl flex flex-col transform transition-transform duration-300 ease-out">
             <div className="p-6 pb-4">
-              <Link href={`/guest${roomParam ? `?room=${roomParam}` : ''}`} className="block mb-8 w-max">
-                <img src="/grand-paradise-logo.png" alt="Grand Paradise Resort Logo" className="w-14 h-14 object-contain drop-shadow-md" />
+              <Link href={`/guest${roomParam ? `?room=${roomParam}` : ''}`} className="block mb-6 w-max">
+                <img src="/grand-paradise-logo.png" alt="Grand Paradise Resort Logo" className="w-12 h-12 object-contain drop-shadow-sm" />
               </Link>
-              <Button onClick={() => { handleNewChat(); setMobileSidebarOpen(false); }} disabled={creatingChat} className="w-full bg-transparent border border-[#333] hover:bg-[#222] text-[#F2EFE9] rounded-xl h-12 font-medium flex items-center justify-start px-4 gap-3">
+              <Button onClick={() => { handleNewChat(); setMobileSidebarOpen(false); }} disabled={creatingChat} className="w-full bg-white border border-[#E5E1D8] hover:bg-[#F4F1EA] text-[#14213D] rounded-xl h-11 font-bold shadow-xs flex items-center justify-start px-4 gap-2.5">
                 {creatingChat ? <Loader2 className="h-4 w-4 animate-spin text-[#C89B3C]" /> : <Plus className="h-4 w-4 text-[#C89B3C]" />} 
                 New Chat
               </Button>
             </div>
-            <div className="px-6 py-2 text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+            <div className="px-6 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
               Chat History
             </div>
             <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-1">
               {conversations.length === 0 ? (
-                <div className="p-4 text-center text-xs text-gray-600">No saved chats yet</div>
+                <div className="p-4 text-center text-xs text-gray-500 font-medium">No saved chats yet</div>
               ) : (
                 conversations.map((c) => (
                   <button
@@ -339,11 +340,11 @@ export function ChatInterface() {
                     className={cn(
                       "w-full text-left p-3 rounded-xl transition-all text-xs flex items-start gap-2.5 group",
                       activeConvId === c.id
-                        ? "bg-[#222] text-[#F2EFE9] font-semibold"
-                        : "text-gray-400 hover:bg-[#1A1A1A] hover:text-gray-300 font-medium"
+                        ? "bg-[#C89B3C]/15 border border-[#C89B3C]/40 text-[#14213D] font-bold"
+                        : "text-gray-600 hover:bg-[#F4F1EA] hover:text-[#14213D] font-medium"
                     )}
                   >
-                    <MessageSquare className={cn("h-4 w-4 shrink-0 mt-0.5", activeConvId === c.id ? "text-[#C89B3C]" : "text-gray-500")} strokeWidth={2} />
+                    <MessageSquare className={cn("h-4 w-4 shrink-0 mt-0.5", activeConvId === c.id ? "text-[#C89B3C]" : "text-gray-400")} strokeWidth={2} />
                     <div className="flex-1 overflow-hidden">
                       <div className="truncate">{c.title}</div>
                     </div>
@@ -356,43 +357,61 @@ export function ChatInterface() {
       )}
 
       {/* Main Chat Window */}
-      <div className="flex-1 flex flex-col h-full bg-[#0A0A0A] min-w-0 mx-auto w-full">
+      <div className="flex-1 flex flex-col h-full bg-[#FDFBF7] min-w-0 mx-auto w-full">
         
-        {/* Universal Header */}
-        <div className="flex items-center justify-between px-4 py-3 bg-[#0A0A0A] border-b border-[#1A1A1A] z-20 shrink-0">
-          <button onClick={() => setMobileSidebarOpen(true)} className="p-2 -ml-2 text-gray-400 hover:text-white transition-colors">
-            <Menu className="w-6 h-6" strokeWidth={1.5} />
-          </button>
+        {/* Universal Header with Navigation */}
+        <div className="flex items-center justify-between px-3 sm:px-6 py-3 bg-white border-b border-[#E5E1D8] z-20 shrink-0 shadow-xs">
+          <div className="flex items-center gap-1">
+            <Link 
+              href={`/guest${roomParam ? `?room=${encodeURIComponent(roomParam)}` : ''}`}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-[#FAF8F5] text-[#14213D] transition-colors text-xs font-bold border border-transparent hover:border-[#E5E1D8]"
+              title="Return to Guest Portal"
+            >
+              <ArrowLeft className="w-4 h-4 text-[#C89B3C]" strokeWidth={2.5} />
+              <span className="hidden sm:inline">Back to Portal</span>
+            </Link>
+            
+            <button 
+              onClick={() => setMobileSidebarOpen(true)} 
+              className="p-1.5 text-gray-500 hover:text-[#14213D] hover:bg-[#FAF8F5] rounded-full transition-colors"
+              title="Chat History"
+            >
+              <Menu className="w-5 h-5" strokeWidth={2} />
+            </button>
+          </div>
           
           <div className="text-center flex flex-col items-center">
-            <h1 className="text-[17px] sm:text-xl font-serif text-[#F2EFE9] tracking-wide leading-none">AI Concierge</h1>
-            <div className="flex items-center gap-1.5 mt-1 sm:mt-1.5">
+            <h1 className="text-[16px] sm:text-lg font-serif font-bold text-[#14213D] tracking-wide leading-none">AI Concierge</h1>
+            <div className="flex items-center gap-1.5 mt-1">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-              <span className="text-[9px] uppercase tracking-[0.15em] text-gray-400 font-bold leading-none mt-[1px]">Online</span>
+              <span className="text-[9px] uppercase tracking-[0.15em] text-gray-400 font-bold leading-none">24/7 Resort Bot</span>
             </div>
           </div>
           
-          <div className="w-10"></div>
+          <div className="w-16 sm:w-24 flex justify-end">
+            <Link href={`/guest${roomParam ? `?room=${encodeURIComponent(roomParam)}` : ''}`}>
+              <img src="/grand-paradise-logo.png" alt="Resort Logo" className="w-7 h-7 object-contain opacity-80 hover:opacity-100 transition-opacity" />
+            </Link>
+          </div>
         </div>
 
         {/* Message Feed */}
         <div
           ref={chatContainerRef}
           onScroll={handleScroll}
-          className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 relative max-w-4xl w-full mx-auto dark-scrollbar"
+          className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 relative max-w-4xl w-full mx-auto"
         >
           {messages.map((msg) => {
             const isUser = String(msg.role || '').toUpperCase() === 'USER';
             return (
-
               <div
                 key={msg.id}
-                className={cn('flex gap-3 max-w-[85%] sm:max-w-[80%]', isUser ? 'ml-auto flex-row-reverse' : 'mr-auto')}
+                className={cn('flex gap-3 max-w-[88%] sm:max-w-[80%]', isUser ? 'ml-auto flex-row-reverse' : 'mr-auto')}
               >
                 <div
                   className={cn(
-                    'w-8 h-8 rounded-xl items-center justify-center shrink-0 shadow-sm border border-transparent',
-                    isUser ? 'hidden' : 'flex bg-[#181818] text-[#C89B3C] border-[#303030]'
+                    'w-8 h-8 rounded-xl items-center justify-center shrink-0 shadow-xs border',
+                    isUser ? 'hidden' : 'flex bg-white text-[#C89B3C] border-[#E5E1D8]'
                   )}
                 >
                   {isUser ? null : <Bot className="h-4 w-4" strokeWidth={1.5} />}
@@ -400,22 +419,25 @@ export function ChatInterface() {
 
                 <div
                   className={cn(
-                    'rounded-[20px] p-3.5 sm:p-4 text-[14.5px] sm:text-sm font-medium leading-[1.5] sm:leading-relaxed shadow-soft border',
+                    'rounded-[20px] p-3.5 sm:p-4 text-[14.5px] sm:text-sm font-medium leading-relaxed shadow-sm border',
                     isUser
-                      ? 'bg-[#302B35] text-[#FDFBF7] rounded-br-sm border-transparent'
-                      : 'bg-[#181818] text-[#F2EFE9] rounded-tl-sm border-[#303030]'
+                      ? 'bg-[#14213D] text-white rounded-br-xs border-transparent'
+                      : 'bg-white text-[#1C1C1E] rounded-tl-xs border-[#E5E1D8]'
                   )}
                 >
-                  <FormattedMessage content={msg.content} />
+                  <FormattedMessage content={msg.content} isUser={isUser} />
 
-                  {/* Tool calls display (Only for work order tools and status checks, not info lookups) */}
+                  {/* Tool calls display (Only for work order creation tools, not general info/query tools) */}
                   {(() => {
-                    const infoTools = new Set(['get_resort_info', 'get_resort_information', 'get_room_information', 'get_available_services', 'get_dining_menu']);
-                    const validWorkTools = (msg.toolCalls || []).filter((tc: any) => !infoTools.has(tc.name));
+                    const isActionWorkTool = (name: string) => {
+                      if (!name) return false;
+                      return name.startsWith('create_') || name === 'contact_reception' || name === 'submit_feedback';
+                    };
+                    const validWorkTools = (msg.toolCalls || []).filter((tc: any) => isActionWorkTool(tc.name));
                     if (validWorkTools.length === 0) return null;
 
                     return (
-                      <div className="mt-3 pt-3 border-t border-[#303030] space-y-2">
+                      <div className="mt-3 pt-3 border-t border-[#E5E1D8] space-y-2">
                         {validWorkTools.map((tc: any, idx: number) => {
                           const toolResult = msg.toolResults?.[idx]?.result || msg.toolResults?.find((tr: any) => tr.name === tc.name)?.result;
                           const targetReqId = toolResult?.requestId;
@@ -428,82 +450,82 @@ export function ChatInterface() {
 
                           const matchedReq = targetReqId
                             ? activeRequests.find(r => r.id === targetReqId)
-                            : (targetType ? activeRequests.find(r => r.type === targetType) : activeRequests[0]);
+                            : (targetType ? activeRequests.find(r => r.type === targetType) : null);
 
-                          const status = toolResult?.status || matchedReq?.status;
+                          const status = toolResult?.status || matchedReq?.status || 'ACCEPTED';
                           let badgeText = 'Dispatched';
-                          let badgeStyle = 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300';
+                          let badgeStyle = 'bg-emerald-100 text-emerald-800 border-emerald-200';
 
                           if (status === 'ACCEPTED' || status === 'IN_PROGRESS') {
                             badgeText = 'In Progress';
-                            badgeStyle = 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 font-semibold';
+                            badgeStyle = 'bg-sky-100 text-sky-800 border-sky-200';
                           } else if (status === 'COMPLETED') {
                             badgeText = 'Completed';
-                            badgeStyle = 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold';
+                            badgeStyle = 'bg-emerald-100 text-emerald-800 border-emerald-200';
                           } else if (status === 'PENDING') {
                             badgeText = 'Pending';
-                            badgeStyle = 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-semibold';
+                            badgeStyle = 'bg-amber-100 text-amber-800 border-amber-200';
                           }
 
                           return (
-                              <div
-                                key={idx}
-                                className="flex items-center gap-2 p-3 rounded-2xl bg-[#0A0A0A] border border-[#303030] text-xs text-[#E5E1D8] font-mono shadow-sm mt-2"
-                              >
-                                {getToolIcon(tc.name)}
-                                <span className="font-bold text-[#E5E1D8] font-sans text-[11px]">
-                                  {tc.name.replace(/_/g, ' ').toUpperCase()}
-                                </span>
-                                <span className={cn("text-[10px] ml-auto px-2.5 py-1 rounded-md font-sans font-bold uppercase tracking-wider", badgeStyle.replace('bg-emerald-50', 'bg-primary/20 text-primary').replace('bg-sky-100', 'bg-[#302B35] text-[#B594C6]').replace('bg-amber-100', 'bg-[#303030] text-[#E5E1D8]'))}>
-                                  {badgeText}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      );
-                    })()}
-                  </div>
-                </div>
-              );
-            })}
-            {loading && (
-              <div className="flex gap-3 mr-auto max-w-[80%] items-center text-xs text-gray-400 font-medium">
-                <div className="w-8 h-8 rounded-xl bg-[#181818] border border-[#303030] flex items-center justify-center text-[#C89B3C]">
-                  <Bot className="h-4 w-4" strokeWidth={1.5} />
-                </div>
-                <div className="flex items-center gap-2 px-4 py-3 rounded-3xl rounded-bl-sm bg-[#181818] border border-[#303030] shadow-soft">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#C89B3C]" strokeWidth={2} />
-                  <span className="text-[#F2EFE9]">Concierge is thinking...</span>
+                            <div
+                              key={idx}
+                              className="flex items-center gap-2 p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5E1D8] text-xs text-[#14213D] font-mono shadow-xs mt-2"
+                            >
+                              {getToolIcon(tc.name)}
+                              <span className="font-bold text-[#14213D] font-sans text-[11px]">
+                                {tc.name.replace(/_/g, ' ').toUpperCase()}
+                              </span>
+                              <span className={cn("text-[10px] ml-auto px-2.5 py-0.5 rounded-md font-sans font-bold uppercase tracking-wider border", badgeStyle)}>
+                                {badgeText}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
-            )}
+            );
+          })}
+          {loading && (
+            <div className="flex gap-3 mr-auto max-w-[80%] items-center text-xs text-gray-500 font-medium">
+              <div className="w-8 h-8 rounded-xl bg-white border border-[#E5E1D8] flex items-center justify-center text-[#C89B3C] shadow-xs">
+                <Bot className="h-4 w-4" strokeWidth={1.5} />
+              </div>
+              <div className="flex items-center gap-2 px-4 py-3 rounded-2xl rounded-bl-xs bg-white border border-[#E5E1D8] shadow-xs text-[#14213D]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#C89B3C]" strokeWidth={2} />
+                <span>Concierge is thinking...</span>
+              </div>
+            </div>
+          )}
           <div ref={messagesEndRef} />
 
           {/* Floating Jump to Latest Button */}
           {isUserScrolledUp && (
             <button
               onClick={() => scrollToBottom(true)}
-              className="sticky bottom-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium shadow-lg flex items-center gap-1.5 transition-all animate-bounce"
+              className="sticky bottom-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-[#14213D] hover:bg-[#1E2E52] text-white text-xs font-bold shadow-lg flex items-center gap-1.5 transition-all animate-bounce border border-[#C89B3C]/30"
             >
-              <ArrowDown className="h-3.5 w-3.5" />
+              <ArrowDown className="h-3.5 w-3.5 text-[#C89B3C]" />
               <span>Jump to latest</span>
             </button>
           )}
         </div>
 
         {/* Quick Prompts Bar & Interactive Modals Buttons */}
-        <div className="px-4 py-3 overflow-x-auto flex flex-nowrap items-center justify-start gap-2 border-t border-[#1A1A1A] bg-[#0A0A0A] shrink-0 max-w-4xl mx-auto w-full dark-scrollbar">
+        <div className="px-4 py-2.5 overflow-x-auto flex flex-nowrap items-center justify-start gap-2 border-t border-[#E5E1D8] bg-white shrink-0 max-w-4xl mx-auto w-full scrollbar-none">
           <button
             onClick={() => setIsDiningModalOpen(true)}
-            className="px-4 py-2 rounded-full text-[13px] sm:text-sm font-bold bg-[#1A1A1A] text-[#C89B3C] border border-[#333] shadow-sm flex items-center gap-1.5 shrink-0 transition-transform active:scale-95"
+            className="px-3.5 py-1.5 rounded-full text-[12.5px] font-bold bg-[#FAF8F5] text-[#C89B3C] border border-[#C89B3C]/40 hover:bg-[#C89B3C]/10 shadow-xs flex items-center gap-1.5 shrink-0 transition-transform active:scale-95"
           >
             <UtensilsCrossed className="h-3.5 w-3.5" strokeWidth={2} />
             🍽️ Browse Menu
           </button>
           <button
             onClick={() => setIsTransportModalOpen(true)}
-            className="px-4 py-2 rounded-full text-[13px] sm:text-sm font-bold bg-[#1A1A1A] text-[#C89B3C] border border-[#333] shadow-sm flex items-center gap-1.5 shrink-0 transition-transform active:scale-95"
+            className="px-3.5 py-1.5 rounded-full text-[12.5px] font-bold bg-[#FAF8F5] text-[#C89B3C] border border-[#C89B3C]/40 hover:bg-[#C89B3C]/10 shadow-xs flex items-center gap-1.5 shrink-0 transition-transform active:scale-95"
           >
             🚗 Travel Desk
           </button>
@@ -512,7 +534,7 @@ export function ChatInterface() {
               key={idx}
               onClick={() => handleSend(prompt)}
               disabled={loading}
-              className="px-4 py-2 rounded-full text-[13px] sm:text-sm font-medium bg-[#181818] text-[#F2EFE9] border border-[#303030] hover:bg-[#2A2A2A] whitespace-nowrap transition-colors shrink-0"
+              className="px-3.5 py-1.5 rounded-full text-[12.5px] font-medium bg-[#FAF8F5] text-[#14213D] border border-[#E5E1D8] hover:bg-[#F4F1EA] whitespace-nowrap transition-colors shrink-0 shadow-xs"
             >
               {prompt}
             </button>
@@ -520,7 +542,7 @@ export function ChatInterface() {
         </div>
 
         {/* Input Form */}
-        <div className="p-3 sm:p-4 pb-6 sm:pb-6 border-t border-[#1A1A1A] bg-[#0A0A0A] shrink-0 w-full">
+        <div className="p-3 sm:p-4 pb-4 sm:pb-5 border-t border-[#E5E1D8] bg-white shrink-0 w-full shadow-xs">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -531,16 +553,16 @@ export function ChatInterface() {
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type your message..."
+              placeholder="Ask anything or request resort services..."
               disabled={loading}
-              className="flex-1 rounded-[24px] h-14 border border-[#222] bg-[#141414] text-[15px] px-5 focus-visible:ring-1 focus-visible:ring-[#C89B3C]/50 text-[#F2EFE9] placeholder:text-gray-500 font-medium pr-14"
+              className="flex-1 rounded-[24px] h-13 border border-[#E5E1D8] bg-[#FAF8F5] text-[14.5px] px-5 focus-visible:ring-1 focus-visible:ring-[#C89B3C] text-[#14213D] placeholder:text-gray-400 font-medium pr-14 shadow-xs"
             />
             <Button
               type="submit"
               disabled={loading || !input.trim()}
-              className="absolute right-1.5 rounded-full h-11 w-11 p-0 bg-[#C89B3C] hover:bg-[#B8860B] text-white shrink-0 transition-transform active:scale-95"
+              className="absolute right-1.5 rounded-full h-10 w-10 p-0 bg-[#C89B3C] hover:bg-[#B8860B] text-white shrink-0 transition-transform active:scale-95 shadow-sm"
             >
-              <Send className="h-5 w-5 ml-0.5" strokeWidth={2.5} />
+              <Send className="h-4.5 w-4.5 ml-0.5" strokeWidth={2.5} />
             </Button>
           </form>
         </div>

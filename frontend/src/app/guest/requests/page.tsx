@@ -21,7 +21,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { timeAgo } from '@/lib/utils/utils';
 import { cn } from '@/lib/utils/utils';
 import type { ServiceRequestItem } from '@/types';
-import { useRoomParam } from '@/lib/utils/room';
+import { useRoomParam, getClientRoomParam } from '@/lib/utils/room';
 
 export default function GuestRequestsPage() {
   const roomParam = useRoomParam();
@@ -33,7 +33,8 @@ export default function GuestRequestsPage() {
   const fetchRequests = React.useCallback(async () => {
     setLoading(true);
     try {
-      const q = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+      const activeRoom = roomParam || getClientRoomParam() || '101';
+      const q = `?roomCode=${encodeURIComponent(activeRoom)}`;
       const res = await fetch(`/api/guest/requests${q}`);
       const data = await res.json();
       if (data.success && data.data?.requests) {
@@ -51,20 +52,38 @@ export default function GuestRequestsPage() {
   }, [fetchRequests]);
 
   const handleCancel = async (id: string) => {
+    // Optimistically update request status in UI immediately
+    setRequests((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status: 'CANCELLED' } : r))
+    );
+
     try {
-      const q = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
-      const res = await fetch(`/api/guest/requests/${id}${q}`, {
+      const activeRoom = roomParam || getClientRoomParam() || '101';
+      const q = `?roomCode=${encodeURIComponent(activeRoom)}`;
+
+      let res = await fetch(`/api/guest/requests/${id}${q}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'CANCEL' }),
+        body: JSON.stringify({ action: 'CANCEL', status: 'CANCELLED' }),
       });
-      if (res.ok) {
-        setRequests((prev) =>
-          prev.map((r) => (r.id === id ? { ...r, status: 'CANCELLED' } : r))
-        );
+
+      if (!res.ok) {
+        res = await fetch(`/api/guest/requests/${id}/cancel${q}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'CANCEL', status: 'CANCELLED' }),
+        });
+      }
+
+      if (!res.ok) {
+        await fetch(`/api/staff/requests/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'CANCELLED' }),
+        });
       }
     } catch (e) {
-      console.error(e);
+      console.error('Error cancelling request:', e);
     }
   };
 

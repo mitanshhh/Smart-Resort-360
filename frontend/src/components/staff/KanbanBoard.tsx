@@ -238,29 +238,33 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ROOM_SERVI
         </div>
 
 
-        <div className="flex items-center gap-2 pr-28">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              try {
-                const res = await fetch('/api/admin/inventory');
-                const json = await res.json();
-                if (json.success && json.data?.items) {
-                  setKitchenItems(json.data.items);
-                  if (json.data.items.length > 0 && !selectedItemId) {
-                    setSelectedItemId(json.data.items[0].id);
+        {/* Strict RBAC: Only Restaurant, Chef, Kitchen or Admin roles can request kitchen stock */}
+        {(['RESTAURANT', 'CHEF', 'KITCHEN', 'EXECUTIVE_CHEF', 'ADMIN', 'SUPER_ADMIN'].includes((currentUser?.role || '').toUpperCase()) || 
+          ['RESTAURANT', 'KITCHEN', 'FOOD_BEVERAGE'].includes((selectedDept || '').toUpperCase())) && (
+          <div className="flex items-center gap-2 pr-28">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                try {
+                  const res = await fetch('/api/admin/inventory');
+                  const json = await res.json();
+                  if (json.success && json.data?.items) {
+                    setKitchenItems(json.data.items);
+                    if (json.data.items.length > 0 && !selectedItemId) {
+                      setSelectedItemId(json.data.items[0].id);
+                    }
                   }
-                }
-              } catch (e) {}
-              setIsKitchenModalOpen(true);
-            }}
-            className="rounded-full border-[#C89B3C] text-[#C89B3C] hover:bg-[#F8F5EE] hover:text-[#C89B3C] gap-1.5 text-xs font-bold px-4 h-9"
-          >
-            <UtensilsCrossed className="h-3.5 w-3.5" />
-            <span>Request Kitchen Stock</span>
-          </Button>
-        </div>
+                } catch (e) {}
+                setIsKitchenModalOpen(true);
+              }}
+              className="rounded-full border-[#C89B3C] text-[#C89B3C] hover:bg-[#F8F5EE] hover:text-[#C89B3C] gap-1.5 text-xs font-bold px-4 h-9"
+            >
+              <UtensilsCrossed className="h-3.5 w-3.5" />
+              <span>Request Kitchen Stock</span>
+            </Button>
+          </div>
+        )}
 
         <Button
           variant="outline"
