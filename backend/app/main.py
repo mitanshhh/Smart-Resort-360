@@ -64,7 +64,8 @@ app.include_router(feedback_router, prefix="/api/feedback", tags=["feedback"])
 @app.on_event("startup")
 def on_startup():
     """
-    Production-safe startup: only ensures all database tables exist.
+    Production-safe startup: only ensures all database tables exist
+
     Does NOT wipe or re-seed data on every restart.
 
     To seed the database for the first time, run:
