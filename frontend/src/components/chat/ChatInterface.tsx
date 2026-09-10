@@ -256,19 +256,30 @@ export function ChatInterface() {
 
       const data = await res.json();
       if (data.success && data.data?.message) {
-        const rawContent = (data.data.message.content || '').trim();
-        const fallbackContent = data.data.message.toolCalls && data.data.message.toolCalls.length > 0
-          ? 'I have processed your request and dispatched a work order to our resort staff right away!'
-          : 'I am happy to assist you. Please let me know how I can help!';
+        let aiContent = (data.data.message.content || '').trim();
+        const toolCalls: any[] = data.data.message.toolCalls || [];
+
+        // If Groq returned no text but executed tools, build content from tool results
+        if (!aiContent && toolCalls.length > 0) {
+          const resultTexts = toolCalls
+            .filter((tc: any) => tc.result)
+            .map((tc: any) => tc.result as string);
+          aiContent = resultTexts.join('\n\n');
+        }
+
+        // Final fallback only when truly nothing came back
+        if (!aiContent) {
+          aiContent = 'I am happy to assist you. Please let me know how I can help!';
+        }
 
         setMessages((prev) => [
           ...prev,
           {
             id: data.data.message.id || `asst_${Date.now()}`,
             role: 'ASSISTANT',
-            content: rawContent || fallbackContent,
-            toolCalls: data.data.message.toolCalls,
-            toolResults: data.data.message.toolResults,
+            content: aiContent,
+            toolCalls: toolCalls,
+            toolResults: toolCalls,
           },
         ]);
         fetchConversations();
@@ -300,8 +311,47 @@ export function ChatInterface() {
     if (toolName.includes('housekeeping')) return <Sparkles className="h-4 w-4 text-emerald-500" />;
     if (toolName.includes('maintenance')) return <Wrench className="h-4 w-4 text-amber-500" />;
     if (toolName.includes('room_service')) return <UtensilsCrossed className="h-4 w-4 text-teal-500" />;
-    if (toolName.includes('reception') || toolName.includes('transport') || toolName.includes('spa')) return <PhoneCall className="h-4 w-4 text-cyan-500" />;
+    if (toolName.includes('transport')) return <span className="text-base leading-none">🚗</span>;
+    if (toolName.includes('spa')) return <span className="text-base leading-none">💆</span>;
+    if (toolName.includes('reception')) return <PhoneCall className="h-4 w-4 text-cyan-500" />;
+    if (toolName.includes('book_resort')) return <span className="text-base leading-none">🎉</span>;
     return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
+  };
+
+  const getToolLabel = (toolName: string) => {
+    if (toolName === 'create_housekeeping_request') return '🛎️ Housekeeping Request';
+    if (toolName === 'create_maintenance_request') return '🔧 Maintenance Request';
+    if (toolName === 'create_room_service_request') return '🍽️ Room Service / Dining';
+    if (toolName === 'create_transport_request') return '🚗 Transport Request';
+    if (toolName === 'create_spa_booking') return '💆 Spa Booking';
+    if (toolName === 'contact_reception') return '📞 Front Desk Alert';
+    if (toolName === 'book_resort_feature') return '🎉 Activity Booking';
+    return toolName.replace(/_/g, ' ');
+  };
+
+  const getStatusStyle = (status: string) => {
+    if (status === 'IN_PROGRESS' || status === 'ACCEPTED') return 'bg-sky-100 text-sky-800 border-sky-200';
+    if (status === 'COMPLETED') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+    if (status === 'CANCELLED') return 'bg-red-100 text-red-700 border-red-200';
+    return 'bg-amber-100 text-amber-800 border-amber-200'; // PENDING
+  };
+
+  const getStatusLabel = (status: string) => {
+    if (status === 'ACCEPTED') return 'Accepted ✓';
+    if (status === 'IN_PROGRESS') return 'In Progress...';
+    if (status === 'COMPLETED') return 'Completed ✅';
+    if (status === 'CANCELLED') return 'Cancelled';
+    return 'Pending...';
+  };
+
+  const getTargetType = (toolName: string) => {
+    if (toolName === 'create_housekeeping_request') return 'HOUSEKEEPING';
+    if (toolName === 'create_maintenance_request') return 'MAINTENANCE';
+    if (toolName === 'create_room_service_request') return 'ROOM_SERVICE';
+    if (toolName === 'create_transport_request') return 'TRANSPORTATION';
+    if (toolName === 'create_spa_booking') return 'SPA_WELLNESS';
+    if (toolName === 'contact_reception') return 'RECEPTION';
+    return null;
   };
 
   return (
@@ -427,57 +477,57 @@ export function ChatInterface() {
                 >
                   <FormattedMessage content={msg.content} isUser={isUser} />
 
-                  {/* Tool calls display (Only for work order creation tools, not general info/query tools) */}
+                  {/* Tool calls display — one card per service action */}
                   {(() => {
                     const isActionWorkTool = (name: string) => {
                       if (!name) return false;
-                      return name.startsWith('create_') || name === 'contact_reception' || name === 'submit_feedback';
+                      return name.startsWith('create_') || name === 'contact_reception' || name === 'book_resort_feature';
                     };
                     const validWorkTools = (msg.toolCalls || []).filter((tc: any) => isActionWorkTool(tc.name));
                     if (validWorkTools.length === 0) return null;
 
                     return (
                       <div className="mt-3 pt-3 border-t border-[#E5E1D8] space-y-2">
+                        {validWorkTools.length > 1 && (
+                          <div className="text-[10px] uppercase tracking-widest font-bold text-[#C89B3C] mb-1">
+                            {validWorkTools.length} Service Requests Dispatched
+                          </div>
+                        )}
                         {validWorkTools.map((tc: any, idx: number) => {
-                          const toolResult = msg.toolResults?.[idx]?.result || msg.toolResults?.find((tr: any) => tr.name === tc.name)?.result;
-                          const targetReqId = toolResult?.requestId;
+                          const targetType = getTargetType(tc.name);
+                          const toolResult = (msg.toolResults || []).find((tr: any) => tr.name === tc.name);
+                          const requestId = toolResult?.requestId;
 
-                          const targetType = tc.name === 'create_housekeeping_request' ? 'HOUSEKEEPING'
-                            : tc.name === 'create_maintenance_request' ? 'MAINTENANCE'
-                            : tc.name === 'create_room_service_request' ? 'ROOM_SERVICE'
-                            : tc.name === 'contact_reception' ? 'RECEPTION'
-                            : null;
+                          const matchedReq = requestId
+                            ? activeRequests.find(r => r.id === requestId)
+                            : (targetType
+                              ? activeRequests
+                                  .filter(r => r.type === targetType)
+                                  .sort((a: any, b: any) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())[0]
+                              : null);
 
-                          const matchedReq = targetReqId
-                            ? activeRequests.find(r => r.id === targetReqId)
-                            : (targetType ? activeRequests.find(r => r.type === targetType) : null);
-
-                          const status = toolResult?.status || matchedReq?.status || 'ACCEPTED';
-                          let badgeText = 'Dispatched';
-                          let badgeStyle = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-
-                          if (status === 'ACCEPTED' || status === 'IN_PROGRESS') {
-                            badgeText = 'In Progress';
-                            badgeStyle = 'bg-sky-100 text-sky-800 border-sky-200';
-                          } else if (status === 'COMPLETED') {
-                            badgeText = 'Completed';
-                            badgeStyle = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                          } else if (status === 'PENDING') {
-                            badgeText = 'Pending';
-                            badgeStyle = 'bg-amber-100 text-amber-800 border-amber-200';
-                          }
+                          const status: string = matchedReq?.status || 'PENDING';
 
                           return (
                             <div
-                              key={idx}
-                              className="flex items-center gap-2 p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5E1D8] text-xs text-[#14213D] font-mono shadow-xs mt-2"
+                              key={`${tc.name}-${idx}`}
+                              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5E1D8] shadow-xs"
                             >
-                              {getToolIcon(tc.name)}
-                              <span className="font-bold text-[#14213D] font-sans text-[11px]">
-                                {tc.name.replace(/_/g, ' ').toUpperCase()}
-                              </span>
-                              <span className={cn("text-[10px] ml-auto px-2.5 py-0.5 rounded-md font-sans font-bold uppercase tracking-wider border", badgeStyle)}>
-                                {badgeText}
+                              <div className="shrink-0">{getToolIcon(tc.name)}</div>
+                              <div className="flex-1 min-w-0">
+                                <div className="text-[11px] font-bold text-[#14213D] leading-tight">
+                                  {getToolLabel(tc.name)}
+                                </div>
+                                {matchedReq?.description && (
+                                  <div className="text-[10px] text-gray-500 truncate mt-0.5">
+                                    {matchedReq.description}
+                                  </div>
+                                )}
+                              </div>
+                              <span
+                                className={`shrink-0 text-[10px] px-2.5 py-0.5 rounded-md font-bold uppercase tracking-wider border transition-colors ${getStatusStyle(status)}`}
+                              >
+                                {getStatusLabel(status)}
                               </span>
                             </div>
                           );

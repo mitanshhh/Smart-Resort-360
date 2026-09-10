@@ -567,6 +567,96 @@ def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], st
         print(f"Error executing tool {tool_name}: {e}")
         return f"Could not process tool {tool_name}."
 
+def _run_keyword_fallback(db: Session, stay, room, lower_msg: str, user_message: str,
+                          all_features, hk_keywords, maint_keywords, dining_keywords,
+                          transport_keywords, feature_keywords, booking_verbs) -> Dict[str, Any]:
+    """Keyword-based fallback used when Groq API is unavailable or all models fail."""
+    fallback_tool_results = []
+    fallback_parts = []
+    fallback_content = ""
+
+    import re
+    matched_feat_for_booking = None
+    is_booking_verb_present = any(b in lower_msg for b in booking_verbs)
+    if is_booking_verb_present and all_features:
+        for f in all_features:
+            if f.name.lower() in lower_msg:
+                matched_feat_for_booking = f
+                break
+        if not matched_feat_for_booking:
+            for f in all_features:
+                words = [w.lower() for w in f.name.split() if len(w) > 3]
+                if any(w in lower_msg for w in words):
+                    matched_feat_for_booking = f
+                    break
+
+    off_topic_triggers = ["who is", "who was", "president", "prime minister", "capital of", "weather in", "who won", "population of", "tell me a joke", "what is 2+", "how many states"]
+    is_off_topic = any(ot in lower_msg for ot in off_topic_triggers)
+    resort_keywords = ["ac", "shower", "towel", "food", "clean", "room", "attraction", "activity", "feature", "cruise", "dinner"]
+
+    if is_off_topic and not any(k in lower_msg for k in resort_keywords):
+        fallback_content = f"I am your 5-Star AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, activities & attractions, housekeeping, transport, and maintenance services. How may I assist with your stay today?"
+    elif matched_feat_for_booking:
+        guest_count = 2
+        count_match = re.search(r'(\d+)\s*(?:guests?|people|persons?|pax)?', lower_msg)
+        if count_match:
+            try:
+                parsed_c = int(count_match.group(1))
+                if 1 <= parsed_c <= 10:
+                    guest_count = parsed_c
+            except:
+                pass
+        time_slot = "04:30 PM" if "sunset" in matched_feat_for_booking.name.lower() else "10:00 AM"
+        if "evening" in lower_msg or "sunset" in lower_msg:
+            time_slot = "04:30 PM"
+        elif "morning" in lower_msg:
+            time_slot = "10:00 AM"
+        elif "afternoon" in lower_msg:
+            time_slot = "02:00 PM"
+        elif "night" in lower_msg or "dinner" in lower_msg:
+            time_slot = "07:30 PM"
+        book_res = execute_tool_call(db, "book_resort_feature", {
+            "featureName": matched_feat_for_booking.name,
+            "guestCount": guest_count,
+            "timeSlot": time_slot
+        }, stay)
+        fallback_tool_results.append({"name": "book_resort_feature", "result": book_res})
+        fallback_content = book_res
+    elif any(k in lower_msg for k in feature_keywords):
+        feats_res = execute_tool_call(db, "get_resort_features_and_activities", {"category": "ALL"}, stay)
+        fallback_tool_results.append({"name": "get_resort_features_and_activities", "result": feats_res})
+        fallback_content = feats_res
+    else:
+        if any(k in lower_msg for k in hk_keywords):
+            res_text = execute_tool_call(db, "create_housekeeping_request", {"description": user_message, "items": [user_message]}, stay)
+            fallback_tool_results.append({"name": "create_housekeeping_request", "result": res_text})
+            fallback_parts.append("submitted a housekeeping request")
+        if any(k in lower_msg for k in maint_keywords):
+            res_text = execute_tool_call(db, "create_maintenance_request", {"description": user_message}, stay)
+            fallback_tool_results.append({"name": "create_maintenance_request", "result": res_text})
+            fallback_parts.append("logged an urgent maintenance ticket")
+        if any(k in lower_msg for k in dining_keywords):
+            res_text = execute_tool_call(db, "create_room_service_request", {"description": user_message}, stay)
+            fallback_tool_results.append({"name": "create_room_service_request", "result": res_text})
+            fallback_parts.append("placed your in-room dining order")
+        if any(k in lower_msg for k in transport_keywords):
+            res_text = execute_tool_call(db, "create_transport_request", {"type": "Buggy / Shuttle", "destination": user_message}, stay)
+            fallback_tool_results.append({"name": "create_transport_request", "result": res_text})
+            fallback_parts.append("booked your transport request")
+        if any(k in lower_msg for k in ["checkout", "check-out", "check out", "leaving", "departure", "timing", "timings"]):
+            check_out_str = stay.checkOutAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkOutAt) else "11:00 AM"
+            check_in_str = stay.checkInAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkInAt) else "3:00 PM"
+            fallback_content = f"Your scheduled check-out time for Room {room.number if room else '101'} is **{check_out_str}**. (Check-in was on {check_in_str}). If you need a late check-out extension or assistance with luggage transfer, please let me know!"
+        elif fallback_parts:
+            summary_str = " and ".join(fallback_parts)
+            fallback_content = f"Certainly! For Room {room.number if room else '101'}, I have {summary_str} for your request. Our resort staff will fulfill these promptly!"
+        else:
+            check_out_str = stay.checkOutAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkOutAt) else "11:00 AM"
+            fallback_content = f"Hello! I am your AI Resort Concierge for Room {room.number if room else '101'}. Your scheduled check-out is **{check_out_str}**. How can I assist you with your stay today?"
+
+    return {"content": fallback_content, "tool_calls": fallback_tool_results}
+
+
 async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str, history: List[ChatMessage]) -> Dict[str, Any]:
     room = db.get(Room, stay.roomId) if (stay and stay.roomId) else None
     guest = db.get(Guest, stay.guestId) if (stay and stay.guestId) else None
@@ -587,7 +677,7 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
         api_messages.append({"role": role_str, "content": msg.content})
     api_messages.append({"role": "user", "content": user_message})
 
-    api_key = settings.GROQ_API_KEY or os.getenv("GROQ_API_KEY")
+    api_key = (settings.GROQ_API_KEY or os.getenv("GROQ_API_KEY") or "").strip()
 
     # CRISIS INTERVENTION: Self-harm keyword check
     lower_msg = user_message.lower()
@@ -645,108 +735,24 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
     booking_verbs = ["book", "reserve", "reservation", "sign up", "schedule", "take me to", "i want to book"]
 
     if not api_key:
-        fallback_tool_results = []
-        fallback_parts = []
-        fallback_content = ""
+        return _run_keyword_fallback(
+            db, stay, room, lower_msg, user_message, all_features,
+            hk_keywords, maint_keywords, dining_keywords, transport_keywords,
+            feature_keywords, booking_verbs
+        )
 
-        # Check for feature booking intent in fallback
-        matched_feat_for_booking = None
-        is_booking_verb_present = any(b in lower_msg for b in booking_verbs)
-        if is_booking_verb_present and all_features:
-            for f in all_features:
-                if f.name.lower() in lower_msg:
-                    matched_feat_for_booking = f
-                    break
-            if not matched_feat_for_booking:
-                for f in all_features:
-                    words = [w.lower() for w in f.name.split() if len(w) > 3]
-                    if any(w in lower_msg for w in words):
-                        matched_feat_for_booking = f
-                        break
-
-        if is_off_topic and not any(k in lower_msg for k in ["ac", "shower", "towel", "food", "clean", "room", "attraction", "activity", "feature", "cruise", "dinner"]):
-            fallback_content = f"I am your 5-Star AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, activities & attractions, housekeeping, transport, and maintenance services. How may I assist with your stay today?"
-        elif matched_feat_for_booking:
-            # Extract party size if mentioned
-            import re
-            guest_count = 2
-            count_match = re.search(r'(\d+)\s*(?:guests?|people|persons?|pax)?', lower_msg)
-            if count_match:
-                try:
-                    parsed_c = int(count_match.group(1))
-                    if 1 <= parsed_c <= 10:
-                        guest_count = parsed_c
-                except:
-                    pass
-            
-            time_slot = "04:30 PM" if "sunset" in matched_feat_for_booking.name.lower() else "10:00 AM"
-            if "evening" in lower_msg or "sunset" in lower_msg:
-                time_slot = "04:30 PM"
-            elif "morning" in lower_msg:
-                time_slot = "10:00 AM"
-            elif "afternoon" in lower_msg:
-                time_slot = "02:00 PM"
-            elif "night" in lower_msg or "dinner" in lower_msg:
-                time_slot = "07:30 PM"
-
-            book_res = execute_tool_call(db, "book_resort_feature", {
-                "featureName": matched_feat_for_booking.name,
-                "guestCount": guest_count,
-                "timeSlot": time_slot
-            }, stay)
-            fallback_tool_results.append({"name": "book_resort_feature", "result": book_res})
-            fallback_content = book_res
-
-        elif any(k in lower_msg for k in feature_keywords):
-            feats_res = execute_tool_call(db, "get_resort_features_and_activities", {"category": "ALL"}, stay)
-            fallback_tool_results.append({"name": "get_resort_features_and_activities", "result": feats_res})
-            fallback_content = feats_res
-
-        else:
-            if any(k in lower_msg for k in hk_keywords):
-                res_text = execute_tool_call(db, "create_housekeeping_request", {"description": user_message, "items": [user_message]}, stay)
-                fallback_tool_results.append({"name": "create_housekeeping_request", "result": res_text})
-                fallback_parts.append("submitted a housekeeping request")
-
-            if any(k in lower_msg for k in maint_keywords):
-                res_text = execute_tool_call(db, "create_maintenance_request", {"description": user_message}, stay)
-                fallback_tool_results.append({"name": "create_maintenance_request", "result": res_text})
-                fallback_parts.append("logged an urgent maintenance ticket")
-
-            if any(k in lower_msg for k in dining_keywords):
-                res_text = execute_tool_call(db, "create_room_service_request", {"description": user_message}, stay)
-                fallback_tool_results.append({"name": "create_room_service_request", "result": res_text})
-                fallback_parts.append("placed your in-room dining order")
-
-            if any(k in lower_msg for k in transport_keywords):
-                res_text = execute_tool_call(db, "create_transport_request", {"type": "Buggy / Shuttle", "destination": user_message}, stay)
-                fallback_tool_results.append({"name": "create_transport_request", "result": res_text})
-                fallback_parts.append("booked your transport request")
-
-            if any(k in lower_msg for k in ["checkout", "check-out", "check out", "leaving", "departure", "timing", "timings"]):
-                check_out_str = stay.checkOutAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkOutAt) else "11:00 AM"
-                check_in_str = stay.checkInAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkInAt) else "3:00 PM"
-                fallback_content = f"Your scheduled check-out time for Room {room.number if room else '101'} is **{check_out_str}**. (Check-in was on {check_in_str}). If you need a late check-out extension or assistance with luggage transfer, please let me know!"
-            elif fallback_parts:
-                summary_str = " and ".join(fallback_parts)
-                fallback_content = f"Certainly! For Room {room.number if room else '101'}, I have {summary_str} for: '{user_message}'. Our resort staff will fulfill these promptly!"
-            elif is_off_topic and not any(k in lower_msg for k in ["checkout", "check out", "timing", "ac", "shower", "towel", "food", "clean", "room"]):
-                fallback_content = f"I am your 5-Star AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, housekeeping, transport, and maintenance services. How may I assist with your stay today?"
-            else:
-                check_out_str = stay.checkOutAt.strftime("%b %d, %Y at %I:%M %p") if (stay and stay.checkOutAt) else "11:00 AM"
-                fallback_content = f"Hello! I am your AI Resort Concierge for Room {room.number if room else '101'}. Your scheduled check-out is **{check_out_str}**. How can I assist you with your stay today?"
-
-        return {
-            "content": fallback_content,
-            "tool_calls": fallback_tool_results
-        }
-
-    models_to_try = [
-        settings.GROQ_MODEL if settings.GROQ_MODEL and "compound" not in settings.GROQ_MODEL else "llama-3.3-70b-versatile",
+    # Build model list: use configured model if valid, always include fallbacks
+    configured_model = (settings.GROQ_MODEL or "").strip()
+    # Reject invalid/unsupported model names that contain provider prefixes
+    _invalid_prefixes = ["groq/", "openai/", "anthropic/", "compound"]
+    if not configured_model or any(p in configured_model for p in _invalid_prefixes):
+        configured_model = "llama-3.3-70b-versatile"
+    models_to_try = list(dict.fromkeys([
+        configured_model,
         "llama-3.3-70b-versatile",
+        "llama-3.1-70b-versatile",
         "llama-3.1-8b-instant",
-        "llama-3.2-3b-preview"
-    ]
+    ]))
 
     for model_candidate in models_to_try:
         try:
@@ -754,7 +760,7 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
                 res = await client.post(
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={
-                        "Authorization": f"Bearer {api_key.trim() if hasattr(api_key, 'trim') else api_key.strip()}",
+                        "Authorization": f"Bearer {api_key}",
                         "Content-Type": "application/json"
                     },
                     json={
@@ -801,12 +807,14 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
                         "tool_calls": executed_tool_results
                     }
                 else:
-                    print(f"Groq Model {model_candidate} returned error: {res.text}")
+                    print(f"Groq Model {model_candidate} returned status {res.status_code}: {res.text[:300]}")
         except Exception as err:
             print(f"Groq connection error for {model_candidate}: {err}")
 
-    return {
-        "content": fallback_content,
-        "tool_calls": fallback_tool_results
-    }
-
+    # All Groq model attempts failed — run keyword-based fallback
+    print("All Groq models failed. Running keyword fallback.")
+    return _run_keyword_fallback(
+        db, stay, room, lower_msg, user_message, all_features,
+        hk_keywords, maint_keywords, dining_keywords, transport_keywords,
+        feature_keywords, booking_verbs
+    )

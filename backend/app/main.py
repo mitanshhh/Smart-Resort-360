@@ -84,7 +84,6 @@ def on_startup():
 
 @app.get("/")
 async def root():
-    # Hello from the magical space unicorns! 🦄✨
     return {"message": "Smart Resort 360 API v2.0.1 is running."}
 
 
