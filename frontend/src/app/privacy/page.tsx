@@ -78,7 +78,7 @@ export default function PrivacyPolicyPage() {
         <section className="space-y-4">
           <h3 className="text-xl font-bold text-gray-900">5. Contact Us</h3>
           <p className="text-gray-600 leading-relaxed">
-            If you have questions about this policy or wish to request the deletion of your data after your stay, please contact the front desk or email us at <a href="mailto:privacy@grandparadise.demo" className="text-primary hover:underline font-medium">privacy@grandparadise.demo</a>.
+            If you have questions about this policy or wish to request the deletion of your data after your stay, please contact the front desk or email us at <a href="mailto:smartresort360@gmail.com" className="text-primary hover:underline font-medium">privacy@grandparadise.demo</a>.
           </p>
         </section>
 
