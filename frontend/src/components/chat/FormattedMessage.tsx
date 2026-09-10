@@ -175,8 +175,8 @@ export function FormattedMessage({ content, isUser }: FormattedMessageProps) {
       const listText = trimmed.replace(/^[-*•]\s+/, '');
       blocks.push(
         <div key={`li-${blockKey++}`} className="flex items-start gap-2 my-1 pl-1">
-          <span className={`${isUser ? 'text-white' : 'text-[#C89B3C]'} font-bold text-xs mt-0.5`}>•</span>
-          <span className={`flex-1 ${isUser ? 'text-white' : 'text-[#1C1C1E]'}`}>{formatInlineText(listText, isUser)}</span>
+          <span className={`${isUser ? 'text-white' : 'text-[#C89B3C]'} font-bold text-xs mt-0.5 shrink-0`}>•</span>
+          <span className={`flex-1 min-w-0 break-words ${isUser ? 'text-white' : 'text-[#1C1C1E]'}`}>{formatInlineText(listText, isUser)}</span>
         </div>
       );
       continue;
@@ -187,8 +187,8 @@ export function FormattedMessage({ content, isUser }: FormattedMessageProps) {
     if (numMatch) {
       blocks.push(
         <div key={`nli-${blockKey++}`} className="flex items-start gap-2 my-1 pl-1">
-          <span className={`${isUser ? 'text-white' : 'text-[#C89B3C]'} font-bold text-xs mt-0.5`}>{numMatch[1]}.</span>
-          <span className={`flex-1 ${isUser ? 'text-white' : 'text-[#1C1C1E]'}`}>{formatInlineText(numMatch[2], isUser)}</span>
+          <span className={`${isUser ? 'text-white' : 'text-[#C89B3C]'} font-bold text-xs mt-0.5 shrink-0`}>{numMatch[1]}.</span>
+          <span className={`flex-1 min-w-0 break-words ${isUser ? 'text-white' : 'text-[#1C1C1E]'}`}>{formatInlineText(numMatch[2], isUser)}</span>
         </div>
       );
       continue;

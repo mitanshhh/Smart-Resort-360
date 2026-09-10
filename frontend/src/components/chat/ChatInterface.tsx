@@ -473,7 +473,7 @@ export function ChatInterface() {
 
                 <div
                   className={cn(
-                    'rounded-[20px] p-3.5 sm:p-4 text-[14.5px] sm:text-sm font-medium leading-relaxed shadow-sm border',
+                    'rounded-[20px] p-3.5 sm:p-4 text-[14.5px] sm:text-sm font-medium leading-relaxed shadow-sm border min-w-0 break-words overflow-hidden',
                     isUser
                       ? 'bg-[#14213D] text-white rounded-br-xs border-transparent'
                       : 'bg-white text-[#1C1C1E] rounded-tl-xs border-[#E5E1D8]'
