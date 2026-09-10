@@ -48,6 +48,7 @@ def get_current_guest_stay(request: Request, db: Session = Depends(get_db)) -> S
                     if room_stay:
                         return room_stay
         except Exception:
+            db.rollback()
             pass
 
     # Fallback to active stay for smooth guest browsing

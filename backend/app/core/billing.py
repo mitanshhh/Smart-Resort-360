@@ -30,6 +30,7 @@ def get_resort_settings_dict(db: Session) -> Dict[str, str]:
                 res['resort_email'] = getattr(s, 'email', '')
                 res['bill_currency'] = getattr(s, 'currency', 'INR')
     except Exception:
+        db.rollback()
         pass
     return res
 
