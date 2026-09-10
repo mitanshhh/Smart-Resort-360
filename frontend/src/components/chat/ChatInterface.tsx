@@ -261,10 +261,14 @@ export function ChatInterface() {
 
         // If Groq returned no text but executed tools, build content from tool results
         if (!aiContent && toolCalls.length > 0) {
-          const resultTexts = toolCalls
-            .filter((tc: any) => tc.result)
-            .map((tc: any) => tc.result as string);
-          aiContent = resultTexts.join('\n\n');
+          if (toolCalls.length > 1) {
+            aiContent = "I've dispatched your requests. You can check their status below.";
+          } else {
+            const resultTexts = toolCalls
+              .filter((tc: any) => tc.result)
+              .map((tc: any) => tc.result as string);
+            aiContent = resultTexts.join('\n\n');
+          }
         }
 
         // Final fallback only when truly nothing came back
@@ -487,9 +491,9 @@ export function ChatInterface() {
                     if (validWorkTools.length === 0) return null;
 
                     return (
-                      <div className="mt-3 pt-3 border-t border-[#E5E1D8] space-y-2">
+                      <div className="mt-2.5 pt-2.5 border-t border-[#E5E1D8] space-y-2 w-full overflow-hidden">
                         {validWorkTools.length > 1 && (
-                          <div className="text-[10px] uppercase tracking-widest font-bold text-[#C89B3C] mb-1">
+                          <div className="text-[9px] sm:text-[10px] uppercase tracking-widest font-bold text-[#C89B3C] mb-1">
                             {validWorkTools.length} Service Requests Dispatched
                           </div>
                         )}
@@ -511,21 +515,21 @@ export function ChatInterface() {
                           return (
                             <div
                               key={`${tc.name}-${idx}`}
-                              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5E1D8] shadow-xs"
+                              className="flex items-center gap-2 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5E1D8] shadow-xs w-full min-w-0"
                             >
-                              <div className="shrink-0">{getToolIcon(tc.name)}</div>
+                              <div className="shrink-0 scale-90 sm:scale-100">{getToolIcon(tc.name)}</div>
                               <div className="flex-1 min-w-0">
-                                <div className="text-[11px] font-bold text-[#14213D] leading-tight">
+                                <div className="text-[10px] sm:text-[11px] font-bold text-[#14213D] leading-tight truncate">
                                   {getToolLabel(tc.name)}
                                 </div>
                                 {matchedReq?.description && (
-                                  <div className="text-[10px] text-gray-500 truncate mt-0.5">
+                                  <div className="text-[9px] sm:text-[10px] text-gray-500 truncate mt-0.5">
                                     {matchedReq.description}
                                   </div>
                                 )}
                               </div>
                               <span
-                                className={`shrink-0 text-[10px] px-2.5 py-0.5 rounded-md font-bold uppercase tracking-wider border transition-colors ${getStatusStyle(status)}`}
+                                className={`shrink-0 text-[8px] sm:text-[9px] px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-md font-bold uppercase tracking-wider border transition-colors ${getStatusStyle(status)}`}
                               >
                                 {getStatusLabel(status)}
                               </span>
