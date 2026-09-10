@@ -196,7 +196,16 @@ export default function InRoomDiningModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
+      
+      let data;
+      try {
+        data = await res.json();
+      } catch (parseErr) {
+        console.error('Failed to parse response as JSON:', parseErr);
+        setOrderError(`Server error (Status ${res.status}). The resort backend may be temporarily unavailable.`);
+        setSubmittingOrder(false);
+        return;
+      }
 
       if (res.ok && data.success && data.order) {
         setOrderConfirmation({
@@ -209,7 +218,10 @@ export default function InRoomDiningModal({
         setCart({});
         setSpecialNotes('');
       } else {
-        setOrderError(data.detail || 'Could not dispatch order to kitchen. Please try again or call front desk.');
+        const errorDetail = data.detail 
+          ? (Array.isArray(data.detail) ? JSON.stringify(data.detail) : String(data.detail))
+          : 'Could not dispatch order to kitchen. Please try again or call front desk.';
+        setOrderError(errorDetail);
       }
     } catch (err: any) {
       console.error('Error placing dining order:', err);
