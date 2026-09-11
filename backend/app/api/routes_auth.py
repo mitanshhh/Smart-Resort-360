@@ -157,12 +157,13 @@ async def get_session(
 ):
     if type == "guest":
         stay = None
-        clean_code = str(roomCode).strip().replace("room_", "").replace("Room ", "") if roomCode else None
+        rc = roomCode or (request.query_params.get("roomCode") if request else None) or (request.query_params.get("room") if request else None)
+        clean_code = str(rc).strip().replace("room_", "").replace("Room ", "") if rc else None
 
         # 1. If roomCode specified, resolve room and its active stay
         if clean_code:
             room = db.exec(
-                select(Room).where((Room.number == clean_code) | (Room.qrIdentifier == clean_code) | (Room.id == roomCode))
+                select(Room).where((Room.number == clean_code) | (Room.qrIdentifier == clean_code) | (Room.id == rc))
             ).first()
             if room:
                 stay = db.exec(

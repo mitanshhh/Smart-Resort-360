@@ -9,22 +9,7 @@ from datetime import datetime, timezone
 router = APIRouter()
 
 def get_current_guest_stay(request: Request, db: Session = Depends(get_db)) -> Stay:
-    cookie = None
-    try:
-        if hasattr(request, "cookies"):
-            cookie = request.cookies.get("guest_session")
-    except Exception:
-        cookie = None
-
-    if cookie:
-        session_id = cookie.replace("guest_session_", "")
-        guest_sess = db.get(GuestSession, session_id)
-        if guest_sess and guest_sess.stayId:
-            stay = db.get(Stay, guest_sess.stayId)
-            if stay:
-                return stay
-
-    # Resolve from room/stay query params or headers
+    # 1. Resolve from room/stay query params or headers FIRST so room parameter overrides stale cookies
     if request:
         try:
             stay_param = request.query_params.get("stayId")
@@ -50,6 +35,22 @@ def get_current_guest_stay(request: Request, db: Session = Depends(get_db)) -> S
         except Exception:
             db.rollback()
             pass
+
+    # 2. Check guest_session cookie if no explicit URL room parameter was given
+    cookie = None
+    try:
+        if hasattr(request, "cookies"):
+            cookie = request.cookies.get("guest_session")
+    except Exception:
+        cookie = None
+
+    if cookie:
+        session_id = cookie.replace("guest_session_", "")
+        guest_sess = db.get(GuestSession, session_id)
+        if guest_sess and guest_sess.stayId:
+            stay = db.get(Stay, guest_sess.stayId)
+            if stay:
+                return stay
 
     # Fallback to active stay for smooth guest browsing
     statement = select(Stay)

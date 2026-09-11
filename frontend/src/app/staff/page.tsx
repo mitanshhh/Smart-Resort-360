@@ -42,6 +42,17 @@ export default function StaffPage() {
     email.includes('frontdesk') ||
     role === 'ADMIN' || role === 'SUPER_ADMIN';
 
+  let userDept = 'ROOM_SERVICE';
+  if (role === 'FRONT_DESK' || role === 'RECEPTION' || email.includes('frontdesk')) {
+    userDept = 'RECEPTION';
+  } else if (role === 'HOUSEKEEPING' || email.includes('housekeeping')) {
+    userDept = 'HOUSEKEEPING';
+  } else if (role === 'MAINTENANCE' || email.includes('maintenance')) {
+    userDept = 'MAINTENANCE';
+  } else if (dept.includes('travel') || email.includes('transport')) {
+    userDept = 'TRANSPORT';
+  }
+
   return (
     <div className="space-y-6 font-sans">
       {/* Top Banner & Header */}
@@ -109,7 +120,7 @@ export default function StaffPage() {
         </div>
       </div>
 
-      {activeTab === 'dispatch' && <KanbanBoard userDepartment="ROOM_SERVICE" />}
+      {activeTab === 'dispatch' && <KanbanBoard userDepartment={userDept} />}
       {activeTab === 'menu' && <ChefMenuManager />}
       {activeTab === 'bookings' && <AdminBookingsView hideHeader={true} />}
     </div>

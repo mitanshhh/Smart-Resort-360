@@ -137,7 +137,7 @@ def generate_cuid():
 # Models
 
 class User(SQLModel, table=True):
-    __tablename__ = "user"
+    __tablename__ = "users"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     email: str = Field(unique=True, index=True)
     passwordHash: str
@@ -146,9 +146,9 @@ class User(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class StaffProfile(SQLModel, table=True):
-    __tablename__ = "staffprofile"
+    __tablename__ = "staff_profiles"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    userId: str = Field(unique=True, index=True, foreign_key="user.id")
+    userId: str = Field(unique=True, index=True, foreign_key="users.id")
     name: str
     department: str
     phone: Optional[str] = None
@@ -157,9 +157,9 @@ class StaffProfile(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class UserSession(SQLModel, table=True):
-    __tablename__ = "usersession"
+    __tablename__ = "user_sessions"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    userId: str = Field(index=True, foreign_key="user.id")
+    userId: str = Field(index=True, foreign_key="users.id")
     tokenHash: str = Field(unique=True, index=True)
     deviceId: Optional[str] = None
     deviceInfo: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
@@ -173,7 +173,7 @@ class UserSession(SQLModel, table=True):
     createdAt: datetime = Field(default_factory=utcnow)
 
 class Guest(SQLModel, table=True):
-    __tablename__ = "guest"
+    __tablename__ = "guests"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     email: str = Field(unique=True, index=True)
     phone: str = Field(unique=True, index=True)
@@ -187,7 +187,7 @@ class Guest(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class Room(SQLModel, table=True):
-    __tablename__ = "room"
+    __tablename__ = "rooms"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     number: str = Field(unique=True, index=True)
     floor: int
@@ -205,10 +205,10 @@ class Room(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class Booking(SQLModel, table=True):
-    __tablename__ = "booking"
+    __tablename__ = "bookings"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    guestId: str = Field(index=True, foreign_key="guest.id")
-    roomId: str = Field(index=True, foreign_key="room.id")
+    guestId: str = Field(index=True, foreign_key="guests.id")
+    roomId: str = Field(index=True, foreign_key="rooms.id")
     checkIn: datetime
     checkOut: datetime
     status: BookingStatus = Field(default=BookingStatus.RESERVED)
@@ -220,11 +220,11 @@ class Booking(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class Stay(SQLModel, table=True):
-    __tablename__ = "stay"
+    __tablename__ = "stays"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    bookingId: str = Field(unique=True, index=True, foreign_key="booking.id")
-    roomId: str = Field(index=True, foreign_key="room.id")
-    guestId: str = Field(index=True, foreign_key="guest.id")
+    bookingId: str = Field(unique=True, index=True, foreign_key="bookings.id")
+    roomId: str = Field(index=True, foreign_key="rooms.id")
+    guestId: str = Field(index=True, foreign_key="guests.id")
     checkInAt: Optional[datetime] = None
     checkOutAt: Optional[datetime] = None
     status: StayStatus = Field(default=StayStatus.RESERVED)
@@ -235,9 +235,9 @@ class Stay(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class GuestSession(SQLModel, table=True):
-    __tablename__ = "guestsession"
+    __tablename__ = "guest_sessions"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    stayId: str = Field(index=True, foreign_key="stay.id")
+    stayId: str = Field(index=True, foreign_key="stays.id")
     tokenHash: str = Field(unique=True, index=True)
     deviceId: Optional[str] = None
     deviceInfo: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
@@ -251,16 +251,16 @@ class GuestSession(SQLModel, table=True):
     createdAt: datetime = Field(default_factory=utcnow)
 
 class ServiceRequest(SQLModel, table=True):
-    __tablename__ = "servicerequest"
+    __tablename__ = "service_requests"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    stayId: str = Field(index=True, foreign_key="stay.id")
-    roomId: str = Field(index=True, foreign_key="room.id")
-    guestId: str = Field(index=True, foreign_key="guest.id")
+    stayId: str = Field(index=True, foreign_key="stays.id")
+    roomId: str = Field(index=True, foreign_key="rooms.id")
+    guestId: str = Field(index=True, foreign_key="guests.id")
     type: ServiceRequestType
     description: str
     priority: Priority = Field(default=Priority.NORMAL)
     status: ServiceRequestStatus = Field(default=ServiceRequestStatus.PENDING)
-    assignedStaffId: Optional[str] = Field(default=None, index=True, foreign_key="user.id")
+    assignedStaffId: Optional[str] = Field(default=None, index=True, foreign_key="users.id")
     idempotencyKey: Optional[str] = Field(default=None, unique=True, index=True)
     source: Optional[str] = None
     metadata_: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column("metadata", JSON))
@@ -272,18 +272,18 @@ class ServiceRequest(SQLModel, table=True):
     cancelledReason: Optional[str] = None
 
 class ChatConversation(SQLModel, table=True):
-    __tablename__ = "chatconversation"
+    __tablename__ = "chat_conversations"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    sessionId: str = Field(index=True, foreign_key="guestsession.id")
-    stayId: str = Field(index=True, foreign_key="stay.id")
+    sessionId: str = Field(index=True, foreign_key="guest_sessions.id")
+    stayId: str = Field(index=True, foreign_key="stays.id")
     title: Optional[str] = None
     createdAt: datetime = Field(default_factory=utcnow)
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class ChatMessage(SQLModel, table=True):
-    __tablename__ = "chatmessage"
+    __tablename__ = "chat_messages"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    conversationId: str = Field(index=True, foreign_key="chatconversation.id")
+    conversationId: str = Field(index=True, foreign_key="chat_conversations.id")
     role: MessageRole
     content: str
     toolCalls: Optional[List[Dict[str, Any]]] = Field(default=None, sa_column=Column(JSON))
@@ -292,7 +292,7 @@ class ChatMessage(SQLModel, table=True):
     createdAt: datetime = Field(default_factory=utcnow)
 
 class AuditLog(SQLModel, table=True):
-    __tablename__ = "auditlog"
+    __tablename__ = "audit_logs"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     actorId: Optional[str] = None
     actorType: str
@@ -306,7 +306,7 @@ class AuditLog(SQLModel, table=True):
     userAgent: Optional[str] = None
 
 class ResortSettings(SQLModel, table=True):
-    __tablename__ = "resortsettings"
+    __tablename__ = "resort_settings"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     name: str = Field(default="Grand Paradise Resort")
     address: Optional[str] = Field(default="123 Paradise Beach, Tropical Bay")
@@ -328,7 +328,7 @@ class ResortSettings(SQLModel, table=True):
 
 
 class InventoryItem(SQLModel, table=True):
-    __tablename__ = "inventoryitem"
+    __tablename__ = "inventory_items"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     sku: Optional[str] = None
     name: str
@@ -343,9 +343,9 @@ class InventoryItem(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class PurchaseOrder(SQLModel, table=True):
-    __tablename__ = "purchaseorder"
+    __tablename__ = "purchase_orders"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
-    itemId: str = Field(foreign_key="inventoryitem.id")
+    itemId: str = Field(foreign_key="inventory_items.id")
     itemName: str
     category: str
     requestedBy: str = Field(default="Executive Head Chef")
@@ -359,9 +359,7 @@ class PurchaseOrder(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class StaffShiftSchedule(SQLModel, table=True):
-
-
-    __tablename__ = "staffshiftschedule"
+    __tablename__ = "staff_shift_schedules"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     staffId: Optional[str] = None
     staffName: str
@@ -374,7 +372,7 @@ class StaffShiftSchedule(SQLModel, table=True):
     updatedAt: datetime = Field(default_factory=utcnow)
 
 class RevenueRateSnapshot(SQLModel, table=True):
-    __tablename__ = "revenueratesnapshot"
+    __tablename__ = "revenue_rate_snapshots"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     date: datetime
     roomType: str
@@ -387,7 +385,7 @@ class RevenueRateSnapshot(SQLModel, table=True):
     createdAt: datetime = Field(default_factory=utcnow)
 
 class ModelTrainingLog(SQLModel, table=True):
-    __tablename__ = "modeltraininglog"
+    __tablename__ = "model_training_logs"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     modelName: str
     version: str
@@ -425,7 +423,7 @@ class ExtendStayRequest(BaseModel):
     notes: Optional[str] = None
 
 class GuestBill(SQLModel, table=True):
-    __tablename__ = "guestbill"
+    __tablename__ = "guest_bills"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     stayId: str = Field(unique=True, index=True)
     bookingId: Optional[str] = Field(default=None, index=True)
@@ -448,7 +446,7 @@ class GuestBill(SQLModel, table=True):
     paidAt: Optional[datetime] = None
 
 class ResortFeature(SQLModel, table=True):
-    __tablename__ = "resortfeature"
+    __tablename__ = "resort_features"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     name: str
     category: str = Field(default="EXPERIENCE")
@@ -466,7 +464,7 @@ class ResortFeature(SQLModel, table=True):
 
 
 class MenuItem(SQLModel, table=True):
-    __tablename__ = "menuitem"
+    __tablename__ = "menu_items"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     name: str
     categoryKey: str = Field(default="mains_veg")
@@ -486,7 +484,7 @@ class MenuItem(SQLModel, table=True):
 
 
 class MenuChangeRequest(SQLModel, table=True):
-    __tablename__ = "menuchangerequest"
+    __tablename__ = "menu_change_requests"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     action: str = Field(default="ADD") # ADD, UPDATE, DELETE
     menuItemId: Optional[str] = Field(default=None, index=True)
@@ -501,7 +499,7 @@ class MenuChangeRequest(SQLModel, table=True):
 
 
 class GuestFeedback(SQLModel, table=True):
-    __tablename__ = "guestfeedback"
+    __tablename__ = "guest_feedbacks"
     id: str = Field(default_factory=generate_cuid, primary_key=True)
     eventId: Optional[str] = Field(default=None, index=True)
     eventType: Optional[str] = Field(default="FORM_RESPONSE")

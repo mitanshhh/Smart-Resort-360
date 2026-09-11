@@ -103,7 +103,8 @@ export function ChatInterface() {
   // Load chat conversations history from Cloud PostgreSQL
   const fetchConversations = React.useCallback(async () => {
     try {
-      const res = await fetch('/api/chat/conversations');
+      const roomQ = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+      const res = await fetch(`/api/chat/conversations${roomQ}`);
       const data = await res.json();
       if (data.success && data.data?.conversations) {
         setConversations(data.data.conversations);
@@ -114,17 +115,17 @@ export function ChatInterface() {
     } catch (e) {
       console.error('Fetch Conversations Error', e);
     }
-  }, [activeConvId]);
+  }, [roomParam, activeConvId]);
 
   React.useEffect(() => {
     fetchConversations();
   }, [fetchConversations]);
 
-  // Real-time polling for messages & requests
+  // Real-time polling for messages & requests (paused when tab hidden)
   React.useEffect(() => {
     let isMounted = true;
     const fetchPoll = async () => {
-      if (loading) return; // Pause background polling while sending a prompt
+      if (loading || (typeof document !== 'undefined' && document.hidden)) return; // Pause background polling while sending or hidden
       try {
         const roomQ = roomParam ? `&roomCode=${encodeURIComponent(roomParam)}` : '';
         const query = activeConvId 
@@ -167,7 +168,7 @@ export function ChatInterface() {
     };
 
     fetchPoll();
-    const interval = setInterval(fetchPoll, 3000);
+    const interval = setInterval(fetchPoll, 6000);
     return () => {
       isMounted = false;
       clearInterval(interval);
@@ -179,10 +180,11 @@ export function ChatInterface() {
     if (creatingChat) return;
     setCreatingChat(true);
     try {
-      const res = await fetch('/api/chat/conversations', {
+      const roomQ = roomParam ? `?roomCode=${encodeURIComponent(roomParam)}` : '';
+      const res = await fetch(`/api/chat/conversations${roomQ}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'New Chat' }),
+        body: JSON.stringify({ title: 'New Chat', roomCode: roomParam }),
       });
       const data = await res.json();
       if (data.success && data.data?.conversation) {
@@ -208,7 +210,8 @@ export function ChatInterface() {
     setActiveConvId(convId);
     setLoading(true);
     try {
-      const res = await fetch(`/api/chat?conversationId=${convId}`);
+      const roomQ = roomParam ? `&roomCode=${encodeURIComponent(roomParam)}` : '';
+      const res = await fetch(`/api/chat?conversationId=${convId}${roomQ}`);
       const data = await res.json();
       if (data.success && data.data?.messages) {
         setMessages(data.data.messages.length > 0 ? data.data.messages : [

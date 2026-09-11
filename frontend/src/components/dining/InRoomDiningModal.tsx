@@ -215,6 +215,13 @@ export default function InRoomDiningModal({
           estimatedDelivery: data.order.estimatedDelivery || '25-35 mins',
           itemCount: data.order.itemCount || totalItems
         });
+
+        if (onSubmitOrder) {
+          const itemsText = cartItemsList.map(({ item, qty }) => `${qty}x ${item.name}`).join(', ');
+          const orderSummary = `Order placed from In-Room Dining Menu: ${itemsText} (Total: ₹${totalPrice.toLocaleString()})`;
+          onSubmitOrder(orderSummary);
+        }
+
         setCart({});
         setSpecialNotes('');
       } else {

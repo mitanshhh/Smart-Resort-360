@@ -35,8 +35,8 @@ async def get_staff_requests(request: Request, type: Optional[str] = None, db: S
         elif user_role_str == RoleName.RESTAURANT.value:
             statement = statement.where(ServiceRequest.type == ServiceRequestType.ROOM_SERVICE)
         elif user_role_str == RoleName.FRONT_DESK.value:
-            statement = statement.where(ServiceRequest.type == ServiceRequestType.RECEPTION)
-        elif user_role_str in ["CONCIERGE", "BELLHOP", "SECURITY"]:
+            statement = statement.where(ServiceRequest.type.in_([ServiceRequestType.RECEPTION, ServiceRequestType.TRANSPORT]))
+        elif user_role_str in ["CONCIERGE", "BELLHOP", "SECURITY", "TRAVEL_DESK"]:
             statement = statement.where(ServiceRequest.type.in_([ServiceRequestType.TRANSPORT, ServiceRequestType.SPA, ServiceRequestType.OTHER]))
     else:
         # Admins & Managers can filter by requested type or view all

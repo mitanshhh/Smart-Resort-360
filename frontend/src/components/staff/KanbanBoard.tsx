@@ -337,6 +337,11 @@ export function KanbanBoard({ initialRequests = [], userDepartment = 'ROOM_SERVI
                                       DINING
                                     </span>
                                   )}
+                                  {req.type === 'TRANSPORT' && (
+                                    <span className="px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-900 border border-sky-300 text-[9px] font-black uppercase">
+                                      TRANSPORT
+                                    </span>
+                                  )}
                                 </div>
                                 <span className="text-[11px] font-medium text-gray-500 block leading-tight">
                                   {guestName}

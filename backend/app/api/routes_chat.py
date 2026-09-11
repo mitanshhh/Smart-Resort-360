@@ -16,13 +16,13 @@ from app.ai.groq_service import process_groq_chat
 router = APIRouter()
 
 @router.get("/conversations")
-async def get_conversations(db: Session = Depends(get_db)):
-    statement = select(ChatConversation).order_by(ChatConversation.updatedAt.desc())
+async def get_conversations(request: Request, db: Session = Depends(get_db)):
+    stay = get_current_guest_stay(request, db)
+    statement = select(ChatConversation).where(ChatConversation.stayId == stay.id).order_by(ChatConversation.updatedAt.desc())
     conversations = db.exec(statement).all()
     
     result = []
     for conv in conversations:
-        stay = db.get(Stay, conv.stayId) if conv.stayId else None
         guest = db.get(Guest, stay.guestId) if (stay and stay.guestId) else None
         
         result.append({
@@ -124,6 +124,7 @@ async def delete_conversation(id: str, db: Session = Depends(get_db)):
 class ChatMessageRequest(BaseModel):
     message: str
     conversationId: Optional[str] = None
+    roomCode: Optional[str] = None
 
 @router.get("")
 @router.get("/")
@@ -133,6 +134,8 @@ async def get_active_chat_history(request: Request, db: Session = Depends(get_db
     conv_id = request.query_params.get("conversationId")
     if conv_id:
         conv = db.get(ChatConversation, conv_id)
+        if conv and conv.stayId != stay.id:
+            conv = None
     else:
         statement = select(ChatConversation).where(ChatConversation.stayId == stay.id).order_by(ChatConversation.updatedAt.desc())
         conv = db.exec(statement).first()
@@ -169,7 +172,23 @@ async def get_active_chat_history(request: Request, db: Session = Depends(get_db
 
 @router.post("")
 async def send_chat_message(request: Request, req: ChatMessageRequest, db: Session = Depends(get_db)):
-    stay = get_current_guest_stay(request, db)
+    # If roomCode was passed in JSON body, ensure it is available in request query params / headers
+    if req.roomCode and not request.query_params.get("roomCode"):
+        from app.models import Room, StayStatus
+        clean_code = str(req.roomCode).strip().replace("room_", "").replace("Room ", "")
+        room = db.exec(select(Room).where((Room.number == clean_code) | (Room.qrIdentifier == clean_code) | (Room.id == req.roomCode))).first()
+        if room:
+            room_stay = db.exec(select(Stay).where(Stay.roomId == room.id, Stay.status.in_([StayStatus.CHECKED_IN, StayStatus.ACTIVE])).order_by(Stay.createdAt.desc())).first()
+            if not room_stay:
+                room_stay = db.exec(select(Stay).where(Stay.roomId == room.id).order_by(Stay.createdAt.desc())).first()
+            if room_stay:
+                stay = room_stay
+            else:
+                stay = get_current_guest_stay(request, db)
+        else:
+            stay = get_current_guest_stay(request, db)
+    else:
+        stay = get_current_guest_stay(request, db)
 
     from app.models import MessageRole, GuestSession, SessionStatus
 

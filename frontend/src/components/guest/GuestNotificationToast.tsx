@@ -53,11 +53,12 @@ export function GuestNotificationToast() {
     }
   };
 
-  // Poll for request status changes every 3 seconds
+  // Poll for request status changes every 8 seconds (paused when tab hidden)
   React.useEffect(() => {
     let isMounted = true;
 
     const pollRequests = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const res = await fetch('/api/guest/requests');
         if (!res.ok) return;
@@ -131,7 +132,7 @@ export function GuestNotificationToast() {
     };
 
     pollRequests();
-    const interval = setInterval(pollRequests, 3500);
+    const interval = setInterval(pollRequests, 8000);
     return () => {
       isMounted = false;
       clearInterval(interval);

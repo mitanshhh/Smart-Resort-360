@@ -48,20 +48,43 @@ def parse_datetime(dt_str: Any) -> datetime:
 
 
 def seed_database():
-    print("Creating SQLModel database tables...")
+    print("Dropping existing tables to clean legacy duplicates and schema mismatches...")
+    with Session(engine) as db:
+        try:
+            # Query all table names in the 'public' schema from PostgreSQL
+            result = db.exec(text("SELECT table_name FROM information_schema.tables WHERE table_schema='public'")).all()
+            for row in result:
+                tbl = row[0]
+                if tbl != "alembic_version":
+                    try:
+                        db.exec(text(f'DROP TABLE IF EXISTS "{tbl}" CASCADE'))
+                        db.commit()
+                    except Exception as err:
+                        print(f"Warning dropping table {tbl}: {err}")
+                        db.rollback()
+        except Exception as e:
+            print(f"Error listing tables from information_schema: {e}")
+            db.rollback()
+
+    try:
+        SQLModel.metadata.drop_all(engine)
+    except Exception:
+        pass
+
+    print("Creating fresh SQLModel database tables with unified snake_case schema...")
     SQLModel.metadata.create_all(engine)
     print("Tables initialized.")
 
     hashed_password = get_password_hash("demo123")
 
     with Session(engine) as db:
-        # 1. Safe Child Deletion for Clean Reseeding
-        child_tables = ["chatmessage", "chatconversation", "servicerequest", "guestsession", "stay", "booking", "guest"]
+        # 1. Clean Service Requests and Chat Messages
+        child_tables = ["chat_messages", "chat_conversations", "service_requests", "guest_sessions", "guest_bills"]
         for tbl in child_tables:
             try:
                 db.exec(text(f"DELETE FROM {tbl}"))
                 db.commit()
-            except Exception as e:
+            except Exception:
                 db.rollback()
 
         # 2. Seed Users / Demo Staff
@@ -235,14 +258,8 @@ def seed_database():
                 db.merge(inv_obj)
             db.commit()
 
-        # 7. Seed Service Requests
-        demo_requests = [
-            {"id": "req_101", "stayId": "sty_101", "roomId": "room_101", "guestId": "gst_106", "type": ServiceRequestType.HOUSEKEEPING, "description": "Extra plush bath towels and pillow toppers", "priority": Priority.HIGH, "status": ServiceRequestStatus.PENDING},
-            {"id": "req_102", "stayId": "sty_103", "roomId": "room_103", "guestId": "gst_101", "type": ServiceRequestType.ROOM_SERVICE, "description": "In-room breakfast: Sparkling Mimosas & Avocado Toast for 2", "priority": Priority.NORMAL, "status": ServiceRequestStatus.IN_PROGRESS},
-            {"id": "req_103", "stayId": "sty_104", "roomId": "room_104", "guestId": "gst_102", "type": ServiceRequestType.MAINTENANCE, "description": "Adjust balcony slider door lock", "priority": Priority.LOW, "status": ServiceRequestStatus.PENDING},
-            {"id": "req_104", "stayId": "sty_105", "roomId": "room_105", "guestId": "gst_105", "type": ServiceRequestType.RECEPTION, "description": "Sunset catamaran cruise booking for 2 guests", "priority": Priority.HIGH, "status": ServiceRequestStatus.COMPLETED},
-            {"id": "req_105", "stayId": "sty_202", "roomId": "room_202", "guestId": "gst_201", "type": ServiceRequestType.HOUSEKEEPING, "description": "Turn-down service with lavender aromatherapy oils", "priority": Priority.NORMAL, "status": ServiceRequestStatus.IN_PROGRESS},
-        ]
+        # 7. Seed Service Requests (0 initial requests for clean fresh reset)
+        demo_requests = []
         for req in demo_requests:
             sr_obj = ServiceRequest(
                 id=req["id"],

@@ -188,10 +188,11 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
         <div className="fixed bottom-20 sm:bottom-24 right-4 sm:right-6 z-40 flex flex-col items-end gap-2.5 pointer-events-auto">
           <Link 
             href={roomParam ? `/guest/chat?room=${encodeURIComponent(roomParam)}` : '/guest/chat'}
-            className="relative w-13 h-13 sm:w-15 sm:h-15 bg-[#C89B3C] rounded-full flex items-center justify-center shadow-xl shadow-[#C89B3C]/25 text-white hover:bg-[#B8860B] hover:scale-105 transition-all active:scale-95 border-2 border-[#FDFBF7]"
+            className="group relative w-16 h-16 sm:w-18 sm:h-18 bg-[#C89B3C] rounded-full flex items-center justify-center shadow-[0_8px_30px_rgba(200,155,60,0.45)] text-white hover:bg-[#B8860B] hover:scale-105 transition-all active:scale-95 border-2 border-white ring-4 ring-[#C89B3C]/20"
             title="Open AI Concierge"
           >
-            <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7" />
+            <span className="absolute inset-0 rounded-full bg-[#C89B3C] animate-ping opacity-25 group-hover:opacity-40" />
+            <MessageCircle className="w-8 h-8 sm:w-9 sm:h-9 relative z-10 transition-transform group-hover:scale-110" strokeWidth={2} />
           </Link>
         </div>
       )}

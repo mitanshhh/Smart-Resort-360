@@ -278,9 +278,11 @@ CONCIERGE INSTRUCTIONS:
 4. FEATURE BOOKING RULE: If the guest expresses an intent to book or reserve any activity, excursion, dinner, cabana, cruise, or spa treatment (e.g., "Book the Sunset Cruise", "Reserve jet ski for 2", "I want to book candlelight dinner"), YOU MUST CALL THE `book_resort_feature` tool with the featureName, date, timeSlot, and guestCount.
 5. TOOL CALLING RULE: If the guest explicitly asks for housekeeping, room service, maintenance, spa bookings, or front desk help (e.g. "I need towels", "Fix the AC", "Order a burger"), YOU MUST CALL THE CORRESPONDING TOOL.
 6. MULTIPLE REQUEST RULE: If the guest prompt contains multiple requests, YOU MUST EMIT SEPARATE TOOL CALLS FOR EACH REQUEST in the same turn.
-7. DO NOT CALL TOOLS IF THE GUEST IS MERELY ASKING A QUESTION (e.g. "Why transport request?", "What time does it open?"). Just answer naturally!
-8. For urgent issues (fire, medical, security), call contact_reception with urgent: true.
-9. If off-topic, politely direct back to resort services.
+7. MULTI-REQUEST DESCRIPTION ISOLATION: When the guest prompt includes multiple separate requests (e.g. towels AND broken TV remote), extract and isolate ONLY the relevant item/issue text for each individual tool call. For instance, emit `create_housekeeping_request` with description "2 luxury towels" and `create_maintenance_request` with description "TV remote is not working". NEVER copy the full combined prompt into individual tool call descriptions!
+8. TRANSPORTATION RULE: Transportation requests (airport shuttle, taxi, buggy, car, transfers, travel desk) MUST ONLY call `create_transport_request`. NEVER emit `create_room_service_request` for transport or vehicle bookings!
+9. DO NOT CALL TOOLS IF THE GUEST IS MERELY ASKING A QUESTION (e.g. "Why transport request?", "What time does it open?"). Just answer naturally!
+10. For urgent issues (fire, medical, security), call contact_reception with urgent: true.
+11. If off-topic, politely direct back to resort services.
 """
 
 def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], stay: Stay) -> str:
@@ -302,7 +304,8 @@ def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], st
             )
             db.add(new_req)
             db.commit()
-            return f"Housekeeping request submitted successfully (Ticket ID: {new_req.id})."
+            db.refresh(new_req)
+            return "Housekeeping request submitted. Staff dispatched to your room."
 
         elif tool_name == "create_maintenance_request":
             desc = tool_args.get("description", tool_args.get("issue", "Maintenance issue"))
@@ -321,7 +324,8 @@ def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], st
             )
             db.add(new_req)
             db.commit()
-            return f"Maintenance ticket created (Ticket ID: {new_req.id}). Staff dispatched."
+            db.refresh(new_req)
+            return "Maintenance ticket created. Technical staff dispatched."
 
         elif tool_name == "create_room_service_request":
             desc = tool_args.get("description", "Room service order")
@@ -341,7 +345,8 @@ def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], st
             )
             db.add(new_req)
             db.commit()
-            return f"In-room dining order placed successfully (Ticket ID: {new_req.id})."
+            db.refresh(new_req)
+            return "In-room dining order placed successfully. Kitchen team notified."
 
         elif tool_name == "contact_reception":
             msg = tool_args.get("message", "Guest requested front desk assistance")
@@ -391,19 +396,20 @@ def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], st
         elif tool_name == "create_transport_request":
             t_type = tool_args.get("type", "Transport")
             dest = tool_args.get("destination", "Resort / Airport")
+            req_desc = dest if (dest.startswith("I would like to book transportation") or "Service:" in dest) else f"Transport Request: {t_type} to {dest}"
             new_req = ServiceRequest(
                 stayId=stay.id,
                 roomId=stay.roomId,
                 guestId=stay.guestId,
-                type=ServiceRequestType.TRANSPORTATION,
-                description=f"Transport Request: {t_type} to {dest}",
+                type=ServiceRequestType.TRANSPORT,
+                description=req_desc,
                 priority=Priority.NORMAL,
                 status=ServiceRequestStatus.PENDING,
                 source="AI_CHAT"
             )
             db.add(new_req)
             db.commit()
-            return f"Transport request booked ({t_type} to {dest})."
+            return f"Transport request booked ({t_type}). Front Desk & Travel Desk staff will fulfill this promptly."
 
         elif tool_name == "get_service_request_status":
             reqs = db.exec(select(ServiceRequest).where(ServiceRequest.stayId == stay.id)).all()
@@ -567,6 +573,24 @@ def execute_tool_call(db: Session, tool_name: str, tool_args: Dict[str, Any], st
         print(f"Error executing tool {tool_name}: {e}")
         return f"Could not process tool {tool_name}."
 
+def _extract_clause_for_keywords(user_message: str, keywords: List[str]) -> str:
+    """Extract only clauses from user_message that match department keywords."""
+    import re
+    clauses = re.split(r'\s*(?:and\s+also|and|\,|\.|\;|\n|\&)\s*', user_message, flags=re.IGNORECASE)
+    matched = []
+    for c in clauses:
+        clean_c = c.strip()
+        if not clean_c:
+            continue
+        lower_c = clean_c.lower()
+        if any(k in lower_c for k in keywords):
+            matched.append(clean_c)
+    if matched:
+        # Capitalize first letter of description nicely
+        res = " and ".join(matched)
+        return res[0].upper() + res[1:] if len(res) > 0 else res
+    return user_message
+
 def _run_keyword_fallback(db: Session, stay, room, lower_msg: str, user_message: str,
                           all_features, hk_keywords, maint_keywords, dining_keywords,
                           transport_keywords, feature_keywords, booking_verbs) -> Dict[str, Any]:
@@ -594,9 +618,12 @@ def _run_keyword_fallback(db: Session, stay, room, lower_msg: str, user_message:
     is_off_topic = any(ot in lower_msg for ot in off_topic_triggers)
     resort_keywords = ["ac", "shower", "towel", "food", "clean", "room", "attraction", "activity", "feature", "cruise", "dinner"]
 
+    # Explicit guard: Is this a transport booking prompt?
+    is_transport_prompt = any(k in lower_msg for k in transport_keywords) or "book transportation" in lower_msg or "airport transfers" in lower_msg
+
     if is_off_topic and not any(k in lower_msg for k in resort_keywords):
         fallback_content = f"I am your 5-Star AI Resort Concierge for Room {room.number if room else '101'}. I am dedicated to assisting you with resort amenities, in-room dining, activities & attractions, housekeeping, transport, and maintenance services. How may I assist with your stay today?"
-    elif matched_feat_for_booking:
+    elif matched_feat_for_booking and not is_transport_prompt:
         guest_count = 2
         count_match = re.search(r'(\d+)\s*(?:guests?|people|persons?|pax)?', lower_msg)
         if count_match:
@@ -622,25 +649,31 @@ def _run_keyword_fallback(db: Session, stay, room, lower_msg: str, user_message:
         }, stay)
         fallback_tool_results.append({"name": "book_resort_feature", "result": book_res})
         fallback_content = book_res
-    elif any(k in lower_msg for k in feature_keywords):
+    elif any(k in lower_msg for k in feature_keywords) and not is_transport_prompt:
         feats_res = execute_tool_call(db, "get_resort_features_and_activities", {"category": "ALL"}, stay)
         fallback_tool_results.append({"name": "get_resort_features_and_activities", "result": feats_res})
         fallback_content = feats_res
     else:
         if any(k in lower_msg for k in hk_keywords):
-            res_text = execute_tool_call(db, "create_housekeeping_request", {"description": user_message, "items": [user_message]}, stay)
+            hk_desc = _extract_clause_for_keywords(user_message, hk_keywords)
+            res_text = execute_tool_call(db, "create_housekeeping_request", {"description": hk_desc, "items": [hk_desc]}, stay)
             fallback_tool_results.append({"name": "create_housekeeping_request", "result": res_text})
             fallback_parts.append("submitted a housekeeping request")
         if any(k in lower_msg for k in maint_keywords):
-            res_text = execute_tool_call(db, "create_maintenance_request", {"description": user_message}, stay)
+            maint_desc = _extract_clause_for_keywords(user_message, maint_keywords)
+            res_text = execute_tool_call(db, "create_maintenance_request", {"description": maint_desc}, stay)
             fallback_tool_results.append({"name": "create_maintenance_request", "result": res_text})
             fallback_parts.append("logged an urgent maintenance ticket")
-        if any(k in lower_msg for k in dining_keywords):
-            res_text = execute_tool_call(db, "create_room_service_request", {"description": user_message}, stay)
+        # Guard dining: Do not trigger room service if this is a transport prompt!
+        if any(k in lower_msg for k in dining_keywords) and not is_transport_prompt:
+            dining_desc = _extract_clause_for_keywords(user_message, dining_keywords)
+            res_text = execute_tool_call(db, "create_room_service_request", {"description": dining_desc}, stay)
             fallback_tool_results.append({"name": "create_room_service_request", "result": res_text})
             fallback_parts.append("placed your in-room dining order")
-        if any(k in lower_msg for k in transport_keywords):
-            res_text = execute_tool_call(db, "create_transport_request", {"type": "Buggy / Shuttle", "destination": user_message}, stay)
+        if is_transport_prompt:
+            # Extract transport type or use full user_message if structured
+            t_type = "Airport Transfer / Shuttle" if "airport" in lower_msg else "Cab / Buggy Transfer"
+            res_text = execute_tool_call(db, "create_transport_request", {"type": t_type, "destination": user_message}, stay)
             fallback_tool_results.append({"name": "create_transport_request", "result": res_text})
             fallback_parts.append("booked your transport request")
         if any(k in lower_msg for k in ["checkout", "check-out", "check out", "leaving", "departure", "timing", "timings"]):
@@ -741,17 +774,16 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
             feature_keywords, booking_verbs
         )
 
-    # Build model list: use configured model if valid, always include fallbacks
+    # Build model list: prioritize function-calling enabled models
     configured_model = (settings.GROQ_MODEL or "").strip()
-    # Reject invalid/unsupported model names that contain provider prefixes
-    _invalid_prefixes = ["groq/", "openai/", "anthropic/", "compound"]
-    if not configured_model or any(p in configured_model for p in _invalid_prefixes):
-        configured_model = "llama-3.3-70b-versatile"
+    if not configured_model or "compound" in configured_model:
+        configured_model = "openai/gpt-oss-120b"
     models_to_try = list(dict.fromkeys([
         configured_model,
-        "llama-3.3-70b-versatile",
-        "llama-3.1-70b-versatile",
-        "llama-3.1-8b-instant",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "qwen/qwen3.6-27b",
+        "qwen/qwen3.8-27b",
     ]))
 
     for model_candidate in models_to_try:
@@ -781,6 +813,7 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
                     raw_tool_calls = choice.get("tool_calls") or []
 
                     executed_tool_results = []
+                    executed_names = set()
                     if raw_tool_calls:
                         for tc in raw_tool_calls:
                             t_name = tc["function"]["name"]
@@ -793,14 +826,51 @@ async def process_groq_chat(db: Session, stay: Optional[Stay], user_message: str
                                 "name": t_name,
                                 "result": tool_result
                             })
+                            executed_names.add(t_name)
 
-                    if not content and executed_tool_results:
-                        content = f"{executed_tool_results[0]['result']}"
-                    elif executed_tool_results:
-                        # Append any executed tool result text if not already included in content
-                        tool_texts = "\n\n".join([tr["result"] for tr in executed_tool_results if tr.get("result")])
-                        if tool_texts and tool_texts not in content and any(tr["name"] in ["book_resort_feature", "get_resort_features_and_activities"] for tr in executed_tool_results):
-                            content = f"{content}\n\n{tool_texts}".strip()
+                    # COMPOUND INTENT SAFETY INSPECTOR:
+                    # If prompt contains multi-department requests missed by the LLM tool calls, execute them as well.
+                    if any(k in lower_msg for k in hk_keywords) and "create_housekeeping_request" not in executed_names:
+                        hk_desc = _extract_clause_for_keywords(user_message, hk_keywords)
+                        res_text = execute_tool_call(db, "create_housekeeping_request", {"description": hk_desc}, stay)
+                        executed_tool_results.append({"name": "create_housekeeping_request", "result": res_text})
+                        executed_names.add("create_housekeeping_request")
+
+                    if any(k in lower_msg for k in maint_keywords) and "create_maintenance_request" not in executed_names:
+                        maint_desc = _extract_clause_for_keywords(user_message, maint_keywords)
+                        res_text = execute_tool_call(db, "create_maintenance_request", {"description": maint_desc}, stay)
+                        executed_tool_results.append({"name": "create_maintenance_request", "result": res_text})
+                        executed_names.add("create_maintenance_request")
+
+                    if any(k in lower_msg for k in dining_keywords) and not is_transport_prompt and "create_room_service_request" not in executed_names and not any(k in lower_msg for k in feature_keywords):
+                        dining_desc = _extract_clause_for_keywords(user_message, dining_keywords)
+                        res_text = execute_tool_call(db, "create_room_service_request", {"description": dining_desc}, stay)
+                        executed_tool_results.append({"name": "create_room_service_request", "result": res_text})
+                        executed_names.add("create_room_service_request")
+
+                    # SYNTHESIZE WARM 5-STAR LUXURY CONCIERGE RESPONSE:
+                    if executed_tool_results:
+                        dept_labels = []
+                        if "create_housekeeping_request" in executed_names:
+                            dept_labels.append("Housekeeping")
+                        if "create_maintenance_request" in executed_names:
+                            dept_labels.append("Maintenance")
+                        if "create_room_service_request" in executed_names:
+                            dept_labels.append("In-Room Dining")
+                        if "create_transport_request" in executed_names:
+                            dept_labels.append("Front Desk / Travel Desk")
+                        if "create_spa_booking" in executed_names:
+                            dept_labels.append("Spa & Wellness")
+                        if "book_resort_feature" in executed_names:
+                            dept_labels.append("Activity Coordinator")
+
+                        if len(dept_labels) > 1:
+                            depts_str = " and ".join([", ".join(dept_labels[:-1]), dept_labels[-1]] if len(dept_labels) > 2 else dept_labels)
+                            content = f"Certainly! I have dispatched our {depts_str} teams to attend to your room right away. Please rest assured our staff will assist you immediately!"
+                        elif dept_labels:
+                            content = f"Certainly! I have notified our {dept_labels[0]} team regarding your request. Our staff will attend to your suite promptly!"
+                        elif not content:
+                            content = "Certainly! I have dispatched your request to our resort staff. They will assist you right away!"
 
                     return {
                         "content": content,
