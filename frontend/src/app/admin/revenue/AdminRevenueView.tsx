@@ -33,8 +33,10 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
   const [loading, setLoading] = React.useState(true);
   const [applying, setApplying] = React.useState(false);
   const [retraining, setRetraining] = React.useState(false);
+  const [uploading, setUploading] = React.useState(false);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [selectedDayIndex, setSelectedDayIndex] = React.useState<number>(0);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const fetchRevenueData = async () => {
     setLoading(true);
@@ -73,6 +75,42 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
     }
   };
 
+  const handleDownloadTemplate = () => {
+    window.open('/api/admin/revenue/template', '_blank');
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setSuccessMessage(null);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('/api/admin/revenue/import-historical', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMessage(data.message || 'Historical PMS records imported and model retrained!');
+        await fetchRevenueData();
+        setTimeout(() => setSuccessMessage(null), 6000);
+      } else {
+        alert(data.message || 'Failed to import historical data');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Error uploading file');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
   const handleApplyRates = async () => {
     if (!metrics || !metrics.dailyProjections[selectedDayIndex]) return;
     setApplying(true);
@@ -107,6 +145,14 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
 
   return (
     <div className="space-y-8 pb-12">
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileUpload}
+        accept=".csv,.json"
+        className="hidden"
+      />
+
       {/* Top Header or Embedded Action Bar */}
       {!hideHeader ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -116,18 +162,39 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
                 AI Decision-Support System
               </span>
               <span className="text-xs text-slate-400 flex items-center gap-1">
-                <Zap className="h-3 w-3 text-amber-400" /> Real-time Elasticity Engine
+                <Zap className="h-3 w-3 text-amber-400" /> Scikit-Learn ML Engine
               </span>
             </div>
             <h1 className="text-3xl font-bold text-white tracking-tight font-display mt-1">
               Revenue Intelligence &amp; Dynamic Pricing
             </h1>
             <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-              Algorithmic demand scoring, RevPAR optimization, and 1-click dynamic rate deployment across room inventory.
+              Algorithmic demand scoring, RevPAR optimization, historical PMS dataset retraining, and dynamic rate deployment across room inventory.
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadTemplate}
+              className="rounded-xl border-slate-700 text-slate-300 hover:bg-slate-800 gap-2 text-xs"
+            >
+              <ClipboardList className="h-3.5 w-3.5 text-blue-400" />
+              <span>Download CSV Template</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="rounded-xl border-amber-500/40 text-amber-300 hover:bg-amber-950/40 gap-2 text-xs"
+            >
+              <Layers className="h-3.5 w-3.5 text-amber-400" />
+              <span>{uploading ? 'Importing...' : 'Import PMS Data (CSV/JSON)'}</span>
+            </Button>
+
             <Button
               variant="outline"
               size="sm"
@@ -136,8 +203,9 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
               className="rounded-xl border-purple-500/40 text-purple-300 hover:bg-purple-950/40 gap-2 text-xs"
             >
               <Sparkles className={`h-3.5 w-3.5 text-purple-400 ${retraining ? 'animate-spin' : ''}`} />
-              <span>{retraining ? 'Retraining...' : 'Re-Train Model'}</span>
+              <span>{retraining ? 'Retraining...' : 'Re-Train ML Model'}</span>
             </Button>
+
             <Button
               variant="gradient"
               size="sm"
@@ -152,17 +220,39 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-end gap-3 -mt-6 sm:-mt-12 mb-6 relative z-20 pointer-events-none">
-          <div className="flex items-center gap-2.5 pointer-events-auto">
+          <div className="flex flex-wrap items-center gap-2.5 pointer-events-auto">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadTemplate}
+              className="rounded-full border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 gap-2 text-sm font-bold h-10 px-5 shadow-sm"
+            >
+              <ClipboardList className="h-4 w-4 text-blue-600" strokeWidth={2} />
+              <span>CSV Template</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="rounded-full border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 gap-2 text-sm font-bold h-10 px-5 shadow-sm"
+            >
+              <Layers className="h-4 w-4 text-amber-600" strokeWidth={2} />
+              <span>{uploading ? 'Importing...' : 'Import PMS Data'}</span>
+            </Button>
+
             <Button
               variant="outline"
               size="sm"
               onClick={handleRetrainModel}
               disabled={retraining || loading}
-              className="rounded-full border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 gap-2 text-sm font-bold h-10 px-6 shadow-sm"
+              className="rounded-full border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 gap-2 text-sm font-bold h-10 px-5 shadow-sm"
             >
               <Sparkles className={`h-4 w-4 ${retraining ? 'animate-spin' : ''}`} strokeWidth={2} />
-              <span>{retraining ? 'Retraining...' : 'Re-Train Model'}</span>
+              <span>{retraining ? 'Retraining...' : 'Re-Train ML Model'}</span>
             </Button>
+
             <Button
               size="sm"
               onClick={handleApplyRates}
