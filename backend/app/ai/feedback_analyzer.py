@@ -35,6 +35,7 @@ class FeedbackAnalyzer:
     def parse_tally_payload(cls, payload: Dict[str, Any]) -> Dict[str, Any]:
         """
         Parses raw Tally JSON payload to map question IDs and labels into DB fields.
+        Resolves option IDs, matrix rows/columns, NPS scores, and guest metadata.
         """
         data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
         fields = data.get("fields", []) if data and "fields" in data else payload.get("fields", [])
@@ -68,13 +69,59 @@ class FeedbackAnalyzer:
         for field in fields:
             label = (field.get("label") or "").lower()
             field_type = (field.get("type") or "").upper()
-            val = field.get("value")
+            raw_val = field.get("value")
 
-            if val is None:
+            if raw_val is None:
+                continue
+
+            # Build options map for MULTIPLE_CHOICE / DROPDOWN / RATING
+            options_map = {}
+            if "options" in field and isinstance(field["options"], list):
+                for opt in field["options"]:
+                    if isinstance(opt, dict) and "id" in opt:
+                        options_map[opt["id"]] = opt.get("text") or opt.get("label") or str(opt["id"])
+
+            # Resolve option ID value to text/number if needed
+            val = raw_val
+            if isinstance(raw_val, str) and raw_val in options_map:
+                val = options_map[raw_val]
+            elif isinstance(raw_val, list) and raw_val:
+                resolved_list = [options_map.get(item, item) if isinstance(item, str) else item for item in raw_val]
+                val = resolved_list[0] if len(resolved_list) == 1 else resolved_list
+
+            # Handle Tally MATRIX fields with rows/columns
+            if field_type == "MATRIX" and isinstance(raw_val, dict):
+                rows_map = {}
+                cols_map = {}
+                if "rows" in field and isinstance(field["rows"], list):
+                    rows_map = {r["id"]: r.get("text", "") for r in field["rows"] if isinstance(r, dict) and "id" in r}
+                if "columns" in field and isinstance(field["columns"], list):
+                    cols_map = {c["id"]: c.get("text", "") for c in field["columns"] if isinstance(c, dict) and "id" in c}
+                if "options" in field and isinstance(field["options"], list) and not cols_map:
+                    cols_map = {o["id"]: o.get("text", "") for o in field["options"] if isinstance(o, dict) and "id" in o}
+
+                for r_id, c_val in raw_val.items():
+                    r_text = (rows_map.get(r_id) or str(r_id)).lower()
+                    
+                    # c_val could be a col_id, list of col_ids, or raw number
+                    c_text = c_val
+                    if isinstance(c_val, str) and c_val in cols_map:
+                        c_text = cols_map[c_val]
+                    elif isinstance(c_val, list) and c_val and isinstance(c_val[0], str) and c_val[0] in cols_map:
+                        c_text = cols_map[c_val[0]]
+
+                    num = cls._extract_numeric_rating(c_text)
+                    if num is not None:
+                        if any(k in r_text for k in ["staff", "hospitality", "service", "arrival", "reception", "concierge", "front desk"]):
+                            extracted["staffScore"] = num
+                        elif any(k in r_text for k in ["room", "cleanliness", "comfort", "housekeeping", "bed"]):
+                            extracted["roomScore"] = num
+                        elif any(k in r_text for k in ["food", "dining", "restaurant", "meal", "beverage", "breakfast"]):
+                            extracted["foodScore"] = num
                 continue
 
             # Extract Guest Name
-            if any(k in label for k in ["guest name", "your name", "full name"]) or (label == "name"):
+            if any(k in label for k in ["guest name", "your name", "full name", "name"]):
                 if isinstance(val, str) and val.strip():
                     extracted["guestName"] = val.strip()
 
@@ -84,18 +131,18 @@ class FeedbackAnalyzer:
                     extracted["guestEmail"] = val.strip()
 
             # Extract Room Number
-            elif any(k in label for k in ["room number", "room #", "suite number", "villa number"]) or label.strip() == "room":
+            elif any(k in label for k in ["room number", "room #", "room", "suite number", "villa number", "stay"]):
                 if isinstance(val, (str, int)):
                     extracted["roomNumber"] = str(val).strip()
 
-            # Staff Hospitality & Concierge / Arrival & Check-in
+            # Staff Hospitality
             elif any(k in label for k in ["staff", "hospitality", "arrival", "check-in", "reception", "concierge"]):
                 num = cls._extract_numeric_rating(val)
                 if num is not None:
                     extracted["staffScore"] = num
 
             # Room Quality & Cleanliness
-            elif any(k in label for k in ["room cleanliness", "room quality", "comfort", "cleanliness", "housekeeping"]):
+            elif any(k in label for k in ["room cleanliness", "room quality", "comfort", "cleanliness", "housekeeping", "room rating"]):
                 num = cls._extract_numeric_rating(val)
                 if num is not None:
                     extracted["roomScore"] = num
@@ -106,7 +153,7 @@ class FeedbackAnalyzer:
                 if num is not None:
                     extracted["foodScore"] = num
 
-            # Overall Stay Rating (Star Rating / Matrix)
+            # Overall Stay Rating
             elif any(k in label for k in ["overall stay", "overall rating", "overall experience", "rate your stay"]):
                 num = cls._extract_numeric_rating(val)
                 if num is not None:
@@ -118,29 +165,12 @@ class FeedbackAnalyzer:
                 if num is not None:
                     extracted["npsScore"] = num
 
-            # Open Text Comments
-            elif field_type in ["TEXT", "INPUT_TEXT", "TEXTAREA", "INPUT_LONG_TEXT"] or any(k in label for k in ["comment", "feedback", "improve", "experience", "tell us", "notes"]):
+            # Open Text Comments / Feedback
+            elif field_type in ["TEXT", "INPUT_TEXT", "TEXTAREA", "INPUT_LONG_TEXT"] or any(k in label for k in ["comment", "feedback", "improve", "experience", "tell us", "notes", "suggestion"]):
                 if isinstance(val, str) and len(val.strip()) > 3 and not any(k in label for k in ["name", "room"]):
                     comment_parts.append(val.strip())
             elif isinstance(val, str) and len(val.strip()) > 10 and not extracted["comments"]:
                 comment_parts.append(val.strip())
-
-            # Handle Tally nested MATRIX fields
-            if field_type == "MATRIX" and isinstance(val, dict):
-                options = field.get("options", [])
-                for opt in options:
-                    opt_text = (opt.get("text") or "").lower()
-                    opt_id = opt.get("id")
-                    opt_val = val.get(opt_id)
-                    if opt_val is not None:
-                        num = cls._extract_numeric_rating(opt_val)
-                        if num is not None:
-                            if any(k in opt_text for k in ["arrival", "check-in", "staff", "hospitality", "reception"]):
-                                extracted["staffScore"] = num
-                            elif any(k in opt_text for k in ["room", "cleanliness", "comfort"]):
-                                extracted["roomScore"] = num
-                            elif any(k in opt_text for k in ["food", "beverage", "dining"]):
-                                extracted["foodScore"] = num
 
         if comment_parts:
             extracted["comments"] = " | ".join(comment_parts)
@@ -171,7 +201,9 @@ class FeedbackAnalyzer:
         if isinstance(value, str):
             digits = re.findall(r'\d+', value)
             if digits:
-                return max(1, min(max_val, int(digits[0])))
+                parsed_num = int(digits[0])
+                if parsed_num <= max_val:
+                    return max(1, parsed_num)
         if isinstance(value, dict):
             first_val = next(iter(value.values()), None)
             if first_val:

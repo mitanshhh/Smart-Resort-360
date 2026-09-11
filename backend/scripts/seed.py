@@ -364,84 +364,8 @@ def seed_database():
                 db.add(f)
             db.commit()
 
-        # 10. Seed Sample Guest Feedback Entries (Tally Analytics)
-        from app.models import GuestFeedback
-        existing_feedback = db.exec(select(GuestFeedback)).all()
-        if not existing_feedback:
-            print("Seeding Sample Guest Feedback Submissions...")
-            demo_feedbacks = [
-                GuestFeedback(
-                    id="fb_101",
-                    formName="Smart Resort 360 - Guest Feedback Form",
-                    submissionId="sub_tally_101",
-                    guestName="Ananya Sharma",
-                    roomNumber="104",
-                    staffScore=5,
-                    roomScore=5,
-                    foodScore=5,
-                    npsScore=10,
-                    overallRating=5.0,
-                    comments="The concierge staff was wonderfully helpful. Oceanfront breakfast was unbelievable!",
-                    sentimentLabel="POSITIVE",
-                    sentimentScore=96.5,
-                    intentTags=["STAFF_PRAISE", "FOOD_DINING", "HIGH_SATISFACTION"],
-                    createdAt=datetime.now() - timedelta(hours=3)
-                ),
-                GuestFeedback(
-                    id="fb_102",
-                    formName="Smart Resort 360 - Guest Feedback Form",
-                    submissionId="sub_tally_102",
-                    guestName="Priya Patel",
-                    roomNumber="102",
-                    staffScore=5,
-                    roomScore=5,
-                    foodScore=5,
-                    npsScore=10,
-                    overallRating=5.0,
-                    comments="Staff hospitality was world-class! Check-in took under 2 minutes. Best resort experience!",
-                    sentimentLabel="POSITIVE",
-                    sentimentScore=98.0,
-                    intentTags=["STAFF_PRAISE", "CHECKIN_SPEED", "HIGH_SATISFACTION"],
-                    createdAt=datetime.now() - timedelta(hours=8)
-                ),
-                GuestFeedback(
-                    id="fb_103",
-                    formName="Smart Resort 360 - Guest Feedback Form",
-                    submissionId="sub_tally_103",
-                    guestName="Marcus Vance",
-                    roomNumber="201",
-                    staffScore=5,
-                    roomScore=4,
-                    foodScore=5,
-                    npsScore=9,
-                    overallRating=4.8,
-                    comments="Housekeeping was prompt. Sunset cocktail at infinity pool bar was spectacular.",
-                    sentimentLabel="POSITIVE",
-                    sentimentScore=92.0,
-                    intentTags=["ROOM_QUALITY", "AMENITIES_SPA"],
-                    createdAt=datetime.now() - timedelta(hours=14)
-                ),
-                GuestFeedback(
-                    id="fb_104",
-                    formName="Smart Resort 360 - Guest Feedback Form",
-                    submissionId="sub_tally_104",
-                    guestName="Siddharth Verma",
-                    roomNumber="202",
-                    staffScore=4,
-                    roomScore=4,
-                    foodScore=4,
-                    npsScore=8,
-                    overallRating=4.2,
-                    comments="Overall great stay. Food order at beach lounge had a slight delay during peak dinner hours.",
-                    sentimentLabel="NEUTRAL",
-                    sentimentScore=72.0,
-                    intentTags=["FOOD_DINING", "SERVICE_ISSUE"],
-                    createdAt=datetime.now() - timedelta(days=1)
-                ),
-            ]
-            for fb in demo_feedbacks:
-                db.add(fb)
-            db.commit()
+        # 10. Guest Feedback (Left clean for live Tally Webhook integration)
+        pass
 
         print("[OK] Database seeding completed successfully!")
 
