@@ -80,7 +80,30 @@ def generate_staff_schedule_grid(db: Session) -> Dict[str, Any]:
         })
 
     # 2. Combined Staff Roster
-    staff_members = DEFAULT_STAFF_MEMBERS + DYNAMIC_STAFF_MEMBERS
+    staff_members = list(DEFAULT_STAFF_MEMBERS)
+    try:
+        db_users = db.exec(select(User).where(User.role != RoleName.GUEST)).all()
+        db_emails = {s["email"] for s in staff_members}
+        for u in db_users:
+            if u.email not in db_emails:
+                dept = "FRONT_DESK"
+                role_str = u.role.value if hasattr(u.role, 'value') else str(u.role)
+                if role_str == "HOUSEKEEPING": dept = "HOUSEKEEPING"
+                elif role_str == "RESTAURANT": dept = "RESTAURANT"
+                elif role_str == "MAINTENANCE": dept = "MAINTENANCE"
+                staff_members.append({
+                    "id": u.id,
+                    "name": u.name or u.email.split("@")[0].title(),
+                    "email": u.email,
+                    "phone": u.phone or "+91 98765 00000",
+                    "department": dept,
+                    "role": role_str.replace('_', ' ').title(),
+                    "avatarUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120"
+                })
+    except Exception:
+        db.rollback()
+
+    staff_members = staff_members + DYNAMIC_STAFF_MEMBERS
 
     # 3. AI Constraint-Based Shift Generation
     shifts = []
@@ -179,13 +202,32 @@ def generate_staff_schedule_grid(db: Session) -> Dict[str, Any]:
             g_name = f"{guest.firstName} {guest.lastName}" if guest else "Guest"
             r_num = room.number if room else "101"
 
+            # Check-in: status is RESERVED or checkInAt matches tomorrow
+            is_checkin = False
             if s.status == StayStatus.RESERVED:
-                checkin_list.append(f"{g_name} (Room {r_num})")
-            elif s.status == StayStatus.CHECKED_IN and s.id in ["sty_101", "sty_105"]:
-                if s.id == "sty_105":
-                    checkout_list.append(f"{g_name} (Room {r_num})")
-                else:
-                    checkin_list.append(f"{g_name} (Room {r_num})")
+                is_checkin = True
+            elif s.checkInAt:
+                cin_str = s.checkInAt.strftime("%Y-%m-%d") if hasattr(s.checkInAt, 'strftime') else str(s.checkInAt)[:10]
+                if cin_str == tomorrow_str and s.status != StayStatus.CHECKED_IN:
+                    is_checkin = True
+
+            if is_checkin:
+                entry = f"{g_name} (Room {r_num})"
+                if entry not in checkin_list:
+                    checkin_list.append(entry)
+
+            # Check-out: status is CHECKED_IN and checkOutAt matches tomorrow
+            is_checkout = False
+            if s.status in (StayStatus.CHECKED_IN, StayStatus.CONFIRMED):
+                if s.checkOutAt:
+                    cout_str = s.checkOutAt.strftime("%Y-%m-%d") if hasattr(s.checkOutAt, 'strftime') else str(s.checkOutAt)[:10]
+                    if cout_str == tomorrow_str:
+                        is_checkout = True
+
+            if is_checkout:
+                entry = f"{g_name} (Room {r_num})"
+                if entry not in checkout_list:
+                    checkout_list.append(entry)
         except Exception:
             db.rollback()
 
