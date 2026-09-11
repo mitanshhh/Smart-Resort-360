@@ -75,8 +75,37 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
     }
   };
 
-  const handleDownloadTemplate = () => {
-    window.open('/api/admin/revenue/template', '_blank');
+  const handleDownloadTemplate = async () => {
+    try {
+      const res = await fetch('/api/admin/revenue/template');
+      if (!res.ok) {
+        const fallbackRes = await fetch('/api/revenue/template');
+        const text = await fallbackRes.text();
+        const blob = new Blob([text], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'pms_historical_revenue_template.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        return;
+      }
+      const text = await res.text();
+      const blob = new Blob([text], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pms_historical_revenue_template.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      console.error('Download template error:', e);
+      alert('Could not download CSV template.');
+    }
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {

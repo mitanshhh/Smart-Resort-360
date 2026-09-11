@@ -656,7 +656,7 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
               <span>Day Off</span>
             </div>
             <span className="text-[11px] text-[#D4AF37] ml-auto font-bold flex items-center gap-1.5">
-              ðŸ’¡ Click any cell to reassign shift or mark day off
+              <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" /> Click any cell to reassign shift or mark day off
             </span>
           </div>
         </div>
@@ -915,7 +915,10 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                 className="w-full p-3.5 rounded-2xl bg-[#EAF3FA] border border-[#D1E4F5] text-[#1A5B9B] hover:bg-[#DDEEF9] text-left flex items-center justify-between transition-all"
               >
                 <div>
-                  <div className="font-bold text-[14px]">ðŸŸ¦ Morning Shift</div>
+                  <div className="font-bold text-[14px] flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#1A5B9B]" />
+                    Morning Shift
+                  </div>
                   <div className="text-[11px] font-medium opacity-80 mt-0.5">07:00 - 15:00 (8 Hours)</div>
                 </div>
                 {editingCell.currentShift?.shiftType === 'MORNING' && (
@@ -929,7 +932,10 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                 className="w-full p-3.5 rounded-2xl bg-[#F3EAF8] border border-[#EAD1F5] text-[#692095] hover:bg-[#ECDDF5] text-left flex items-center justify-between transition-all"
               >
                 <div>
-                  <div className="font-bold text-[14px]">ðŸŸª Afternoon Shift</div>
+                  <div className="font-bold text-[14px] flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#692095]" />
+                    Afternoon Shift
+                  </div>
                   <div className="text-[11px] font-medium opacity-80 mt-0.5">15:00 - 23:00 (8 Hours)</div>
                 </div>
                 {editingCell.currentShift?.shiftType === 'AFTERNOON' && (
@@ -943,7 +949,10 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                 className="w-full p-3.5 rounded-2xl bg-[#FDF8E7] border border-[#F2EFE9] text-[#996515] hover:bg-[#F9F0D4] text-left flex items-center justify-between transition-all"
               >
                 <div>
-                  <div className="font-bold text-[14px]">ðŸŸ¨ Night Shift</div>
+                  <div className="font-bold text-[14px] flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#996515]" />
+                    Night Shift
+                  </div>
                   <div className="text-[11px] font-medium opacity-80 mt-0.5">23:00 - 07:00 (8 Hours)</div>
                 </div>
                 {editingCell.currentShift?.shiftType === 'NIGHT' && (
@@ -957,7 +966,10 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                 className="w-full p-3.5 rounded-2xl bg-[#F3F4F6] border border-transparent text-gray-500 hover:bg-[#E5E7EB] hover:text-[#1A1D20] text-left flex items-center justify-between transition-all"
               >
                 <div>
-                  <div className="font-bold text-[14px]">⬜ Day Off</div>
+                  <div className="font-bold text-[14px] flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-gray-400" />
+                    Day Off
+                  </div>
                   <div className="text-[11px] font-medium text-gray-400 mt-0.5">Unscheduled / Rest Day</div>
                 </div>
                 {!editingCell.currentShift && (
@@ -988,11 +1000,13 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
               </button>
             </div>
 
-            <form onSubmit={handleSaveRules} className="space-y-4 text-[13px] text-[#1A1D20]">
-              {/* Front Desk */}
+            <form onSubmit={handleSaveRules} className="space-y-4 t              {/* Front Desk */}
               <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 space-y-2 shadow-sm">
                 <div className="font-bold text-[#1A1D20] flex items-center justify-between">
-                  <span>ðŸ›Žï¸ Front Desk</span>
+                  <span className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-[#D4AF37]" />
+                    Front Desk
+                  </span>
                   <span className="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Headcount Requirements</span>
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-center">
@@ -1047,7 +1061,10 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
               {/* Housekeeping */}
               <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 space-y-2 shadow-sm">
                 <div className="font-bold text-[#1A1D20] flex items-center justify-between">
-                  <span>ðŸ§¹ Housekeeping</span>
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-emerald-500" />
+                    Housekeeping
+                  </span>
                   <span className="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Turnover &amp; Stayovers</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-center">
@@ -1087,7 +1104,10 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
               {/* Restaurant & Maintenance */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 space-y-2 shadow-sm">
-                  <div className="font-bold text-[#1A1D20]">ðŸ³ Restaurant</div>
+                  <div className="font-bold text-[#1A1D20] flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-purple-500" />
+                    Restaurant
+                  </div>
                   <div className="grid grid-cols-2 gap-2 text-center">
                     <div>
                       <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Morning</label>
@@ -1123,7 +1143,10 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 space-y-2 shadow-sm">
-                  <div className="font-bold text-[#1A1D20]">ðŸ”§ Maintenance</div>
+                  <div className="font-bold text-[#1A1D20] flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-amber-500" />
+                    Maintenance
+                  </div>
                   <div className="text-center">
                     <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Morning Inspection (07-15)</label>
                     <input
@@ -1139,6 +1162,8 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                       required
                     />
                   </div>
+                </div>
+              </div>div>
                 </div>
               </div>
 

@@ -87,15 +87,34 @@ def seed_database():
             except Exception:
                 db.rollback()
 
-        # 2. Seed Users / Demo Staff
-        print("Seeding Users / Staff...")
+        # 2. Seed Users / Full 16-Person Demo Staff Roster
+        print("Seeding Users / 16 Staff Members...")
         demo_users = [
+            # Admins & Department Heads
             User(id="usr_admin", email="admin@resort.demo", passwordHash=hashed_password, role=RoleName.ADMIN),
             User(id="usr_frontdesk", email="frontdesk@resort.demo", passwordHash=hashed_password, role=RoleName.FRONT_DESK),
             User(id="usr_housekeeping", email="housekeeping@resort.demo", passwordHash=hashed_password, role=RoleName.HOUSEKEEPING),
             User(id="usr_maintenance", email="maintenance@resort.demo", passwordHash=hashed_password, role=RoleName.MAINTENANCE),
             User(id="usr_chef", email="chef@resort.demo", passwordHash=hashed_password, role=RoleName.RESTAURANT),
             User(id="usr_restaurant", email="restaurant@resort.demo", passwordHash=hashed_password, role=RoleName.RESTAURANT),
+            
+            # Additional Staff Members
+            User(id="usr_stf_101", email="rahul.sharma@resort.demo", passwordHash=hashed_password, role=RoleName.FRONT_DESK),
+            User(id="usr_stf_102", email="priya.patel@resort.demo", passwordHash=hashed_password, role=RoleName.FRONT_DESK),
+            User(id="usr_stf_109", email="amit.verma@resort.demo", passwordHash=hashed_password, role=RoleName.FRONT_DESK),
+            User(id="usr_stf_110", email="neha.gupta@resort.demo", passwordHash=hashed_password, role=RoleName.FRONT_DESK),
+            User(id="usr_stf_103", email="vikram.singh@resort.demo", passwordHash=hashed_password, role=RoleName.HOUSEKEEPING),
+            User(id="usr_stf_104", email="ananya.roy@resort.demo", passwordHash=hashed_password, role=RoleName.HOUSEKEEPING),
+            User(id="usr_stf_111", email="sunita.devi@resort.demo", passwordHash=hashed_password, role=RoleName.HOUSEKEEPING),
+            User(id="usr_stf_112", email="ramesh.kumar@resort.demo", passwordHash=hashed_password, role=RoleName.HOUSEKEEPING),
+            User(id="usr_stf_105", email="chef.sanjeev@resort.demo", passwordHash=hashed_password, role=RoleName.RESTAURANT),
+            User(id="usr_stf_106", email="meera.joshi@resort.demo", passwordHash=hashed_password, role=RoleName.RESTAURANT),
+            User(id="usr_stf_113", email="rohan.mehta@resort.demo", passwordHash=hashed_password, role=RoleName.RESTAURANT),
+            User(id="usr_stf_114", email="pooja.nair@resort.demo", passwordHash=hashed_password, role=RoleName.RESTAURANT),
+            User(id="usr_stf_107", email="rajesh.nair@resort.demo", passwordHash=hashed_password, role=RoleName.MAINTENANCE),
+            User(id="usr_stf_115", email="suresh.patil@resort.demo", passwordHash=hashed_password, role=RoleName.MAINTENANCE),
+            User(id="usr_stf_108", email="kavita.reddy@resort.demo", passwordHash=hashed_password, role=RoleName.FRONT_DESK),
+            User(id="usr_stf_116", email="maya.lin@resort.demo", passwordHash=hashed_password, role=RoleName.FRONT_DESK),
         ]
         for u in demo_users:
             existing = db.exec(select(User).where(User.email == u.email)).first()
