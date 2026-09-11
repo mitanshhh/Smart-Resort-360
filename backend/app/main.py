@@ -15,6 +15,7 @@ from app.api.routes_staff_schedule import router as staff_schedule_router
 from app.api.routes_chef import router as chef_router
 from app.api.routes_webhooks import router as webhooks_router
 from app.api.routes_feedback import router as feedback_router
+from app.api.routes_ai_engine import router as ai_engine_router
 from app.database import engine
 from sqlmodel import SQLModel, Session
 from app.core.menu_seed import seed_menu_items_if_empty
@@ -59,6 +60,7 @@ app.include_router(webhooks_router, prefix="/api/webhooks", tags=["webhooks"])
 app.include_router(webhooks_router, prefix="/api/v1/webhooks", tags=["webhooks"])
 app.include_router(feedback_router, prefix="/api/admin/feedback", tags=["feedback"])
 app.include_router(feedback_router, prefix="/api/feedback", tags=["feedback"])
+app.include_router(ai_engine_router, prefix="/api/admin/ai", tags=["ai-engine"])
 
 
 

@@ -13,7 +13,8 @@ import {
   Mail, 
   ShieldCheck, 
   History,
-  Receipt
+  Receipt,
+  Sparkles
 } from 'lucide-react';
 
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -22,6 +23,7 @@ import { Input } from '@/components/ui/input';
 
 import { AdminSessionsView } from '@/app/admin/sessions/AdminSessionsView';
 import { AdminAuditLogsView } from '@/app/admin/audit-logs/AdminAuditLogsView';
+import { AdminAiEngineView } from '@/app/admin/ai-engine/AdminAiEngineView';
 
 export default function SystemAndSecurityHubPage() {
   const router = useRouter();
@@ -121,6 +123,8 @@ export default function SystemAndSecurityHubPage() {
               ? 'Real-time security inspector for authenticated guest tokens and instant revocation controls.'
               : activeTab === 'audit'
               ? 'Immutable log of check-ins, check-outs, QR regenerations, session revocations, and system actions.'
+              : activeTab === 'ai-engine'
+              ? 'Centralized telemetry metrics, model accuracy ratios, retraining controls, and bulk CSV/JSON data ingestion.'
               : 'Global resort information, Wi-Fi credentials, emergency contacts, and guest concierge defaults.'}
           </p>
         </div>
@@ -129,6 +133,7 @@ export default function SystemAndSecurityHubPage() {
         <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E5E1D8] shadow-sm self-start sm:self-auto overflow-x-auto">
           {[
             { id: 'settings', label: 'Resort Settings', icon: Building2 },
+            { id: 'ai-engine', label: 'AI Engine & Data Hub', icon: Sparkles },
             { id: 'sessions', label: 'Active Sessions', icon: ShieldCheck },
             { id: 'audit', label: 'Audit Logs', icon: History },
           ].map((tab) => {
@@ -379,6 +384,13 @@ export default function SystemAndSecurityHubPage() {
       {activeTab === 'audit' && (
         <div className="animate-in fade-in duration-300">
           <AdminAuditLogsView hideHeader={true} />
+        </div>
+      )}
+
+      {/* Tab 4: AI Engine & Multi-Department Data Hub */}
+      {activeTab === 'ai-engine' && (
+        <div className="animate-in fade-in duration-300">
+          <AdminAiEngineView hideHeader={true} />
         </div>
       )}
     </div>

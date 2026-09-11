@@ -203,37 +203,13 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleDownloadTemplate}
-              className="rounded-xl border-slate-700 text-slate-300 hover:bg-slate-800 gap-2 text-xs"
+            <a
+              href="/admin/settings?tab=ai-engine"
+              className="rounded-xl border border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 flex items-center gap-2 text-xs px-4 py-2 font-bold shadow-sm transition-all"
             >
-              <ClipboardList className="h-3.5 w-3.5 text-blue-400" />
-              <span>Download CSV Template</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="rounded-xl border-amber-500/40 text-amber-300 hover:bg-amber-950/40 gap-2 text-xs"
-            >
-              <Layers className="h-3.5 w-3.5 text-amber-400" />
-              <span>{uploading ? 'Importing...' : 'Import PMS Data (CSV/JSON)'}</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRetrainModel}
-              disabled={retraining || loading}
-              className="rounded-xl border-purple-500/40 text-purple-300 hover:bg-purple-950/40 gap-2 text-xs"
-            >
-              <Sparkles className={`h-3.5 w-3.5 text-purple-400 ${retraining ? 'animate-spin' : ''}`} />
-              <span>{retraining ? 'Retraining...' : 'Re-Train ML Model'}</span>
-            </Button>
+              <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={2} />
+              <span>AI Engine & Data Hub →</span>
+            </a>
 
             <Button
               variant="gradient"
@@ -250,37 +226,13 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
       ) : (
         <div className="flex flex-wrap items-center justify-end gap-3 -mt-6 sm:-mt-12 mb-6 relative z-20 pointer-events-none">
           <div className="flex flex-wrap items-center gap-2.5 pointer-events-auto">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleDownloadTemplate}
-              className="rounded-full border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 gap-2 text-sm font-bold h-10 px-5 shadow-sm"
+            <a
+              href="/admin/settings?tab=ai-engine"
+              className="rounded-full border border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 flex items-center gap-2 text-sm font-bold h-10 px-5 shadow-sm transition-all"
             >
-              <ClipboardList className="h-4 w-4 text-blue-600" strokeWidth={2} />
-              <span>CSV Template</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="rounded-full border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 gap-2 text-sm font-bold h-10 px-5 shadow-sm"
-            >
-              <Layers className="h-4 w-4 text-amber-600" strokeWidth={2} />
-              <span>{uploading ? 'Importing...' : 'Import PMS Data'}</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRetrainModel}
-              disabled={retraining || loading}
-              className="rounded-full border-gray-200 bg-white text-[#1A1D20] hover:bg-gray-50 gap-2 text-sm font-bold h-10 px-5 shadow-sm"
-            >
-              <Sparkles className={`h-4 w-4 ${retraining ? 'animate-spin' : ''}`} strokeWidth={2} />
-              <span>{retraining ? 'Retraining...' : 'Re-Train ML Model'}</span>
-            </Button>
+              <Sparkles className="h-4 w-4 text-[#D4AF37]" strokeWidth={2} />
+              <span>AI Engine Metrics & Data Hub</span>
+            </a>
 
             <Button
               size="sm"
@@ -293,44 +245,6 @@ export function AdminRevenueView({ hideHeader = false }: { hideHeader?: boolean 
             </Button>
           </div>
         </div>
-      )}
-
-      {/* Model Self-Training Telemetry Banner */}
-      {metrics?.modelTelemetry && (
-        <Card className="border border-[#E5E2DC] bg-white shadow-sm rounded-3xl overflow-hidden">
-          <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-full bg-[#FDF8E7] text-[#D4AF37] flex items-center justify-center shrink-0">
-                <Sparkles className="h-5 w-5" strokeWidth={1.5} />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="text-[15px] font-bold text-[#1A1D20]">
-                    Self-Training Engine: {metrics.modelTelemetry.version}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E6F4EA] text-[#137333] border border-[#A5D8A9]">
-                    {metrics.modelTelemetry.accuracyScore}% Accuracy
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-600 border border-purple-100">
-                    Auto-Weekly Cycle
-                  </span>
-                </div>
-                <p className="text-[12px] text-gray-500 font-medium">
-                  Trained on {metrics.modelTelemetry.sampleSize} guest stay conversion samples. Weights: Occ ({(metrics.modelTelemetry.weights.occupancy * 100).toFixed(0)}%), Vel ({(metrics.modelTelemetry.weights.velocity * 100).toFixed(0)}%), Wkd ({(metrics.modelTelemetry.weights.weekend * 100).toFixed(0)}%), Szn ({(metrics.modelTelemetry.weights.seasonality * 100).toFixed(0)}%).
-                </p>
-              </div>
-            </div>
-
-            <div className="text-right shrink-0">
-              <div className="text-[11px] text-gray-500 font-medium">
-                Last Trained: <span className="text-[#1A1D20] font-bold">{metrics.modelTelemetry.lastTrainedAt.slice(0, 10)}</span>
-              </div>
-              <div className="text-[11px] text-[#1A1D20] font-bold mt-1">
-                Next Auto-Retrain: {metrics.modelTelemetry.nextRetrainDate.slice(0, 10)}
-              </div>
-            </div>
-          </div>
-        </Card>
       )}
 
       {/* Success Notification */}
