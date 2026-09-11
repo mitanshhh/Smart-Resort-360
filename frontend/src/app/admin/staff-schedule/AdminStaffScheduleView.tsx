@@ -1000,7 +1000,8 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
               </button>
             </div>
 
-            <form onSubmit={handleSaveRules} className="space-y-4 t              {/* Front Desk */}
+            <form onSubmit={handleSaveRules} className="space-y-4">
+              {/* Front Desk */}
               <div className="p-4 rounded-2xl bg-[#FDFBF7] border border-gray-100 space-y-2 shadow-sm">
                 <div className="font-bold text-[#1A1D20] flex items-center justify-between">
                   <span className="flex items-center gap-2">
@@ -1162,8 +1163,6 @@ export function AdminStaffScheduleView({ hideHeader = false }: { hideHeader?: bo
                       required
                     />
                   </div>
-                </div>
-              </div>div>
                 </div>
               </div>
 
