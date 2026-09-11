@@ -49,8 +49,9 @@ interface EngineMetrics {
     version: string;
     status: string;
     intentAccuracy: number;
+    totalSubmissions?: number;
     avgLatencyMs: number;
-    fallbackKeywordTriggers: number;
+    fallbackKeywordTriggers?: number;
     sentimentDistribution: {
       positive: number;
       neutral: number;
@@ -506,24 +507,30 @@ export function AdminAiEngineView({ hideHeader = false }: { hideHeader?: boolean
                     </div>
                   </div>
                 </div>
-                <Badge className="bg-rose-50 text-rose-700 border-rose-200 font-bold">
-                  {metrics?.nlpAnalyticsEngine.intentAccuracy || 96.8}% Accuracy
-                </Badge>
+                {metrics?.nlpAnalyticsEngine?.status === 'AWAITING_WEBHOOK_PAYLOADS' ? (
+                  <Badge className="bg-amber-50 text-amber-700 border-amber-200 font-bold">
+                    Awaiting Tally Webhooks
+                  </Badge>
+                ) : (
+                  <Badge className="bg-rose-50 text-rose-700 border-rose-200 font-bold">
+                    {metrics?.nlpAnalyticsEngine?.intentAccuracy ?? 0}% Accuracy
+                  </Badge>
+                )}
               </div>
             </CardHeader>
             <CardContent className="p-5 space-y-4">
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100">
                   <div className="text-[10px] font-bold uppercase text-gray-400">LLM Latency</div>
-                  <div className="text-base font-bold text-[#1A1D20] mt-0.5">{metrics?.nlpAnalyticsEngine.avgLatencyMs || 240}ms</div>
+                  <div className="text-base font-bold text-[#1A1D20] mt-0.5">{metrics?.nlpAnalyticsEngine?.avgLatencyMs ?? 240}ms</div>
                 </div>
                 <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100">
                   <div className="text-[10px] font-bold uppercase text-gray-400">Positive Sentiment</div>
-                  <div className="text-base font-bold text-emerald-600 mt-0.5">{metrics?.nlpAnalyticsEngine.sentimentDistribution.positive || 82.4}%</div>
+                  <div className="text-base font-bold text-emerald-600 mt-0.5">{metrics?.nlpAnalyticsEngine?.sentimentDistribution?.positive ?? 0}%</div>
                 </div>
                 <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100">
-                  <div className="text-[10px] font-bold uppercase text-gray-400">Fallback Triggers</div>
-                  <div className="text-base font-bold text-gray-600 mt-0.5">{metrics?.nlpAnalyticsEngine.fallbackKeywordTriggers || 12}</div>
+                  <div className="text-[10px] font-bold uppercase text-gray-400">Live Submissions</div>
+                  <div className="text-base font-bold text-gray-600 mt-0.5">{metrics?.nlpAnalyticsEngine?.totalSubmissions ?? 0} records</div>
                 </div>
               </div>
 
